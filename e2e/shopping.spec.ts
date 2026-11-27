@@ -46,7 +46,7 @@ test('synthetic partial stock is spent once and repeated recipe has four dated i
   await expect(covered).toContainText('200 г · ≈ 20,00 ₽');
   await expect(covered).toContainText('Запасы не списываются');
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(['50,00 ₽', '20,00 ₽', '30,00 ₽']);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(row.getByRole('checkbox')).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Добавить товар' })).toBeEnabled();
   await expect(row.getByRole('button', { name: /Изменить/ })).toBeEnabled();
 });
@@ -167,6 +167,35 @@ async function addShoppingItem(page: Page, name: string) {
   await page.getByRole('button', { name: 'Сохранить товар' }).click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 }
+
+test('shopping-check: Space обновляет прогресс, переносит строку и восстанавливает отметку после перезагрузки', async ({ page }) => {
+  await openSyntheticPlan(page, { category: 'Прочее' }, '/shopping');
+  await addShoppingItem(page, 'Салфетки');
+  const group = page.getByRole('region', { name: 'Прочее', exact: true });
+  const row = page.locator('[data-product-id="synthetic-0"]');
+  const checkbox = row.getByRole('checkbox');
+  const total = page.getByRole('progressbar', { name: 'Прогресс покупок' });
+  const progress = group.getByRole('progressbar', { name: 'Прочее: прогресс покупок' });
+  await expect(total).toHaveAttribute('aria-valuenow', '0');
+  await expect(total).toHaveAttribute('aria-valuemax', '2');
+  await checkbox.focus();
+  await page.keyboard.press('Space');
+  await expect(checkbox).toBeChecked();
+  await expect(checkbox).toBeFocused();
+  await expect(group.locator('article').first()).toContainText('Салфетки');
+  await expect(group.locator('article').last()).toHaveAttribute('data-product-id', 'synthetic-0');
+  await expect(total).toHaveAttribute('aria-valuenow', '1');
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await page.reload();
+  await expect(checkbox).toBeChecked();
+  await expect(total).toHaveAttribute('aria-valuenow', '1');
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await row.getByRole('button', { name: /Изменить/ }).click();
+  await page.getByLabel('Количество', { exact: true }).fill('250');
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(checkbox).not.toBeChecked();
+  await expect(total).toHaveAttribute('aria-valuenow', '0');
+});
 
 async function mountCarrotPlan(page: Page, seed: unknown, allowRegeneration = false) {
   await expect(page.locator('h1')).toBeVisible();

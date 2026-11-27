@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectionRow } from './planProjection';
 import { decimal } from './quantities';
-import { createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList, removeManualShoppingItem, selectShoppingList, setShoppingQuantity, shoppingQuantity } from './shoppingList';
+import { createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList, removeManualShoppingItem, selectShoppingList, setShoppingPurchased, setShoppingQuantity, shoppingQuantity } from './shoppingList';
 
 function carrot(grams: string, covered = '0'): ProjectionRow {
   const purchase = String(Number(grams) - Number(covered));
@@ -52,6 +52,47 @@ describe('актуальная потребность в покупках', () =
     expect(() => putManualShoppingItem(createShoppingList('plan'), 'manual:00000000000000000000000000000001', {
       name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: { amount: decimal('0'), unit: 'g' },
     })).toThrow('INVALID_SHOPPING_QUANTITY');
+  });
+
+  it('сохраняет отметку для точного количества текущего варианта и сбрасывает её даже при той же покупке после изменения покрытия', () => {
+    const first = { variantId: 'first', purchases: [carrot('500', '200')] };
+    const second = { ...first, variantId: 'second' };
+    const changed = { ...first, purchases: [carrot('700', '400')] };
+    const fresh = createShoppingList('plan');
+    const checked = setShoppingPurchased(fresh, first.variantId, selectShoppingList(first, fresh).rows[0], true);
+    expect(selectShoppingList(first, checked)).toMatchObject({ purchasedCount: 1, totalKopecks: 3000n });
+    expect(selectShoppingList(second, checked).rows[0].purchased).toBe(false);
+    const adjusted = setShoppingQuantity(checked, first.variantId, first.purchases[0], shoppingQuantity('350', 'g'));
+    const restoredAmount = setShoppingQuantity(adjusted, first.variantId, first.purchases[0], shoppingQuantity('300', 'g'));
+    expect(selectShoppingList(first, restoredAmount).rows[0].purchased).toBe(false);
+    expect(selectShoppingList(changed, checked).rows[0].purchased).toBe(false);
+    const reconciled = reconcileShoppingList(checked, [changed, second]).state;
+    expect(selectShoppingList(first, reconciled).rows[0].purchased).toBe(false);
+  });
+
+  it('после исчезновения потребности отметка удалённой позиции не возвращается', () => {
+    const first = { variantId: 'first', purchases: [carrot('500')] };
+    const fresh = createShoppingList('plan');
+    const checked = setShoppingPurchased(fresh, first.variantId, selectShoppingList(first, fresh).rows[0], true);
+    const hidden = hideShoppingPurchase(checked, first.variantId, first.purchases[0]);
+    expect(selectShoppingList(first, hidden).rows).toHaveLength(0);
+    const without = reconcileShoppingList(hidden, [{ ...first, purchases: [] }]).state;
+    expect(selectShoppingList(first, without).rows).toMatchObject([{ name: 'Морковь', purchased: false }]);
+  });
+
+  it('сохраняет отметку ручной строки между вариантами и при равном количестве в совместимых единицах', () => {
+    const manualId = 'manual:00000000000000000000000000000001';
+    const first = { variantId: 'first', purchases: [] };
+    const second = { ...first, variantId: 'second' };
+    const fields = { name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: shoppingQuantity('500', 'g') } as const;
+    const manual = putManualShoppingItem(createShoppingList('plan'), manualId, fields);
+    const checked = setShoppingPurchased(manual, first.variantId, selectShoppingList(first, manual).rows[0], true);
+    const equivalent = putManualShoppingItem(checked, manualId, { ...fields, quantity: shoppingQuantity('0,5', 'kg') });
+    expect(selectShoppingList(second, equivalent).rows[0].purchased).toBe(true);
+    const changed = putManualShoppingItem(equivalent, manualId, { ...fields, quantity: shoppingQuantity('501', 'g') });
+    expect(selectShoppingList(second, changed).rows[0].purchased).toBe(false);
+    const removed = removeManualShoppingItem(checked, manualId);
+    expect(selectShoppingList(first, putManualShoppingItem(removed, manualId, fields)).rows[0].purchased).toBe(false);
   });
 
   it('отклоняет меру, которая переполнит точный расчёт после перевода единиц', () => {

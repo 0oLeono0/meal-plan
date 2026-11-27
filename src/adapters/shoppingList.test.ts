@@ -23,6 +23,15 @@ it('восстанавливает точную меру и независимы
   expect(saved).toMatchObject({ state: { manual: [{ quantity: { amount: { numerator: 3n, denominator: 8n }, unit: 'kg' } }] } });
 });
 
+it('читает сохранённый список без поля отметок и сохраняет его товары', () => {
+  const memory = memoryStorage('{"schemaVersion":1,"scope":"plan","manual":[],"edits":[],"resets":[]}');
+  const adapter = createShoppingListAdapter(() => memory);
+  const loaded = adapter.load();
+  expect(loaded).toMatchObject({ status: 'loaded', state: { checks: [] } });
+  if (loaded.status !== 'loaded') throw new Error('Прежний список должен загружаться');
+  expect(adapter.save(sample(), loaded.revision)).toMatchObject({ status: 'loaded', state: { manual: [{ name: 'Лимоны' }] } });
+});
+
 it('обнаруживает конфликт и оставляет более свежую редакцию на месте', () => {
   const memory = memoryStorage();
   const first = createShoppingListAdapter(() => memory);

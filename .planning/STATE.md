@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: P0 MVP
 current_phase: 6
 current_phase_name: Покупки в магазине
-current_plan: Not started
-status: planning
-stopped_at: Phase 05 complete, ready to plan Phase 6
-last_updated: "2026-11-27T10:32:46.517Z"
+current_plan: 2
+status: executing
+stopped_at: "Фаза 6. Ручные правки проверены, выполняются отделы, отметки и прогресс."
+last_updated: "2026-11-27T10:55:03.1797153Z"
 last_activity: 2026-11-27
 last_activity_desc: Phase 05 complete, transitioned to Phase 6
 state_head: a40ea0ccb6253675d87544df399893d67e52a352
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 49
-  completed_plans: 49
+  total_plans: 52
+  completed_plans: 50
   percent: 75
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 6 — Покупки в магазине
-Current Plan: Not started
-Total Plans in Phase: TBD
-Status: Ready to plan
+Current Plan: 2
+Total Plans in Phase: 3
+Status: Executing
 Last activity: 2026-11-27 — Phase 05 complete, transitioned to Phase 6
 
 Last Activity Description: Phase 05 complete, transitioned to Phase 6
@@ -149,7 +149,7 @@ Progress: [████████░░] 75%
 
 ### Pending Todos
 
-Согласовать правила пересчёта ручных правок списка покупок по Q-09 и определить отделы и фильтры по Q-12.
+Завершить отделы, отметки, передачу списка и проверки фазы 6.
 
 ### Blockers/Concerns
 
@@ -181,4 +181,4 @@ Progress: [████████░░] 75%
 
 Last session: 2026-11-27T09:34:00Z
 Stopped at: Phase 05 complete, ready to plan Phase 6
-Resume file: None
+Resume file: .planning/phases/06-pokupki-v-magazine/06-02-PLAN.md

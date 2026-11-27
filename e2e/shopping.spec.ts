@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { generateRealPlan, openSyntheticPlan } from './plan-fixtures';
+import { test, expect, type Page } from '@playwright/test';
+import { generateRealPlan, openSyntheticPlan, syntheticEnvelope } from './plan-fixtures';
 
 test('real offline menu shopping menu navigation and reload preserve one active snapshot', async ({ page, context }) => {
   await generateRealPlan(page);
@@ -44,7 +44,8 @@ test('synthetic partial stock is spent once and repeated recipe has four dated i
   await expect(covered).toContainText('Запасы не списываются');
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(['50,00 ₽', '20,00 ₽', '30,00 ₽']);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /PDF|Добавить|Изменить|Поделиться/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Добавить товар' })).toBeEnabled();
+  await expect(row.getByRole('button', { name: /Изменить/ })).toBeEnabled();
 });
 
 for (const stock of ['all', 'over'] as const) test(`synthetic ${stock} stock leaves zero purchases and capped coverage`, async ({ page }) => {
@@ -149,4 +150,88 @@ test('shopping pending load error and recovery use the real injected active port
   await expect(page.getByRole('heading', { name: 'Не удалось загрузить покупки' })).toBeVisible();
   await page.getByRole('button', { name: 'Повторить загрузку', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Сначала составьте меню' })).toBeVisible();
+});
+
+const activePlanKey = 'mealplan:guest:active-plan:v1';
+const pantryKey = 'mealplan:guest:pantry:v1';
+const storageSnapshot = (page: Page) => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [activePlanKey, pantryKey]);
+
+async function mountCarrotPlan(page: Page, seed: unknown) {
+  await expect(page.locator('h1')).toBeVisible();
+  await page.evaluate(async seed => {
+    const resources = performance.getEntriesByType('resource').map(row => row.name);
+    const { default: { createElement } } = await import(resources.find(url => /\/react\.js\?/.test(url))!);
+    const { default: { createRoot } } = await import(resources.find(url => /\/react-dom_client\.js\?/.test(url))!);
+    const appPath = '/src/app/App.tsx', registryPath = '/src/adapters/trustedCatalogs.ts', activePath = '/src/adapters/activePlan.ts';
+    const planPath = '/src/domain/plan.ts', quantityPath = '/src/domain/quantities.ts';
+    const { App } = await import(appPath);
+    const { createActivePlanAdapter } = await import(activePath);
+    const { createTrustedCatalogRegistry } = await import(registryPath);
+    const { buildActivePlanEnvelope, createPlanInputs, createRecipeInstances, encodePlanEnvelope, validateActivePlanEnvelope } = await import(planPath) as typeof import('../src/domain/plan');
+    const { decimal } = await import(quantityPath);
+    const validated = validateActivePlanEnvelope(seed);
+    if (validated.status !== 'valid') throw new Error('Invalid shopping test fixture');
+    const base = validated.plan.inputs;
+    const original = base.catalog.recipes[0];
+    const alternative = { ...original, id: 'synthetic-carrot-alternative', name: 'Тушёная морковь',
+      ingredients: original.ingredients.map(ingredient => ({ ...ingredient, quantity: { amount: decimal('325'), unit: 'g' as const } })) };
+    const catalog = { ...base.catalog, foods: [{ ...base.catalog.foods[0], name: 'Морковь', category: 'Овощи' }], recipes: [original, alternative] };
+    const trustedCatalogs = createTrustedCatalogRegistry([catalog]);
+    const key = 'mealplan:guest:active-plan:v1';
+    if (!localStorage.getItem(key)) {
+      const inputs = createPlanInputs(base.appliedSettings, catalog, { seed: base.seed, now: () => new Date(2026, 9, 1) });
+      const variants = ['carrot-first', 'carrot-second'].map((id, index) => ({ id,
+        instances: createRecipeInstances(inputs, [original.id, original.id, original.id, index ? alternative.id : original.id], (date: string, slot: string) => `${id}/${date}/${slot}`) }));
+      const plan = encodePlanEnvelope(buildActivePlanEnvelope(inputs, variants, variants[0].id));
+      localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, plan }));
+    }
+    document.getElementById('root')?.remove();
+    const container = document.createElement('div'); container.id = 'root'; document.body.append(container);
+    createRoot(container).render(createElement(App, { trustedCatalogs,
+      activePlanPort: createActivePlanAdapter(() => localStorage, trustedCatalogs) }));
+  }, seed);
+  await expect(page.locator('[data-plan-id]')).toBeVisible();
+}
+
+test('ручные 300 г сохраняются после перезагрузки, замена блюда пересчитывает морковь до 700 г', async ({ page }) => {
+  await page.goto('/shopping');
+  const seed = await page.evaluate(syntheticEnvelope, { stock: 'none' as const });
+  await mountCarrotPlan(page, seed);
+  const before = await storageSnapshot(page);
+  const carrot = page.locator('[data-product-id="synthetic-0"]');
+  await expect(carrot).toContainText('Купить 500 г · ≈ 50,00 ₽');
+  await carrot.getByRole('button', { name: 'Изменить «Морковь»' }).click();
+  await page.getByLabel('Количество', { exact: true }).fill('300');
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await page.getByRole('button', { name: 'Добавить товар' }).click();
+  await page.getByLabel('Название', { exact: true }).fill('Бумажные салфетки');
+  await page.getByLabel('Количество', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
+  expect(await storageSnapshot(page)).toEqual(before);
+
+  await page.reload();
+  await mountCarrotPlan(page, seed);
+  await expect(carrot).toContainText('Купить 300 г · ≈ 30,00 ₽');
+  await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Оценка списка покупок' })).toContainText('2 товара · ≈ 30,00 ₽');
+  await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(['50,00 ₽', '0,00 ₽', '50,00 ₽']);
+
+  await page.getByRole('link', { name: 'К меню', exact: true }).click();
+  const breakfast = page.locator('article[data-slot="breakfast"]').first();
+  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
+  await breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Заменить блюдо' }).getByRole('button', { name: /Тушёная морковь/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeVisible();
+  await page.getByRole('link', { name: /^Список покупок ·/ }).click();
+  await expect(carrot).toContainText('Купить 700 г · ≈ 70,00 ₽');
+  await expect(page.getByRole('status').filter({ hasText: 'Потребность изменилась' })).toContainText('Морковь');
+  await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
+  expect((await storageSnapshot(page))[1]).toBe(before[1]);
+
+  await page.reload();
+  await mountCarrotPlan(page, seed);
+  await expect(carrot).toContainText('Купить 700 г');
+  await expect(page.getByRole('status').filter({ hasText: 'Потребность изменилась' })).toContainText('Морковь');
+  await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
 });

@@ -35,35 +35,45 @@ function quantity(value: unknown): Quantity {
   const entry = object(value, 'amount,unit');
   return positiveShoppingQuantity({ amount: decodeRational(entry.amount), unit: unit(entry.unit) });
 }
+function measureUnit(measure: unknown, allowZero: boolean): Unit {
+  if (!Array.isArray(measure) || measure.length !== 3) return invalid();
+  const amount = decodeRational({ numerator: measure[1], denominator: measure[2] });
+  if (amount.numerator < 0n || (!allowZero && amount.numerator === 0n)) return invalid();
+  return unit(measure[0]);
+}
 function basisUnit(value: string): Unit {
   const measures: unknown = JSON.parse(value);
   if (!Array.isArray(measures) || measures.length !== 3) return invalid();
-  const units = measures.map(measure => {
-    if (!Array.isArray(measure) || measure.length !== 3 || decodeRational({ numerator: measure[1], denominator: measure[2] }).numerator < 0n) return invalid();
-    return unit(measure[0]);
-  });
+  const units = measures.map(measure => measureUnit(measure, true));
   if (units[0] !== units[1] || units[1] !== units[2]) return invalid();
   return units[2];
 }
-function decodeResetFields(entry: Record<string, unknown>) {
-  const id = label(entry.id, 4096);
+function calculatedId(value: unknown): string {
+  const id = label(value, 4096);
   const tuple: unknown = JSON.parse(id);
   if (!Array.isArray(tuple) || tuple.length !== 3 || tuple[0] !== 'calculated') return invalid();
   label(tuple[1], 256);
   label(tuple[2], 256);
-  return { variantId: label(entry.variantId, 256), id, name: label(entry.name, 4096) };
+  return id;
+}
+function manualId(value: unknown): string {
+  if (typeof value !== 'string' || !/^manual:[a-f\d]{32}$/.test(value)) return invalid();
+  return value;
+}
+function decodeResetFields(entry: Record<string, unknown>) {
+  return { variantId: label(entry.variantId, 256), id: calculatedId(entry.id), name: label(entry.name, 4096) };
 }
 function unique(keys: readonly string[]) {
   if (new Set(keys).size !== keys.length) return invalid();
 }
 
 function decode(value: unknown): ShoppingListState {
-  const root = object(value, 'edits,manual,resets,schemaVersion,scope');
+  const hasChecks = value !== null && typeof value === 'object' && 'checks' in value;
+  const root = object(value, hasChecks ? 'checks,edits,manual,resets,schemaVersion,scope' : 'edits,manual,resets,schemaVersion,scope');
   if (root.schemaVersion !== 1) return invalid();
   const manual = list(root.manual).map(value => {
     const entry = object(value, 'department,id,name,produce,quantity');
-    if (typeof entry.id !== 'string' || !/^manual:[a-f\d]{32}$/.test(entry.id)) return invalid();
-    return { id: entry.id, ...manualShoppingFields({ name: label(entry.name, SHOPPING_NAME_LIMIT), quantity: quantity(entry.quantity),
+    return { id: manualId(entry.id), ...manualShoppingFields({ name: label(entry.name, SHOPPING_NAME_LIMIT), quantity: quantity(entry.quantity),
       department: shoppingDepartments.find(department => department === entry.department) ?? invalid(),
       produce: entry.produce === null ? null : shoppingProduce.find(produce => produce === entry.produce) ?? invalid() }) };
   });
@@ -77,10 +87,23 @@ function decode(value: unknown): ShoppingListState {
     return { ...decodeResetFields(entry), basis, hidden: entry.hidden, quantity: edited };
   });
   const resets = list(root.resets).map(value => decodeResetFields(object(value, 'id,name,variantId')));
+  const checks = (hasChecks ? list(root.checks) : []).map(value => {
+    const entry = object(value, 'basis,id,name,quantity,variantId');
+    const quantity = label(entry.quantity, 600);
+    const quantityUnit = measureUnit(JSON.parse(quantity), false);
+    if (entry.variantId === null) {
+      if (entry.basis !== null) return invalid();
+      return { variantId: null, id: manualId(entry.id), name: label(entry.name, SHOPPING_NAME_LIMIT), basis: null, quantity };
+    }
+    const basis = label(entry.basis, 1800);
+    if (basisUnit(basis) !== quantityUnit) return invalid();
+    return { ...decodeResetFields(entry), basis, quantity };
+  });
   unique(manual.map(row => row.id));
   unique(edits.map(row => JSON.stringify([row.variantId, row.id])));
   unique(resets.map(row => JSON.stringify([row.variantId, row.id])));
-  return { schemaVersion: 1, scope: label(root.scope, 4096), manual, edits, resets };
+  unique(checks.map(row => JSON.stringify([row.variantId, row.id])));
+  return { schemaVersion: 1, scope: label(root.scope, 4096), manual, edits, resets, checks };
 }
 
 function encode(state: ShoppingListState) {
@@ -101,7 +124,7 @@ export function createShoppingListAdapter(getStorage: () => StoragePort = () => 
       try {
         const storage = getStorage();
         if (storage.getItem(SHOPPING_LIST_KEY) !== expectedRevision) return { status: 'conflict' };
-        if ([state.manual, state.edits, state.resets].some(rows => rows.length > maxRows)) return { status: 'error' };
+        if ([state.manual, state.edits, state.resets, state.checks].some(rows => rows.length > maxRows)) return { status: 'error' };
         const encoded = encode(state);
         const next = decode(encoded);
         const revision = JSON.stringify(encoded);

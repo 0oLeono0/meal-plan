@@ -8,7 +8,7 @@ import { formatCount, formatCurrency, formatDateOnly, formatQuantity, selectPlan
 import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../../domain/quantities';
 import type { Unit } from '../../domain/settings';
 import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList,
-  removeManualShoppingItem, selectShoppingList, setShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingBasis, shoppingDepartments,
+  removeManualShoppingItem, selectShoppingList, setShoppingPurchased, setShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingBasis, shoppingDepartments,
   shoppingProduce, shoppingQuantity, shoppingScope, shoppingUnits, type ShoppingDepartment, type ShoppingListState, type ShoppingProduce } from '../../domain/shoppingList';
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
@@ -18,6 +18,15 @@ const unitLabels: Record<Unit, string> = { g: 'г', kg: 'кг', ml: 'мл', l: '
 type ShoppingRow = ReturnType<typeof selectShoppingList>['rows'][number];
 type Issue = 'conflict' | 'error';
 type Revision = string | null;
+
+function PurchaseProgress({ label, purchased, total }: { label: string; purchased: number; total: number }) {
+  return <div>
+    <p className="hint tabular-nums">Куплено {purchased} из {total}</p>
+    <progress className="block h-2 w-full accent-[var(--color-accent)]" aria-label={label}
+      aria-valuenow={purchased} aria-valuemax={total} aria-valuetext={`Куплено ${purchased} из ${total}`}
+      value={purchased} max={total} />
+  </div>;
+}
 
 export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnapshot) {
   const [record, setRecord] = useState<ShoppingListLoad>(() => port.load());
@@ -156,7 +165,6 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
   const view = selectPlanPresentation(projection, plan.inputs.appliedSettings.target);
   const state = shopping.state ?? createShoppingList(shoppingScope(plan));
   const list = selectShoppingList(projection, state);
-  const groups = shoppingDepartments.map(category => ({ category, rows: list.rows.filter(row => row.department === category) })).filter(group => group.rows.length > 0);
   const resetNames = [...new Set(state.resets.filter(entry => entry.variantId === projection.variantId).map(entry => entry.name))];
   const presentedById = new Map(view.purchases.map(row => [calculatedShoppingId(row), row]));
   const namesByInstance = new Map(projection.instances.map(row => [row.instance.id, row.instance.recipeSnapshot.name]));
@@ -207,6 +215,15 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       (target?.isConnected ? target : document.getElementById('shopping-add'))?.focus();
     });
   }
+  function togglePurchased(row: ShoppingRow, trigger: HTMLInputElement) {
+    const focused = document.activeElement === trigger;
+    if (shopping.save(setShoppingPurchased(state, projection.variantId, row, trigger.checked), shopping.revision) !== 'saved') return;
+    if (focused) requestAnimationFrame(() => {
+      if (!trigger.isConnected) return;
+      if (document.activeElement === document.body) trigger.focus();
+      if (document.activeElement === trigger) trigger.scrollIntoView({ block: 'nearest' });
+    });
+  }
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model [overflow-wrap:anywhere]">
     <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
     <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
@@ -214,6 +231,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       <p className="tabular-nums">{formatCount(list.rows.length, 'item')} · ≈ {formatCurrency(list.totalKopecks)}</p>
       {list.hasUnknownPrices && <p className="hint">Сумма неполная: у некоторых товаров нет оценки.</p>}
     </div>
+    {list.rows.length > 0 && <PurchaseProgress label="Прогресс покупок" purchased={list.purchasedCount} total={list.rows.length} />}
     <Link className="action-link" to="/menu">К меню</Link>
     <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />
     {(shopping.loadStatus === 'error' || shopping.loadStatus === 'corrupt' || shopping.issue) && <div className="notice" role="alert">
@@ -222,7 +240,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
           : shopping.loadStatus === 'error' ? 'Не удалось открыть сохранённые правки. Показан расчёт по меню.' : 'Не удалось сохранить изменения списка покупок.'}</p>
       <Button onClick={shopping.reload}>Повторить загрузку списка</Button>
     </div>}
-    {resetNames.length > 0 && <div className="notice"><p role="status">Потребность изменилась. Для позиций {resetNames.map(name => `«${name}»`).join(', ')} восстановлены расчётные количества.</p>
+    {resetNames.length > 0 && <div className="notice"><p role="status">Потребность изменилась. Проверьте новые расчётные количества для позиций {resetNames.map(name => `«${name}»`).join(', ')}.</p>
       <Button onClick={() => {
         const result = shopping.save({ ...state, resets: state.resets.filter(entry => entry.variantId !== projection.variantId) }, shopping.revision);
         if (result === 'saved') document.getElementById('shopping-add')?.focus();
@@ -234,14 +252,21 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       ? <section className="card"><h2>В меню пока нет блюд</h2><p>Добавьте блюда в меню, чтобы получить список покупок</p></section>
       : view.purchases.length === 0 ? <section className="card"><h2>Всё необходимое уже есть дома</h2><p>Покупать ничего не нужно: требуемые количества покрыты запасами</p></section>
         : <section className="card"><h2>В списке пока нет товаров</h2><p>Добавьте товар или измените меню, чтобы пересчитать потребность.</p></section>)}
-    {groups.map(group => <section className="card" key={group.category} data-category={group.category} aria-label={group.category}>
+    {list.groups.map(group => <section className="card" key={group.category} data-category={group.category} aria-label={group.category}>
       <h2 tabIndex={-1}>{group.category}</h2>
+      <PurchaseProgress label={`${group.category}: прогресс покупок`} purchased={group.purchasedCount} total={group.rows.length} />
       {group.rows.map(row => {
         const source = row.kind === 'calculated' ? row.source : undefined;
         const presented = presentedById.get(row.id);
         return <article className="border-b border-[var(--color-border)] py-4 min-w-0" key={row.id} data-shopping-id={row.id} data-product-id={source?.productId} data-profile-id={source?.profileId}>
-        <h3 className="font-semibold">{row.name}</h3>
-        <p className="tabular-nums">Купить {formatQuantity(row.quantity)} · {row.costKopecks === null ? 'Без оценки' : `≈ ${formatCurrency(row.costKopecks)}`}</p>
+        <div className="flex items-start gap-2">
+          <input type="checkbox" className="!w-[var(--target-size)] !p-0 shrink-0 cursor-pointer" aria-label={`Куплено «${row.name}»`}
+            disabled={!shopping.editable} checked={row.purchased} onChange={event => togglePurchased(row, event.currentTarget)} />
+          <div className={row.purchased ? 'min-w-0 line-through' : 'min-w-0'}>
+            <h3 className="font-semibold">{row.name}</h3>
+            <p className="tabular-nums">Купить {formatQuantity(row.quantity)} · {row.costKopecks === null ? 'Без оценки' : `≈ ${formatCurrency(row.costKopecks)}`}</p>
+          </div>
+        </div>
         {source && presented && source.covered.amount.numerator > 0n && <p className="hint tabular-nums">Нужно {presented.required} · Из запасов {presented.covered}</p>}
         {presented && <details><summary className="min-h-[44px] py-2 cursor-pointer">{sourceLabel(presented.sourceCount)}</summary>
           <ul className="pl-4">{presented.sources.map((source, index) => <li key={`${source.instanceId}/${index}`}>{source.date} · {source.slot} · {namesByInstance.get(source.instanceId)} · {source.quantity}</li>)}</ul>

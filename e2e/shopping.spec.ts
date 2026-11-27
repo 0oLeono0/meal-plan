@@ -14,6 +14,7 @@ test('real offline menu shopping menu navigation and reload preserve one active 
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
   await expect(page.locator('[data-product-id]').first()).toContainText('Купить');
   await addShoppingItem(page, 'Салфетки в дорогу');
+  await page.getByRole('checkbox', { name: 'Куплено «Салфетки в дорогу»' }).check();
   await page.getByRole('link', { name: 'К меню', exact: true }).click();
   await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
@@ -25,6 +26,7 @@ test('real offline menu shopping menu navigation and reload preserve one active 
   await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', id!);
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
   await expect(page.getByRole('heading', { name: 'Салфетки в дорогу' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Куплено «Салфетки в дорогу»' })).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('mealplan:guest:active-plan:v1'))).toBe(saved);
 });
 
@@ -174,7 +176,7 @@ test('shopping-check: Space обновляет прогресс, перенос�
   const group = page.getByRole('region', { name: 'Прочее', exact: true });
   const row = page.locator('[data-product-id="synthetic-0"]');
   const checkbox = row.getByRole('checkbox');
-  const total = page.getByRole('progressbar', { name: 'Прогресс покупок' });
+  const total = page.getByRole('progressbar', { name: 'Прогресс покупок', exact: true });
   const progress = group.getByRole('progressbar', { name: 'Прочее: прогресс покупок' });
   await expect(total).toHaveAttribute('aria-valuenow', '0');
   await expect(total).toHaveAttribute('aria-valuemax', '2');
@@ -187,6 +189,7 @@ test('shopping-check: Space обновляет прогресс, перенос�
   await expect(total).toHaveAttribute('aria-valuenow', '1');
   await expect(progress).toHaveAttribute('aria-valuenow', '1');
   await page.reload();
+  await openSyntheticPlan(page, { category: 'Прочее' }, '/shopping');
   await expect(checkbox).toBeChecked();
   await expect(total).toHaveAttribute('aria-valuenow', '1');
   await expect(progress).toHaveAttribute('aria-valuenow', '1');

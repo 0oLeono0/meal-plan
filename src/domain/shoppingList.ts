@@ -34,15 +34,25 @@ interface CalculatedEdit {
   readonly hidden: boolean;
 }
 type ShoppingReset = Pick<CalculatedEdit, 'variantId' | 'id' | 'name'>;
+interface ShoppingCheck {
+  readonly variantId: string | null;
+  readonly id: string;
+  readonly name: string;
+  readonly basis: string | null;
+  readonly quantity: string;
+}
 export interface ShoppingListState {
   readonly schemaVersion: 1;
   readonly scope: string;
   readonly manual: readonly ManualItem[];
   readonly edits: readonly CalculatedEdit[];
   readonly resets: readonly ShoppingReset[];
+  readonly checks: readonly ShoppingCheck[];
 }
-type ShoppingRow = (ManualItem & { readonly kind: 'manual'; readonly costKopecks: null })
-  | (ManualItem & { readonly kind: 'calculated'; readonly costKopecks: bigint; readonly source: ProjectionRow });
+type ShoppingRow = ManualItem & { readonly purchased: boolean } & (
+  { readonly kind: 'manual'; readonly costKopecks: null }
+  | { readonly kind: 'calculated'; readonly costKopecks: bigint; readonly source: ProjectionRow }
+);
 type PurchaseProjection = Pick<PlanProjection, 'variantId' | 'purchases'>;
 
 /** The first variant and generation seed are stable when a variant is edited, selected or appended. */
@@ -50,16 +60,34 @@ export function shoppingScope(plan: ActivePlanEnvelope): string {
   return JSON.stringify([plan.inputs.seed, plan.inputs.startDate, plan.inputs.catalogVersion, plan.variants[0].id]);
 }
 export function createShoppingList(scope: string): ShoppingListState {
-  return { schemaVersion: 1, scope, manual: [], edits: [], resets: [] };
+  return { schemaVersion: 1, scope, manual: [], edits: [], resets: [], checks: [] };
 }
 export function calculatedShoppingId(row: Pick<ProjectionRow, 'productId' | 'profileId'>): string {
   return JSON.stringify(['calculated', row.productId, row.profileId]);
 }
+function quantityTuple(input: Quantity) {
+  const { unit, amount } = normalizeQuantity(input);
+  return [unit, amount.numerator.toString(), amount.denominator.toString()];
+}
 export function shoppingBasis(row: ProjectionRow): string {
-  return JSON.stringify([row.required, row.covered, row.purchase].map(input => {
-    const quantity = normalizeQuantity(input);
-    return [quantity.unit, quantity.amount.numerator.toString(), quantity.amount.denominator.toString()];
-  }));
+  return JSON.stringify([row.required, row.covered, row.purchase].map(quantityTuple));
+}
+function quantityKey(quantity: Quantity) {
+  return JSON.stringify(quantityTuple(quantity));
+}
+function rowKey(variantId: string | null, id: string) {
+  return JSON.stringify([variantId, id]);
+}
+function retainMatchingCheck(state: ShoppingListState, variantId: string | null, id: string, basis: string | null, quantity: Quantity | null) {
+  const key = quantity && quantityKey(quantity);
+  return state.checks.filter(check => check.variantId !== variantId || check.id !== id || (check.basis === basis && check.quantity === key));
+}
+export function setShoppingPurchased(state: ShoppingListState, variantId: string, row: ShoppingRow, purchased: boolean): ShoppingListState {
+  const variant = row.kind === 'calculated' ? variantId : null;
+  const checks = state.checks.filter(check => check.variantId !== variant || check.id !== row.id);
+  if (purchased) checks.push({ variantId: variant, id: row.id, name: row.name,
+    basis: row.kind === 'calculated' ? shoppingBasis(row.source) : null, quantity: quantityKey(row.quantity) });
+  return { ...state, checks };
 }
 
 export function shoppingQuantity(raw: string, unit: Unit): Quantity {
@@ -88,17 +116,18 @@ export function manualShoppingFields(fields: ManualShoppingFields): ManualShoppi
 export function putManualShoppingItem(state: ShoppingListState, id: string, input: ManualShoppingFields): ShoppingListState {
   const item = { ...manualShoppingFields(input), id };
   const manual = state.manual.some(row => row.id === id) ? state.manual.map(row => row.id === id ? item : row) : [...state.manual, item];
-  return { ...state, manual };
+  return { ...state, manual, checks: retainMatchingCheck(state, null, id, null, item.quantity) };
 }
 export function removeManualShoppingItem(state: ShoppingListState, id: string): ShoppingListState {
-  return { ...state, manual: state.manual.filter(row => row.id !== id) };
+  return { ...state, manual: state.manual.filter(row => row.id !== id), checks: retainMatchingCheck(state, null, id, null, null) };
 }
 
 function putCalculatedEdit(state: ShoppingListState, variantId: string, row: ProjectionRow, quantity: Quantity | null, hidden: boolean): ShoppingListState {
   const id = calculatedShoppingId(row);
+  const basis = shoppingBasis(row);
   const edits = state.edits.filter(edit => edit.variantId !== variantId || edit.id !== id);
-  if (quantity || hidden) edits.push({ variantId, id, name: row.name, basis: shoppingBasis(row), quantity, hidden });
-  return { ...state, edits };
+  if (quantity || hidden) edits.push({ variantId, id, name: row.name, basis, quantity, hidden });
+  return { ...state, edits, checks: retainMatchingCheck(state, variantId, id, basis, hidden ? null : quantity ?? row.purchase) };
 }
 export function setShoppingQuantity(state: ShoppingListState, variantId: string, row: ProjectionRow, input: Quantity): ShoppingListState {
   const quantity = positiveShoppingQuantity(input);
@@ -111,31 +140,47 @@ export function hideShoppingPurchase(state: ShoppingListState, variantId: string
 }
 
 export function reconcileShoppingList(state: ShoppingListState, projections: readonly PurchaseProjection[]) {
-  if (!state.edits.length) return { state, resets: [] };
+  if (!state.edits.length && !state.checks.some(check => check.variantId !== null)) return { state, resets: [] };
   const baselines = new Map(projections.map(projection => [projection.variantId, new Map(projection.purchases.map(row => [calculatedShoppingId(row), shoppingBasis(row)]))]));
   const stale = state.edits.filter(edit => baselines.get(edit.variantId)?.get(edit.id) !== edit.basis);
-  if (!stale.length) return { state, resets: [] };
+  const staleChecks = state.checks.filter(check => check.variantId !== null && baselines.get(check.variantId)?.get(check.id) !== check.basis);
+  if (!stale.length && !staleChecks.length) return { state, resets: [] };
   const resets: ShoppingReset[] = [...state.resets];
-  for (const { variantId, id, name } of stale) {
-    if (baselines.has(variantId) && !resets.some(entry => entry.variantId === variantId && entry.id === id)) resets.push({ variantId, id, name });
+  for (const { variantId, id, name } of [...stale, ...staleChecks]) {
+    if (variantId !== null && baselines.has(variantId) && !resets.some(entry => entry.variantId === variantId && entry.id === id)) resets.push({ variantId, id, name });
   }
-  return { state: { ...state, edits: state.edits.filter(edit => !stale.includes(edit)), resets }, resets: stale.map(edit => edit.name) };
+  return { state: { ...state, edits: state.edits.filter(edit => !stale.includes(edit)), checks: state.checks.filter(check => !staleChecks.includes(check)), resets },
+    resets: [...new Set([...stale, ...staleChecks].map(entry => entry.name))] };
 }
 
 export function selectShoppingList(projection: PurchaseProjection, state: ShoppingListState) {
   const edits = new Map(state.edits.filter(edit => edit.variantId === projection.variantId).map(edit => [edit.id, edit]));
+  const checks = new Map(state.checks.map(check => [rowKey(check.variantId, check.id), check]));
+  function isPurchased(variantId: string | null, id: string, basis: string | null, quantity: Quantity) {
+    const check = checks.get(rowKey(variantId, id));
+    return !!check && check.basis === basis && check.quantity === quantityKey(quantity);
+  }
   const rows: ShoppingRow[] = [];
   for (const source of projection.purchases) {
     const id = calculatedShoppingId(source);
     const candidate = edits.get(id);
-    const edit = candidate && candidate.basis === shoppingBasis(source) ? candidate : undefined;
+    const basis = shoppingBasis(source);
+    const edit = candidate?.basis === basis ? candidate : undefined;
     if (edit?.hidden) continue;
     const quantity = edit?.quantity ?? source.purchase;
     const costKopecks = edit?.quantity ? roundHalfUp(multiply(source.costs.exact.purchase,
       divide(convertQuantity(quantity, source.purchase.unit).amount, source.purchase.amount)), 2) : source.costs.kopecks.purchase;
     const produce = source.category === 'Овощи' || source.category === 'Фрукты' ? source.category : null;
-    rows.push({ kind: 'calculated', id, name: source.name, quantity, costKopecks, department: aliases.get(source.category) ?? 'Прочее', produce, source });
+    rows.push({ kind: 'calculated', id, name: source.name, quantity, costKopecks, department: aliases.get(source.category) ?? 'Прочее', produce, source,
+      purchased: isPurchased(projection.variantId, id, basis, quantity) });
   }
-  for (const row of state.manual) rows.push({ ...row, kind: 'manual', costKopecks: null });
-  return { rows, totalKopecks: rows.reduce((total, row) => total + (row.costKopecks ?? 0n), 0n), hasUnknownPrices: rows.some(row => row.costKopecks === null) };
+  for (const row of state.manual) rows.push({ ...row, kind: 'manual', costKopecks: null, purchased: isPurchased(null, row.id, null, row.quantity) });
+  const groups = shoppingDepartments.flatMap(category => {
+    const inDepartment = rows.filter(row => row.department === category);
+    if (!inDepartment.length) return [];
+    const purchased = inDepartment.filter(row => row.purchased);
+    return [{ category, rows: [...inDepartment.filter(row => !row.purchased), ...purchased], purchasedCount: purchased.length }];
+  });
+  return { rows, groups, purchasedCount: groups.reduce((total, group) => total + group.purchasedCount, 0),
+    totalKopecks: rows.reduce((total, row) => total + (row.costKopecks ?? 0n), 0n), hasUnknownPrices: rows.some(row => row.costKopecks === null) };
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectionRow } from './planProjection';
 import { decimal } from './quantities';
-import { createShoppingList, reconcileShoppingList, selectShoppingList, setShoppingQuantity } from './shoppingList';
+import { createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList, removeManualShoppingItem, selectShoppingList, setShoppingQuantity, shoppingQuantity } from './shoppingList';
 
-export function carrot(grams: string, covered = '0'): ProjectionRow {
+function carrot(grams: string, covered = '0'): ProjectionRow {
   const purchase = String(Number(grams) - Number(covered));
   const source = { sourceId: 'test', recordId: 'carrot-price', release: 'test', license: 'Test', url: 'https://example.org/carrot' };
   return { productId: 'carrot', profileId: 'carrot-raw', name: 'Морковь', category: 'Овощи',
@@ -25,5 +25,32 @@ describe('актуальная потребность в покупках', () =
     expect(selectShoppingList(changed, state).rows[0]).toMatchObject({ quantity: { amount: decimal('700'), unit: 'g' }, costKopecks: 7000n });
     expect(resets).toContain('Морковь');
     expect(selectShoppingList(first, state).rows[0].quantity.amount).toEqual(decimal('500'));
+  });
+
+  it('восстанавливает удалённую позицию после исчезновения потребности и повторного появления', () => {
+    const variantId = 'first';
+    const first = { variantId, purchases: [carrot('500')] };
+    const hidden = hideShoppingPurchase(createShoppingList('plan'), variantId, first.purchases[0]);
+    expect(selectShoppingList(first, hidden).rows).toHaveLength(0);
+    const { state } = reconcileShoppingList(hidden, [{ variantId, purchases: [] }]);
+    expect(selectShoppingList(first, state).rows).toHaveLength(1);
+  });
+
+  it('считает от точного значения цены, учитывает совместимую меру и сохраняет ручные товары в обоих вариантах', () => {
+    const first = { variantId: 'first', purchases: [carrot('500')] };
+    const second = { variantId: 'second', purchases: [carrot('700')] };
+    const manualId = 'manual:00000000000000000000000000000001';
+    const manual = putManualShoppingItem(createShoppingList('plan'), manualId, { name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: shoppingQuantity('2', 'pcs') });
+    const edited = setShoppingQuantity(manual, first.variantId, first.purchases[0], shoppingQuantity('0,3005', 'kg'));
+    expect(selectShoppingList(first, edited)).toMatchObject({ totalKopecks: 3005n, hasUnknownPrices: true,
+      rows: [{ kind: 'calculated', costKopecks: 3005n }, { id: manualId, kind: 'manual', costKopecks: null }] });
+    expect(selectShoppingList(second, edited)).toMatchObject({ totalKopecks: 7000n, hasUnknownPrices: true });
+    expect(selectShoppingList(first, removeManualShoppingItem(edited, manualId))).toMatchObject({ totalKopecks: 3005n, hasUnknownPrices: false });
+  });
+
+  it('отклоняет запись ручного нулевого количества в доменной модели', () => {
+    expect(() => putManualShoppingItem(createShoppingList('plan'), 'manual:00000000000000000000000000000001', {
+      name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: { amount: decimal('0'), unit: 'g' },
+    })).toThrow('INVALID_SHOPPING_QUANTITY');
   });
 });

@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: P0 MVP
 current_phase: 5
 current_phase_name: Домашние запасы и меню из остатков
-current_plan: Not started
-status: planning
-stopped_at: "Фаза 5: 5 из 6 планов проверены, продолжается итоговая межбраузерная проверка."
-last_updated: "2026-11-25T08:46:20.266Z"
-last_activity: 2026-11-22
-last_activity_desc: Phase 4 complete, transitioned to Phase 5
-state_head: f45836d9fb9bfa302a234caa97ff38da97720abb
+current_plan: 6
+status: verifying
+stopped_at: "Фаза 5. Все 6 планов выполнены, ожидается пользовательская приёмка."
+last_updated: "2026-11-27T09:34:00Z"
+last_activity: 2026-11-27
+last_activity_desc: "Итоговые автоматические проверки фазы 5 прошли."
+state_head: 7037e033dbce856400e2fa70f3d5e91c49fbfd5f
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 49
-  completed_plans: 48
+  completed_plans: 49
 ---
 
 # Project State
@@ -30,19 +30,19 @@ See: .planning/PROJECT.md (updated 2026-11-22)
 ## Current Position
 
 Phase: 5 — Домашние запасы и меню из остатков
-Current Plan: Not started
-Total Plans in Phase: TBD
-Status: Ready to plan
-Last activity: 2026-11-22 — Phase 4 complete, transitioned to Phase 5
+Current Plan: 6
+Total Plans in Phase: 6
+Status: Verifying
+Last activity: 2026-11-27 — завершены автоматические проверки фазы 5
 
-Last Activity Description: Phase 4 complete, transitioned to Phase 5
+Last Activity Description: Ожидается пользовательская приёмка домашних запасов
 
 Progress: [██████░░░░] 63%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total execution plans completed: 18; Phase1 и Phase2 приняты
+- Total execution plans completed: 49
 - Historical active durations for first 7 plans: 76 min (10.9 min/plan).
 - Plan 01-08 recorded wall window: 877 min, including overnight usage-limit interruption; exact active duration unknown and excluded from active-time averages.
 
@@ -55,10 +55,11 @@ Progress: [██████░░░░] 63%
 | 03 | 12 | - | - |
 | 03.1 | 8 | - | - |
 | 4 | 5 | - | - |
+| 5 | 6 | - | - |
 
 **Recent Trend:**
-- Last plan: 02-10; Phase2 выполнена 10/10 и принята после пользовательской UAT 6/6.
-- Trend: Phase1 и Phase2 приняты; Phase3 готова к обсуждению и планированию.
+- Last plan: 05-06. Завершены межбраузерные проверки и проверка production-сборки.
+- Trend: Фазы 1–4 и 03.1 приняты. Фаза 5 ожидает пользовательской приёмки.
 
 **Per-Plan Metrics:**
 
@@ -147,14 +148,14 @@ Progress: [██████░░░░] 63%
 
 ### Pending Todos
 
-Собрать контекст Phase3 и подготовить планы сравнения вариантов и просмотра рецептов. Приёмка Phase2 завершена: пользовательские ответы pass на H1–H6, открытых замечаний нет. Исторические Windows WebKit сбои остаются в QA как ограничения автоматизации.
+Принять сценарий запасов фазы 5. Следующий этап после приёмки — «Покупки в магазине».
 
 ### Blockers/Concerns
 
 - Phase 1: implementation/review fixes и пользовательская UAT 9/9 завершены; отдельная ручная проверка логики CR-01 также закрыта независимым verifier. Q-03 о будущих формулах/роли целей не закрыт.
 - Build: upstream react-router MODULE_LEVEL_DIRECTIVE warning; сборка прошла, предупреждение зарегистрировано в WINDOWS.md.
 - Phase2–4: source/corpus gate Q-14 пройден для ограниченной версии2026-10-28-1; интегрированные меню/покупки, варианты/отказы и QA остаются воротами.
-- Phase 5–7: C-03 (pantry), Q-09/Q-12 (ручные покупки/категории), Q-13 (PDF), Q-17 (QA) не закрыты.
+- C-03 реализован и проверен автоматически. Для фаз 6–7 остаются Q-09/Q-12 (ручные покупки и категории), Q-13 (PDF) и Q-17 (QA).
 
 -52 авторских рецепта содержательно проверены, кухонная/медицинская оценка не заявлена. Цены имеют разные явные scopes, права ограничены фактическим цитированием; неизвестные gluten/lactose/halal исключают запросы. Safari15 принят поH2; это не подменяется автоматическим WebKit.
 
@@ -177,6 +178,6 @@ Progress: [██████░░░░] 63%
 
 ## Session Continuity
 
-Last session: 2026-11-25T08:46:15.337Z
-Stopped at: Фаза 5: 5 из 6 планов проверены, продолжается итоговая межбраузерная проверка.
-Resume file: .planning/phases/05-domashnie-zapasy-i-menyu-iz-ostatkov/05-06-PLAN.md
+Last session: 2026-11-27T09:34:00Z
+Stopped at: Фаза 5. Автоматические проверки завершены, ожидается пользовательская приёмка.
+Resume file: .planning/phases/05-domashnie-zapasy-i-menyu-iz-ostatkov/05-UAT.md

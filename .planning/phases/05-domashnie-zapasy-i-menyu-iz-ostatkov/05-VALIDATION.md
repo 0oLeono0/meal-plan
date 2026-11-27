@@ -1,9 +1,9 @@
 ---
 phase: 5
 slug: domashnie-zapasy-i-menyu-iz-ostatkov
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-24
 ---
 
@@ -27,28 +27,28 @@ created: 2026-11-24
 
 | Задача | План | Волна | Требования | Угроза | Тип | Фильтры и наборы | Статус |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 05-01-01 | 01 | 1 | HOME-01/02/03 | T-05-01, T-05-03 | e2e | pantry-tracer, Chromium | pending |
-| 05-01-02 | 01 | 1 | HOME-01/02/03 | T-05-01–03 | unit + e2e | pantry-inventory, адаптер и контроллер; pantry-write-failure, Chromium | pending |
-| 05-02-01 | 02 | 2 | HOME-01/02/03 | T-05-04 | e2e | pantry-crud, Chromium | pending |
-| 05-02-02 | 02 | 2 | HOME-01/02/03 | T-05-05 | unit + e2e | pantry-recovery, адаптер, контроллер и Chromium | pending |
-| 05-03-01 | 03 | 3 | HOME-02/03 | T-05-06 | e2e | pantry-budget, Chromium | pending |
-| 05-03-02 | 03 | 3 | HOME-02/03 | T-05-06, T-05-07 | unit + e2e | pantry-admission, адаптер плана и Chromium | pending |
-| 05-03-03 | 03 | 3 | HOME-02/03 | T-05-07, T-05-08 | unit + e2e | pantry-edit-race, контроллер, адаптер, логика правок и Chromium | pending |
-| 05-04-01 | 04 | 4 | HOME-01/03 | T-05-09 | e2e | pantry-wizard, Chromium | pending |
-| 05-04-02 | 04 | 4 | HOME-01/03, GEN-08 | T-05-10 | unit + e2e | pantry-source, адаптер черновика и Chromium. `npm run test:unit -- --run src/adapters/activePlan.test.ts -t pantry-metadata-roundtrip` | pending |
-| 05-05-01 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11 | e2e | pantry-leftovers, Chromium | pending |
-| 05-05-02 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11, T-05-13 | unit | pantry-leftovers, генератор и адаптер | pending |
-| 05-05-03 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11–13 | unit + e2e | pantry-recalculate, контроллер и Chromium | pending |
-| 05-06-01 | 06 | 6 | GEN-08, HOME-01/02/03 | T-05-14 | e2e | pantry-keyboard, Chromium | pending |
-| 05-06-02 | 06 | 6 | GEN-08, HOME-01/02/03 | T-05-14, T-05-15, T-05-SC | полный | три проекта pantry.spec.ts, Chromium meal-edits.spec.ts, Vitest/tsc/ESLint/build | pending |
+| 05-01-01 | 01 | 1 | HOME-01/02/03 | T-05-01, T-05-03 | e2e | pantry-tracer, Chromium | pass — 05-01-QA.md |
+| 05-01-02 | 01 | 1 | HOME-01/02/03 | T-05-01–03 | unit + e2e | pantry-inventory, адаптер и контроллер; pantry-write-failure, Chromium | pass — 05-01-QA.md |
+| 05-02-01 | 02 | 2 | HOME-01/02/03 | T-05-04 | e2e | pantry-crud, Chromium | pass — 05-02-QA.md |
+| 05-02-02 | 02 | 2 | HOME-01/02/03 | T-05-05 | unit + e2e | pantry-recovery, адаптер, контроллер и Chromium | pass — 05-02-QA.md |
+| 05-03-01 | 03 | 3 | HOME-02/03 | T-05-06 | e2e | pantry-budget, Chromium | pass — 05-03-QA.md |
+| 05-03-02 | 03 | 3 | HOME-02/03 | T-05-06, T-05-07 | unit + e2e | pantry-admission, адаптер плана и Chromium | pass — 05-03-QA.md |
+| 05-03-03 | 03 | 3 | HOME-02/03 | T-05-07, T-05-08 | unit + e2e | pantry-edit-race, контроллер, адаптер, логика правок и Chromium | pass — 05-03-QA.md |
+| 05-04-01 | 04 | 4 | HOME-01/03 | T-05-09 | e2e | pantry-wizard, Chromium | pass — 05-04-QA.md |
+| 05-04-02 | 04 | 4 | HOME-01/03, GEN-08 | T-05-10 | unit + e2e | pantry-source, адаптер черновика и Chromium. `npm run test:unit -- --run src/adapters/activePlan.test.ts -t pantry-metadata-roundtrip` | pass — 05-04-QA.md |
+| 05-05-01 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11 | e2e | pantry-leftovers, Chromium | pass — 05-05-QA.md |
+| 05-05-02 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11, T-05-13 | unit | pantry-leftovers, генератор и адаптер | pass — 05-05-QA.md |
+| 05-05-03 | 05 | 5 | GEN-08, HOME-02/03 | T-05-11–13 | unit + e2e | pantry-recalculate, контроллер и Chromium | pass — 05-05-QA.md |
+| 05-06-01 | 06 | 6 | GEN-08, HOME-01/02/03 | T-05-14 | e2e | pantry-keyboard и pantry-accessibility, Chromium, Firefox и WebKit | pass — 21/21 клавиатурных и 6/6 проверок доступности |
+| 05-06-02 | 06 | 6 | GEN-08, HOME-01/02/03 | T-05-14, T-05-15, T-05-SC | полный | три движка для домашних запасов, Chromium для регрессий, Vitest/tsc/ESLint/build | pass — 102/102 по запасам, 57/57 по предыдущим сценариям, 656/656 Vitest, проверена production-сборка |
 
-Точные команды указаны в соответствующих задачах. Имена тестов включают фильтр. При потере актуальности фильтра обновить задачу и удостовериться, что команда выполнила обязательный сценарий без пропусков. На момент планирования новых тестов нет.
+Точные команды указаны в соответствующих задачах, журналы итоговой проверки — в `.tmp/phase05-06/`. Целевые `pantry-keyboard-green.xml` и `pantry-accessibility-green.xml` подтвердили видимость фокуса, привязку ошибок к полям и контраст активной навигации.
 
 ## Wave 0 Requirements
 
-- [ ] Создать `e2e/pantry.spec.ts` и первый JUnit RED до изменения рабочего кода. Подготовить доверенный план обычным кодеком и реальным адаптером либо проверенными входными байтами. Не подменять порты приложения.
-- [ ] Создать `src/adapters/pantryInventory.test.ts` на первой волне. Сравнивать исходные байты и независимые количества.
-- [ ] До реализации проверки редакций, допуска правки и раннего подбора выполнить плановые тесты на прежнем коде и зафиксировать причины отказа.
+- [x] Создать `e2e/pantry.spec.ts` и первый JUnit RED до изменения рабочего кода. Подготовить доверенный план обычным кодеком и реальным адаптером либо проверенными входными байтами. Не подменять порты приложения.
+- [x] Создать `src/adapters/pantryInventory.test.ts` на первой волне. Сравнивать исходные байты и независимые количества.
+- [x] До реализации проверки редакций, допуска правки и раннего подбора выполнить плановые тесты на прежнем коде и зафиксировать причины отказа.
 
 ## Manual-Only Verifications
 
@@ -84,5 +84,9 @@ created: 2026-11-24
 
 - [x] Все четыре требования перечислены.
 - [x] Каждая задача содержит команду и условие отказа.
-- [ ] Фактические прогоны записаны и независимо проверены.
+- [x] Фактические автоматические прогоны записаны в `docs/qa/phase05-pantry.md`, результаты сверены с JUnit и кодами завершения.
 - [ ] Пользовательская проверка выполнена отдельно.
+
+## Проверка покрытия 27.11.2026
+
+Для четырёх требований найдены выполненные автоматические проверки. Пробелы в автоматическом покрытии задач фазы не выявлены. Оценка понятности предложения пересчёта и запуска из остатков вынесена в пользовательскую приёмку.

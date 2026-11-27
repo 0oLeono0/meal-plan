@@ -2,42 +2,43 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: P0 MVP
-current_phase: 5
-current_phase_name: Домашние запасы и меню из остатков
-current_plan: 6
-status: verifying
-stopped_at: "Фаза 5. Все 6 планов выполнены, ожидается пользовательская приёмка."
-last_updated: "2026-11-27T09:34:00Z"
+current_phase: 6
+current_phase_name: Покупки в магазине
+current_plan: Not started
+status: planning
+stopped_at: Phase 05 complete, ready to plan Phase 6
+last_updated: "2026-11-27T10:32:46.517Z"
 last_activity: 2026-11-27
-last_activity_desc: "Итоговые автоматические проверки фазы 5 прошли."
-state_head: 7037e033dbce856400e2fa70f3d5e91c49fbfd5f
+last_activity_desc: Phase 05 complete, transitioned to Phase 6
+state_head: a40ea0ccb6253675d87544df399893d67e52a352
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 49
   completed_plans: 49
+  percent: 75
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-22)
+See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Фаза 5 — домашние запасы и меню из остатков
+**Current focus:** Фаза 6 — покупки в магазине
 
 ## Current Position
 
-Phase: 5 — Домашние запасы и меню из остатков
-Current Plan: 6
-Total Plans in Phase: 6
-Status: Verifying
-Last activity: 2026-11-27 — завершены автоматические проверки фазы 5
+Phase: 6 — Покупки в магазине
+Current Plan: Not started
+Total Plans in Phase: TBD
+Status: Ready to plan
+Last activity: 2026-11-27 — Phase 05 complete, transitioned to Phase 6
 
-Last Activity Description: Ожидается пользовательская приёмка домашних запасов
+Last Activity Description: Phase 05 complete, transitioned to Phase 6
 
-Progress: [██████░░░░] 63%
+Progress: [████████░░] 75%
 
 ## Performance Metrics
 
@@ -55,11 +56,11 @@ Progress: [██████░░░░] 63%
 | 03 | 12 | - | - |
 | 03.1 | 8 | - | - |
 | 4 | 5 | - | - |
-| 5 | 6 | - | - |
+| 05 | 6 | - | - |
 
 **Recent Trend:**
 - Last plan: 05-06. Завершены межбраузерные проверки и проверка production-сборки.
-- Trend: Фазы 1–4 и 03.1 приняты. Фаза 5 ожидает пользовательской приёмки.
+- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 готова к обсуждению.
 
 **Per-Plan Metrics:**
 
@@ -148,7 +149,7 @@ Progress: [██████░░░░] 63%
 
 ### Pending Todos
 
-Принять сценарий запасов фазы 5. Следующий этап после приёмки — «Покупки в магазине».
+Согласовать правила пересчёта ручных правок списка покупок по Q-09 и определить отделы и фильтры по Q-12.
 
 ### Blockers/Concerns
 
@@ -179,5 +180,5 @@ Progress: [██████░░░░] 63%
 ## Session Continuity
 
 Last session: 2026-11-27T09:34:00Z
-Stopped at: Фаза 5. Автоматические проверки завершены, ожидается пользовательская приёмка.
-Resume file: .planning/phases/05-domashnie-zapasy-i-menyu-iz-ostatkov/05-UAT.md
+Stopped at: Phase 05 complete, ready to plan Phase 6
+Resume file: None

@@ -1,7 +1,7 @@
 ---
 phase: 05-domashnie-zapasy-i-menyu-iz-ostatkov
 verified: 2026-11-27T09:36:35Z
-status: human_needed
+status: passed
 score: 21/21
 covered_files: [
     ".planning/phases/05-domashnie-zapasy-i-menyu-iz-ostatkov/05-01-PLAN.md",

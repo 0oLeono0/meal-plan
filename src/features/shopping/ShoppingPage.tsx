@@ -5,7 +5,7 @@ import { mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapsh
 import { SHOPPING_LIST_KEY, type ShoppingListLoad, type ShoppingListPort } from '../../adapters/shoppingList';
 import { Button, Field } from '../../shared/ui';
 import { formatCount, formatCurrency, formatDateOnly, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
-import { convertQuantity, dimension, formatExact } from '../../domain/quantities';
+import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../../domain/quantities';
 import type { Unit } from '../../domain/settings';
 import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList,
   removeManualShoppingItem, selectShoppingList, setShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingBasis, shoppingDepartments,
@@ -24,10 +24,12 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
   const [issue, setIssue] = useState<Issue | null>(null);
   const [pending, setPending] = useState<{ revision: Revision; state: ShoppingListState } | null>(null);
   const [retry, setRetry] = useState(0);
+  const handledReplacement = useRef<string | null>(null);
   const visible = visiblePlanSnapshot(snapshot);
   const scope = visible.active ? shoppingScope(visible.active.plan) : null;
   const revision = 'revision' in record ? record.revision : undefined;
   const confirmed = mealEditingUnavailable(visible) ? null : visible.active;
+  const replacementId = snapshot.status === 'succeeded' && snapshot.intent === 'replace' ? snapshot.requestId : null;
   const saved = pending && revision === pending.revision && pending.state.scope === scope ? pending.state
     : record.status === 'loaded' && record.state.scope === scope ? record.state : null;
   const state = saved && confirmed ? reconcileShoppingList(saved, confirmed.projections).state : saved;
@@ -43,16 +45,20 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
   }, [port]);
 
   useEffect(() => {
-    if (!state || !confirmed || revision === undefined || (saved === state && !pending)) return;
-    if (saved === state && pending?.state !== state) return;
-    const result = port.save(state, revision);
+    if (!confirmed || revision === undefined) return;
+    // An explicit replacement may reuse its deterministic generation seed and variant IDs.
+    const replaced = replacementId !== null && replacementId !== handledReplacement.current;
+    if (replaced) handledReplacement.current = replacementId;
+    const next = replaced && saved && scope ? createShoppingList(scope) : state;
+    if (!next || (saved === next && pending?.state !== next)) return;
+    const result = port.save(next, revision);
     if (result.status === 'loaded') { setRecord(result); setIssue(null); setPending(null); }
     else if (result.status === 'conflict') { setRecord(port.load()); setIssue('conflict'); setPending(null); }
     else {
       setIssue('error');
-      if (saved !== state) setPending({ revision, state });
+      if (saved !== next) setPending({ revision, state: next });
     }
-  }, [confirmed, pending, port, retry, revision, saved, state]);
+  }, [confirmed, pending, port, replacementId, retry, revision, saved, scope, state]);
 
   function save(next: ShoppingListState, expected: Revision | undefined) {
     if (expected === undefined || expected !== revision || next.scope !== scope || !confirmed) return 'conflict';
@@ -101,26 +107,26 @@ function ShoppingEditor({ row, onSave, onCancel }: { row: ShoppingRow | null;
     event.preventDefault();
     setError(onSave({ name, amount, unit, department, produce: department === 'Овощи и фрукты' ? produce : null }));
   }
-  return <form className="card" aria-labelledby={`${id}-title`} onSubmit={submit} onKeyDown={event => {
+  return <form className="card" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} onSubmit={submit} onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); onCancel(); }
   }}>
     <h2 id={`${id}-title`}>{row ? `Изменить «${row.name}»` : 'Добавить товар'}</h2>
     {manual && <Field id={`${id}-name`} label="Название"><input id={`${id}-name`} ref={focus} value={name} maxLength={SHOPPING_NAME_LIMIT} onChange={event => setName(event.target.value)} /></Field>}
-    <Field id={`${id}-amount`} label="Количество"><input id={`${id}-amount`} ref={manual ? undefined : focus} inputMode="decimal" value={amount} maxLength={513} onChange={event => setAmount(event.target.value)} /></Field>
-    <Field id={`${id}-unit`} label="Единица"><select id={`${id}-unit`} value={unit} onChange={event => changeUnit(event.target.value as Unit)}>
+    <Field id={`${id}-amount`} label="Количество"><input id={`${id}-amount`} ref={manual ? undefined : focus} inputMode="decimal" value={amount} maxLength={MAX_EXACT_DIGITS * 2 + 1} onChange={event => setAmount(event.target.value)} /></Field>
+    <Field id={`${id}-unit`} label="Единица"><select id={`${id}-unit`} className="max-w-full" value={unit} onChange={event => changeUnit(event.target.value as Unit)}>
       {shoppingUnits.filter(value => manual || dimension(value) === dimension(row.quantity.unit)).map(value => <option key={value} value={value}>{unitLabels[value]}</option>)}
     </select></Field>
     {manual && <>
-      <Field id={`${id}-department`} label="Отдел"><select id={`${id}-department`} value={department} onChange={event => {
+      <Field id={`${id}-department`} label="Отдел"><select id={`${id}-department`} className="max-w-full" value={department} onChange={event => {
         setDepartment(event.target.value as ShoppingDepartment);
         if (event.target.value !== 'Овощи и фрукты') setProduce(null);
       }}>{shoppingDepartments.map(value => <option key={value}>{value}</option>)}</select></Field>
-      {department === 'Овощи и фрукты' && <Field id={`${id}-produce`} label="Категория"><select id={`${id}-produce`} value={produce ?? ''} onChange={event => setProduce(event.target.value as ShoppingProduce || null)}>
+      {department === 'Овощи и фрукты' && <Field id={`${id}-produce`} label="Категория"><select id={`${id}-produce`} className="max-w-full" value={produce ?? ''} onChange={event => setProduce(shoppingProduce.find(value => value === event.target.value) ?? null)}>
         <option value="">Без уточнения</option>{shoppingProduce.map(value => <option key={value}>{value}</option>)}
       </select></Field>}
       <p className="hint">Цена добавленного товара не входит в оценку.</p>
     </>}
-    {error && <p role="alert" className="field-error">{error}</p>}
+    {error && <p role="alert" id={`${id}-error`} className="field-error">{error}</p>}
     <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary">Сохранить товар</Button><Button onClick={onCancel}>Отмена</Button></div>
   </form>;
 }
@@ -171,7 +177,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
   function saveEditor(fields: EditorFields) {
     if (!editor || editor.variantId !== projection.variantId || editor.revision !== shopping.revision) return 'Список изменился. Закройте редактор и откройте товар снова.';
     let quantity;
-    try { quantity = shoppingQuantity(fields.amount, fields.unit); } catch { return 'Введите количество больше нуля.'; }
+    try { quantity = shoppingQuantity(fields.amount, fields.unit); } catch { return 'Введите корректное количество больше нуля.'; }
     let next;
     if (editor.row?.kind === 'calculated') {
       const current = list.rows.find(row => row.id === editor.row?.id);
@@ -216,8 +222,11 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
           : shopping.loadStatus === 'error' ? 'Не удалось открыть сохранённые правки. Показан расчёт по меню.' : 'Не удалось сохранить изменения списка покупок.'}</p>
       <Button onClick={shopping.reload}>Повторить загрузку списка</Button>
     </div>}
-    {resetNames.length > 0 && <div className="notice"><p role="status">Потребность изменилась, поэтому восстановлен расчёт по меню. Сброшены правки для товаров {resetNames.join(', ')}.</p>
-      <Button onClick={() => shopping.save({ ...state, resets: state.resets.filter(entry => entry.variantId !== projection.variantId) }, shopping.revision)} disabled={!shopping.editable}>Понятно</Button>
+    {resetNames.length > 0 && <div className="notice"><p role="status">Потребность изменилась. Для позиций {resetNames.map(name => `«${name}»`).join(', ')} восстановлены расчётные количества.</p>
+      <Button onClick={() => {
+        const result = shopping.save({ ...state, resets: state.resets.filter(entry => entry.variantId !== projection.variantId) }, shopping.revision);
+        if (result === 'saved') document.getElementById('shopping-add')?.focus();
+      }} disabled={!shopping.editable}>Понятно</Button>
     </div>}
     <Button id="shopping-add" variant="primary" disabled={!shopping.editable} onClick={event => openEditor(null, event.currentTarget)}>Добавить товар</Button>
     {editor && <ShoppingEditor key={editor.row?.id ?? 'add'} row={editor.row} onSave={saveEditor} onCancel={closeEditor} />}

@@ -8,6 +8,7 @@ export const shoppingDepartments = ['Овощи и фрукты', 'Мясо и �
 export const shoppingUnits = ['g', 'kg', 'ml', 'l', 'pcs'] as const;
 export const shoppingProduce = ['Овощи', 'Фрукты'] as const;
 export const SHOPPING_NAME_LIMIT = 120;
+const EDITED_QUANTITY_DIGITS = 32;
 export type ShoppingDepartment = typeof shoppingDepartments[number];
 export type ShoppingProduce = typeof shoppingProduce[number];
 const aliases = new Map<string, ShoppingDepartment>([
@@ -65,7 +66,14 @@ export function shoppingQuantity(raw: string, unit: Unit): Quantity {
   const text = raw.trim();
   const fraction = text.length <= MAX_EXACT_DIGITS * 2 + 1 && /^(\d+)\/(\d+)$/.exec(text);
   const amount = fraction ? rational(BigInt(fraction[1]), BigInt(fraction[2])) : parseDraftQuantity(raw);
-  if (!shoppingUnits.includes(unit) || amount.numerator <= 0n) throw new RangeError('INVALID_SHOPPING_QUANTITY');
+  return positiveShoppingQuantity({ amount, unit });
+}
+export function positiveShoppingQuantity(quantity: Quantity): Quantity {
+  const { unit } = quantity;
+  const amount = rational(quantity.amount.numerator, quantity.amount.denominator);
+  // Leave room for unit conversion and multiplication by the exact catalog price.
+  if (!shoppingUnits.includes(unit) || amount.numerator <= 0n || amount.numerator.toString().length > EDITED_QUANTITY_DIGITS
+    || amount.denominator.toString().length > EDITED_QUANTITY_DIGITS) throw new RangeError('INVALID_SHOPPING_QUANTITY');
   return { amount, unit };
 }
 
@@ -74,7 +82,7 @@ export function manualShoppingFields(fields: ManualShoppingFields): ManualShoppi
   if (!name || name.length > SHOPPING_NAME_LIMIT || /[\r\n]/.test(name)) throw new RangeError('INVALID_SHOPPING_NAME');
   if (!shoppingDepartments.includes(fields.department) || (fields.produce !== null
     && (fields.department !== 'Овощи и фрукты' || !shoppingProduce.includes(fields.produce)))) throw new RangeError('INVALID_SHOPPING_DEPARTMENT');
-  return { name, quantity: fields.quantity, department: fields.department, produce: fields.produce };
+  return { name, quantity: positiveShoppingQuantity(fields.quantity), department: fields.department, produce: fields.produce };
 }
 
 export function putManualShoppingItem(state: ShoppingListState, id: string, input: ManualShoppingFields): ShoppingListState {
@@ -92,8 +100,9 @@ function putCalculatedEdit(state: ShoppingListState, variantId: string, row: Pro
   if (quantity || hidden) edits.push({ variantId, id, name: row.name, basis: shoppingBasis(row), quantity, hidden });
   return { ...state, edits };
 }
-export function setShoppingQuantity(state: ShoppingListState, variantId: string, row: ProjectionRow, quantity: Quantity): ShoppingListState {
-  if (quantity.amount.numerator <= 0n || dimension(row.purchase.unit) !== dimension(quantity.unit)) throw new RangeError('INVALID_SHOPPING_QUANTITY');
+export function setShoppingQuantity(state: ShoppingListState, variantId: string, row: ProjectionRow, input: Quantity): ShoppingListState {
+  const quantity = positiveShoppingQuantity(input);
+  if (dimension(row.purchase.unit) !== dimension(quantity.unit)) throw new RangeError('INVALID_SHOPPING_QUANTITY');
   const same = quantity.unit === row.purchase.unit && quantity.amount.numerator === row.purchase.amount.numerator && quantity.amount.denominator === row.purchase.amount.denominator;
   return putCalculatedEdit(state, variantId, row, same ? null : quantity, false);
 }

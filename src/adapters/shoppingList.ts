@@ -1,4 +1,4 @@
-import { manualShoppingFields, shoppingDepartments, shoppingProduce, shoppingUnits, type ShoppingListState } from '../domain/shoppingList';
+import { manualShoppingFields, positiveShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingDepartments, shoppingProduce, shoppingUnits, type ShoppingListState } from '../domain/shoppingList';
 import { decodeRational, dimension, encodeRational, type Quantity } from '../domain/quantities';
 import type { Unit } from '../domain/settings';
 
@@ -33,9 +33,7 @@ function unit(value: unknown): Unit {
 }
 function quantity(value: unknown): Quantity {
   const entry = object(value, 'amount,unit');
-  const amount = decodeRational(entry.amount);
-  if (amount.numerator <= 0n) return invalid();
-  return { amount, unit: unit(entry.unit) };
+  return positiveShoppingQuantity({ amount: decodeRational(entry.amount), unit: unit(entry.unit) });
 }
 function basisUnit(value: string): Unit {
   const measures: unknown = JSON.parse(value);
@@ -65,7 +63,7 @@ function decode(value: unknown): ShoppingListState {
   const manual = list(root.manual).map(value => {
     const entry = object(value, 'department,id,name,produce,quantity');
     if (typeof entry.id !== 'string' || !/^manual:[a-f\d]{32}$/.test(entry.id)) return invalid();
-    return { id: entry.id, ...manualShoppingFields({ name: label(entry.name, 120), quantity: quantity(entry.quantity),
+    return { id: entry.id, ...manualShoppingFields({ name: label(entry.name, SHOPPING_NAME_LIMIT), quantity: quantity(entry.quantity),
       department: shoppingDepartments.find(department => department === entry.department) ?? invalid(),
       produce: entry.produce === null ? null : shoppingProduce.find(produce => produce === entry.produce) ?? invalid() }) };
   });

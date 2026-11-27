@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { generateRealPlan, openSyntheticPlan, syntheticEnvelope } from './plan-fixtures';
+import type { GenerationRequest, PlanInputs } from '../src/domain/plan';
 
 test('real offline menu shopping menu navigation and reload preserve one active snapshot', async ({ page, context }) => {
   await generateRealPlan(page);
@@ -12,6 +13,7 @@ test('real offline menu shopping menu navigation and reload preserve one active 
   await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', id!);
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
   await expect(page.locator('[data-product-id]').first()).toContainText('Купить');
+  await addShoppingItem(page, 'Салфетки в дорогу');
   await page.getByRole('link', { name: 'К меню', exact: true }).click();
   await expect(page).toHaveURL(/\/menu$/);
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
@@ -22,6 +24,7 @@ test('real offline menu shopping menu navigation and reload preserve one active 
   await page.reload();
   await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', id!);
   await expect(page.getByRole('region', { name: 'Бюджет меню' }).locator('dd')).toHaveText(costs);
+  await expect(page.getByRole('heading', { name: 'Салфетки в дорогу' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mealplan:guest:active-plan:v1'))).toBe(saved);
 });
 
@@ -154,11 +157,20 @@ test('shopping pending load error and recovery use the real injected active port
 
 const activePlanKey = 'mealplan:guest:active-plan:v1';
 const pantryKey = 'mealplan:guest:pantry:v1';
+const shoppingKey = 'mealplan:guest:shopping:v1';
 const storageSnapshot = (page: Page) => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [activePlanKey, pantryKey]);
 
-async function mountCarrotPlan(page: Page, seed: unknown) {
+async function addShoppingItem(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Добавить товар' }).click();
+  await page.getByLabel('Название', { exact: true }).fill(name);
+  await page.getByLabel('Количество', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+}
+
+async function mountCarrotPlan(page: Page, seed: unknown, allowRegeneration = false) {
   await expect(page.locator('h1')).toBeVisible();
-  await page.evaluate(async seed => {
+  await page.evaluate(async ({ seed, allowRegeneration }) => {
     const resources = performance.getEntriesByType('resource').map(row => row.name);
     const { default: { createElement } } = await import(resources.find(url => /\/react\.js\?/.test(url))!);
     const { default: { createRoot } } = await import(resources.find(url => /\/react-dom_client\.js\?/.test(url))!);
@@ -177,19 +189,22 @@ async function mountCarrotPlan(page: Page, seed: unknown) {
       ingredients: original.ingredients.map(ingredient => ({ ...ingredient, quantity: { amount: decimal('325'), unit: 'g' as const } })) };
     const catalog = { ...base.catalog, foods: [{ ...base.catalog.foods[0], name: 'Морковь', category: 'Овощи' }], recipes: [original, alternative] };
     const trustedCatalogs = createTrustedCatalogRegistry([catalog]);
+    const variantsFor = (inputs: PlanInputs) => ['carrot-first', 'carrot-second'].map((id, index) => ({ id,
+      instances: createRecipeInstances(inputs, [original.id, original.id, original.id, index ? alternative.id : original.id], (date, slot) => `${id}/${date}/${slot}`) }));
     const key = 'mealplan:guest:active-plan:v1';
     if (!localStorage.getItem(key)) {
       const inputs = createPlanInputs(base.appliedSettings, catalog, { seed: base.seed, now: () => new Date(2026, 9, 1) });
-      const variants = ['carrot-first', 'carrot-second'].map((id, index) => ({ id,
-        instances: createRecipeInstances(inputs, [original.id, original.id, original.id, index ? alternative.id : original.id], (date: string, slot: string) => `${id}/${date}/${slot}`) }));
-      const plan = encodePlanEnvelope(buildActivePlanEnvelope(inputs, variants, variants[0].id));
+      const plan = encodePlanEnvelope(buildActivePlanEnvelope(inputs, variantsFor(inputs), 'carrot-first'));
       localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, plan }));
     }
     document.getElementById('root')?.remove();
     const container = document.createElement('div'); container.id = 'root'; document.body.append(container);
     createRoot(container).render(createElement(App, { trustedCatalogs,
+      generationPort: allowRegeneration ? { async generate({ inputs }: GenerationRequest) {
+        return { status: 'success', plan: buildActivePlanEnvelope(inputs, variantsFor(inputs), 'carrot-first') };
+      } } : undefined,
       activePlanPort: createActivePlanAdapter(() => localStorage, trustedCatalogs) }));
-  }, seed);
+  }, { seed, allowRegeneration });
   await expect(page.locator('[data-plan-id]')).toBeVisible();
 }
 
@@ -203,11 +218,7 @@ test('ручные 300 г сохраняются после перезагруз
   await carrot.getByRole('button', { name: 'Изменить «Морковь»' }).click();
   await page.getByLabel('Количество', { exact: true }).fill('300');
   await page.getByRole('button', { name: 'Сохранить товар' }).click();
-  await page.getByRole('button', { name: 'Добавить товар' }).click();
-  await page.getByLabel('Название', { exact: true }).fill('Бумажные салфетки');
-  await page.getByLabel('Количество', { exact: true }).fill('1');
-  await page.getByRole('button', { name: 'Сохранить товар' }).click();
-  await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
+  await addShoppingItem(page, 'Бумажные салфетки');
   expect(await storageSnapshot(page)).toEqual(before);
 
   await page.reload();
@@ -234,4 +245,133 @@ test('ручные 300 г сохраняются после перезагруз
   await expect(carrot).toContainText('Купить 700 г');
   await expect(page.getByRole('status').filter({ hasText: 'Потребность изменилась' })).toContainText('Морковь');
   await expect(page.getByRole('heading', { name: 'Бумажные салфетки' })).toBeVisible();
+});
+
+test('ручная строка сохраняет единицу и отдел, расчётные правки и скрытие привязаны к варианту', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/shopping');
+  const seed = await page.evaluate(syntheticEnvelope, { stock: 'none' as const });
+  await mountCarrotPlan(page, seed);
+  const carrot = page.locator('[data-product-id="synthetic-0"]');
+  const add = page.getByRole('button', { name: 'Добавить товар' });
+  const openName = page.getByLabel('Название', { exact: true });
+  const quantity = page.getByLabel('Количество', { exact: true });
+  const save = page.getByRole('button', { name: 'Сохранить товар' });
+  const totals = page.getByRole('region', { name: 'Оценка списка покупок' });
+  await add.focus();
+  await page.keyboard.press('Enter');
+  await expect(openName).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(add).toBeFocused();
+  await add.click();
+  await openName.fill('Яблоки');
+  await quantity.fill('0');
+  await save.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Введите корректное количество больше нуля' })).toBeVisible();
+  await page.getByLabel('Единица', { exact: true }).selectOption('g');
+  await quantity.fill('750');
+  await page.getByLabel('Единица', { exact: true }).selectOption('kg');
+  await expect(quantity).toHaveValue('0,75');
+  await page.getByLabel('Отдел', { exact: true }).selectOption('Овощи и фрукты');
+  await page.getByLabel('Категория', { exact: true }).selectOption('Фрукты');
+  await save.click();
+  const manual = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Яблоки' }) });
+  await expect(page.getByRole('region', { name: 'Овощи и фрукты' })).toContainText('Купить 0,75 кг · Без оценки');
+  await expect(totals).toContainText('Сумма неполная');
+  const manualId = await manual.getAttribute('data-shopping-id');
+  await manual.getByRole('button', { name: /Изменить/ }).click();
+  await expect(page.getByLabel('Категория', { exact: true })).toHaveValue('Фрукты');
+  await page.getByLabel('Отдел', { exact: true }).selectOption('Бакалея');
+  await save.click();
+  await expect(page.getByRole('region', { name: 'Бакалея' }).locator('article')).toHaveAttribute('data-shopping-id', manualId!);
+  await carrot.getByRole('button', { name: /Изменить/ }).click();
+  await quantity.fill('250');
+  await save.click();
+  await expect(totals).toContainText('2 товара · ≈ 25,00 ₽');
+
+  await page.getByRole('link', { name: 'К меню', exact: true }).click();
+  await page.getByRole('button', { name: 'Следующий вариант', exact: true }).click();
+  await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', 'carrot-second');
+  await page.getByRole('link', { name: /^Список покупок ·/ }).click();
+  await expect(carrot).toContainText('Купить 700 г');
+  await expect(manual).toBeVisible();
+  await carrot.getByRole('button', { name: /Удалить/ }).click();
+  await expect(carrot).toHaveCount(0);
+  await expect(add).toBeFocused();
+  await expect(totals).toContainText('1 товар · ≈ 0,00 ₽');
+  await page.reload();
+  await mountCarrotPlan(page, seed);
+  await expect(carrot).toHaveCount(0);
+  await expect(manual).toContainText('Купить 0,75 кг');
+
+  await page.getByRole('link', { name: 'К меню', exact: true }).click();
+  await page.getByRole('button', { name: 'Предыдущий вариант', exact: true }).click();
+  await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', 'carrot-first');
+  await page.getByRole('link', { name: /^Список покупок ·/ }).click();
+  await expect(carrot).toContainText('Купить 250 г');
+  await manual.getByRole('button', { name: /Удалить/ }).click();
+  await expect(manual).toHaveCount(0);
+  await expect(totals).toContainText('1 товар · ≈ 25,00 ₽');
+  await expect(totals).not.toContainText('Сумма неполная');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('отказ записи оставляет товар в редакторе и допускает повторную попытку', async ({ page }) => {
+  await openSyntheticPlan(page, { stock: 'none' }, '/shopping');
+  await page.evaluate(key => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (target, value) {
+      if (target === key) throw new DOMException('Test quota', 'QuotaExceededError');
+      return original.call(this, target, value);
+    };
+    window.addEventListener('restore-shopping-storage', () => { Storage.prototype.setItem = original; }, { once: true });
+  }, shoppingKey);
+  await page.getByRole('button', { name: 'Добавить товар' }).click();
+  await page.getByLabel('Название', { exact: true }).fill('Лимон');
+  await page.getByLabel('Количество', { exact: true }).fill('2');
+  const save = page.getByRole('button', { name: 'Сохранить товар' });
+  await save.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Не удалось сохранить товар' })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), shoppingKey)).toBeNull();
+  await expect(page.getByLabel('Название', { exact: true })).toHaveValue('Лимон');
+  await page.evaluate(() => window.dispatchEvent(new Event('restore-shopping-storage')));
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Лимон', exact: true })).toBeVisible();
+});
+
+test('изменение из другой вкладки обновляет список и блокирует сохранение устаревшего редактора', async ({ page, context }) => {
+  await page.goto('/shopping');
+  const seed = await page.evaluate(syntheticEnvelope, { stock: 'none' as const });
+  await mountCarrotPlan(page, seed);
+  await page.getByRole('button', { name: 'Изменить «Морковь»' }).click();
+  await page.getByLabel('Количество', { exact: true }).fill('200');
+
+  const second = await context.newPage();
+  await second.goto('/shopping');
+  await mountCarrotPlan(second, seed);
+  await addShoppingItem(second, 'Рисовая бумага');
+  await expect(page.getByRole('heading', { name: 'Рисовая бумага' })).toBeVisible();
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Список изменился' })).toBeVisible();
+  await expect(page.locator('[data-product-id]')).toContainText('Купить 500 г');
+  expect(await page.evaluate(key => localStorage.getItem(key), shoppingKey)).toBe(await second.evaluate(key => localStorage.getItem(key), shoppingKey));
+});
+
+test('подтверждённое создание нового набора открывает новую закупку даже при тех же идентификаторах', async ({ page }) => {
+  await page.goto('/shopping');
+  const seed = await page.evaluate(syntheticEnvelope, { stock: 'none' as const });
+  await mountCarrotPlan(page, seed, true);
+  await addShoppingItem(page, 'Салфетки для прежнего меню');
+  await page.getByRole('link', { name: 'К меню', exact: true }).click();
+  await page.getByText('Действия с меню', { exact: true }).click();
+  await page.getByRole('button', { name: 'Составить заново' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Создать новый набор' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Меню и список покупок обновлены' })).toBeVisible();
+  await page.getByRole('link', { name: /^Список покупок ·/ }).click();
+  await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', 'carrot-first');
+  await expect(page.getByRole('heading', { name: 'Салфетки для прежнего меню' })).toHaveCount(0);
+  await addShoppingItem(page, 'Салфетки для нового меню');
+  await page.reload();
+  await mountCarrotPlan(page, seed);
+  await expect(page.getByRole('heading', { name: 'Салфетки для нового меню' })).toBeVisible();
 });

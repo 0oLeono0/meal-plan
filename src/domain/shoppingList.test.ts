@@ -41,16 +41,21 @@ describe('актуальная потребность в покупках', () =
     const second = { variantId: 'second', purchases: [carrot('700')] };
     const manualId = 'manual:00000000000000000000000000000001';
     const manual = putManualShoppingItem(createShoppingList('plan'), manualId, { name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: shoppingQuantity('2', 'pcs') });
-    const edited = setShoppingQuantity(manual, first.variantId, first.purchases[0], shoppingQuantity('0,3005', 'kg'));
-    expect(selectShoppingList(first, edited)).toMatchObject({ totalKopecks: 3005n, hasUnknownPrices: true,
-      rows: [{ kind: 'calculated', costKopecks: 3005n }, { id: manualId, kind: 'manual', costKopecks: null }] });
+    const edited = setShoppingQuantity(manual, first.variantId, first.purchases[0], shoppingQuantity('0,30055', 'kg'));
+    expect(selectShoppingList(first, edited)).toMatchObject({ totalKopecks: 3006n, hasUnknownPrices: true,
+      rows: [{ kind: 'calculated', costKopecks: 3006n }, { id: manualId, kind: 'manual', costKopecks: null }] });
     expect(selectShoppingList(second, edited)).toMatchObject({ totalKopecks: 7000n, hasUnknownPrices: true });
-    expect(selectShoppingList(first, removeManualShoppingItem(edited, manualId))).toMatchObject({ totalKopecks: 3005n, hasUnknownPrices: false });
+    expect(selectShoppingList(first, removeManualShoppingItem(edited, manualId))).toMatchObject({ totalKopecks: 3006n, hasUnknownPrices: false });
   });
 
   it('отклоняет запись ручного нулевого количества в доменной модели', () => {
     expect(() => putManualShoppingItem(createShoppingList('plan'), 'manual:00000000000000000000000000000001', {
       name: 'Морковь', department: 'Овощи и фрукты', produce: 'Овощи', quantity: { amount: decimal('0'), unit: 'g' },
     })).toThrow('INVALID_SHOPPING_QUANTITY');
+  });
+
+  it('отклоняет меру, которая переполнит точный расчёт после перевода единиц', () => {
+    expect(() => shoppingQuantity('9'.repeat(256), 'kg')).toThrow('INVALID_SHOPPING_QUANTITY');
+    expect(() => shoppingQuantity(`1/${'9'.repeat(256)}`, 'g')).toThrow('INVALID_SHOPPING_QUANTITY');
   });
 });

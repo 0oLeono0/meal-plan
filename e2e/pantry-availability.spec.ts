@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import savedPlanFixture from '../src/test/fixtures/phase02-active-plan-v1.json' with { type: 'json' };
 import { activeKey } from './generation-fixtures';
 
 const pantryKey = 'mealplan:guest:pantry:v1';
-const savedPlan = readFileSync('src/test/fixtures/phase02-active-plan-v1.json', 'utf8');
+const savedPlan = JSON.stringify(savedPlanFixture);
 
 test('cold start hides purchases until corrupt pantry data can be read', async ({ page }) => {
   await page.goto('/shopping');

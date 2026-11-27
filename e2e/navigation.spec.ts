@@ -199,7 +199,7 @@ for (const width of [360, 390, 430, 768, 1280]) {
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const action = page.getByRole('link', { name: 'Указать продукты в мастере' });
+    const action = page.getByRole('link', { name: 'Составить меню', exact: true });
     await action.focus();
     await action.scrollIntoViewIfNeeded();
     const actionBox = await action.boundingBox();

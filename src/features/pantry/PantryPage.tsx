@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { PantryInventoryRow } from '../../adapters/pantryInventory';
 import { pantryProductCatalog, pantryProductNames, popularProductIds } from '../../adapters/products';
@@ -30,19 +30,22 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
   const [removalChanged, setRemovalChanged] = useState(false);
   const retryTarget = useRef<{ focus: string } | 'quantity' | null>(null);
   const editorTrigger = useRef<HTMLElement | null>(null);
-  const quantityField = useRef<HTMLInputElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
   const saving = state.writeStatus === 'saving';
   const impaired = state.status === 'error' || state.status === 'corrupt';
   const disabled = saving || savingMenu || impaired || state.status === 'pending' || state.writeStatus === 'conflict';
+  useLayoutEffect(() => {
+    if (focusRequest) document.getElementById(focusRequest.id)?.focus();
+  }, [focusRequest]);
   function focus(id: string) {
-    requestAnimationFrame(() => document.getElementById(id)?.focus());
+    setFocusRequest({ id });
   }
   function edit(row: PantryInventoryRow, trigger?: HTMLElement) {
     onDiscardSave();
     retryTarget.current = null;
     editorTrigger.current = trigger ?? null;
     setEditor({ row, source: state.confirmed });
-    requestAnimationFrame(() => quantityField.current?.focus());
+    focus('pantry-quantity');
   }
   function closeEditor(restoreTrigger = false) {
     if (editor) {
@@ -120,7 +123,10 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
     void saveRows(rows.filter(row => row.productId !== productId), neighbour ? `pantry-row-${neighbour.productId}` : 'pantry-search');
   }
 
-  return <section className="plan-read-model [overflow-wrap:anywhere]" aria-labelledby="pantry-title">
+  return <section className="plan-read-model [overflow-wrap:anywhere]" aria-labelledby="pantry-title" onFocus={event => {
+    // Native focus scrolling in Firefox can leave controls behind the fixed navigation.
+    if (event.target.matches(':focus-visible')) event.target.scrollIntoView({ block: 'nearest' });
+  }}>
     <h1 id="pantry-title" tabIndex={-1}>Продукты дома</h1>
     {state.status === 'pending' && <Status>Загружаем запасы…</Status>}
     {impaired && <div className="notice" role="alert"><p>Не удалось загрузить запасы. Изменения пока недоступны.</p>
@@ -190,7 +196,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
           </Status>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="pantry-quantity" label="Количество" hint="Дробь через точку или запятую." error={quantityError}>
-              <input ref={quantityField} id="pantry-quantity" type="text" inputMode="decimal" autoComplete="off" value={open.row.quantity}
+              <input id="pantry-quantity" type="text" inputMode="decimal" autoComplete="off" value={open.row.quantity}
                 disabled={disabled} aria-invalid={!!quantityError} aria-describedby={`pantry-quantity-hint${quantityError ? ' pantry-quantity-error' : ''}`}
                 onChange={event => updateEditor(event.target.value, open.row.unit)} />
             </Field>

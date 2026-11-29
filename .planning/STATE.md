@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: P0 MVP
-current_phase: 6
-current_phase_name: Покупки в магазине
-current_plan: 3
-status: verifying
-stopped_at: "Фаза 6. Все 3 плана выполнены, открыта пользовательская приёмка."
-last_updated: "2026-11-29T11:17:48.6773910Z"
+current_phase: 7
+current_phase_name: PDF и завершённый сквозной P0
+current_plan: Not started
+status: planning
+stopped_at: Phase 06 complete, ready to plan Phase 7
+last_updated: "2026-11-29T11:20:08.398Z"
 last_activity: 2026-11-29
-last_activity_desc: "Пройдены автоматические проверки покупок."
-state_head: 720aee95db310a48f20f37b4987d73f17bebfcd3
+last_activity_desc: Phase 06 complete, transitioned to Phase 7
+state_head: 8283c0396a39b67fffb99dc97f80f6c497b7be31
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 52
   completed_plans: 52
-  percent: 75
+  percent: 88
 ---
 
 # Project State
@@ -26,19 +26,19 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-27)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Фаза 6 — покупки в магазине
+**Current focus:** Фаза 7 — экспорт PDF и сквозная проверка P0
 
 ## Current Position
 
-Phase: 6 — Покупки в магазине
-Current Plan: 3
-Total Plans in Phase: 3
-status: verifying
-Last activity: 2026-11-29 — пройдены автоматические проверки покупок
+Phase: 7 — PDF и завершённый сквозной P0
+Current Plan: Not started
+Total Plans in Phase: TBD
+status: Ready to plan
+Last activity: 2026-11-29 — Phase 06 complete, transitioned to Phase 7
 
-Last Activity Description: Открыта пользовательская приёмка покупок
+Last Activity Description: Phase 06 complete, transitioned to Phase 7
 
-Progress: [████████░░] 75%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
@@ -57,10 +57,11 @@ Progress: [████████░░] 75%
 | 03.1 | 8 | - | - |
 | 4 | 5 | - | - |
 | 05 | 6 | - | - |
+| 06 | 3 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
-- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 ожидает пользовательской приёмки.
+- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 принята. Фаза 7 открыта.
 
 **Per-Plan Metrics:**
 
@@ -149,7 +150,7 @@ Progress: [████████░░] 75%
 
 ### Pending Todos
 
-Провести пользовательскую проверку передачи списка. После приёмки перейти к PDF.
+Реализовать экспорт списка покупок в PDF и проверить сквозную работу P0.
 
 ### Blockers/Concerns
 
@@ -180,5 +181,5 @@ Progress: [████████░░] 75%
 ## Session Continuity
 
 Last session: 2026-11-29T11:17:48.6773910Z
-Stopped at: Фаза 6. Все планы выполнены, ожидается пользовательская приёмка.
-Resume file: .planning/phases/06-pokupki-v-magazine/06-UAT.md
+Stopped at: Phase 06 complete, ready to plan Phase 7
+Resume file: None

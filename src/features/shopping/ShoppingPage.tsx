@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { GenerationSnapshot } from '../generation/controller';
 import { mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapshot } from '../generation/controller';
 import { SHOPPING_LIST_KEY, type ShoppingListLoad, type ShoppingListPort } from '../../adapters/shoppingList';
@@ -13,6 +13,7 @@ import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManu
   shoppingProduce, shoppingQuantity, shoppingScope, shoppingUnits, type ShoppingDepartment, type ShoppingListState, type ShoppingProduce } from '../../domain/shoppingList';
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
+import { ShoppingPdf } from './ShoppingPdfDialog';
 import { ShoppingShare } from './ShoppingShare';
 import { formatShoppingText } from './shareShoppingList';
 
@@ -154,11 +155,13 @@ function ShoppingEditor({ row, onSave, onCancel }: { row: ShoppingRow | null;
   </form>;
 }
 
-export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }: {
-  shopping: ReturnType<typeof useShoppingList>;
+export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalculate }: {
+  brand: string; shopping: ReturnType<typeof useShoppingList>;
   snapshot: GenerationSnapshot; onRetryLoad(): void; onRecalculate?(trigger: HTMLElement): void;
 }) {
   const [editor, setEditor] = useState<EditorSession | null>(null);
+  const [search, setSearch] = useSearchParams();
+  const [exportTrigger, setExportTrigger] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState<ShoppingFilter>('Все');
   const [neededOnly, setNeededOnly] = useState(false);
   const swipe = useRef<{ pointer: number; x: number; y: number } | null>(null);
@@ -189,6 +192,15 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       && (!neededOnly || !row.purchased));
     return rows.length ? [{ ...group, visible: rows }] : [];
   });
+  const exportRequested = search.get('export') === 'pdf';
+  function closeExport() {
+    setExportTrigger(null);
+    if (exportRequested) {
+      const next = new URLSearchParams(search);
+      next.delete('export');
+      setSearch(next, { replace: true });
+    }
+  }
   const allPurchased = list.rows.length > 0 && list.purchasedCount === list.rows.length;
   const shareText = formatShoppingText(list.groups.flatMap(group => group.rows.map(row => ({
     ...row, quantity: formatQuantity(row.quantity),
@@ -288,6 +300,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
         }}>Сбросить отметки</Button>
       </div>
       <ShoppingShare text={shareText} />
+      <Button id="shopping-export" className="mt-2" onClick={event => setExportTrigger(event.currentTarget)}>Экспорт PDF</Button>
       <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Отделы магазина">
         {filters.map(value => <Button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
           <svg className="mr-1 inline-block align-text-bottom" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -359,6 +372,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       })}
       </details>
     </section>)}
+    {(exportTrigger || exportRequested) && <ShoppingPdf list={list} brand={brand} trigger={exportTrigger} onClose={closeExport} />}
     {swipeRemoval && <ConfirmDialog title="Удалить товар из покупок?" description={`«${swipeRemoval.row.name}» будет удалён из списка покупок.`}
       confirmLabel="Удалить товар" cancelLabel="Оставить товар" returnFocus={swipeRemoval.trigger} fallbackFocusId="shopping-add"
       onCancel={() => setSwipeRemoval(null)} onConfirm={() => {

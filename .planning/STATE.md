@@ -4,18 +4,18 @@ milestone: v1.0
 milestone_name: P0 MVP
 current_phase: 6
 current_phase_name: Покупки в магазине
-current_plan: 2
-status: executing
-stopped_at: "Фаза 6. Ручные правки проверены, выполняются отделы, отметки и прогресс."
-last_updated: "2026-11-27T10:55:03.1797153Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 05 complete, transitioned to Phase 6
-state_head: a40ea0ccb6253675d87544df399893d67e52a352
+current_plan: 3
+status: verifying
+stopped_at: "Фаза 6. Все 3 плана выполнены, открыта пользовательская приёмка."
+last_updated: "2026-11-29T11:17:48.6773910Z"
+last_activity: 2026-11-29
+last_activity_desc: "Пройдены автоматические проверки покупок."
+state_head: 720aee95db310a48f20f37b4987d73f17bebfcd3
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 52
-  completed_plans: 50
+  completed_plans: 52
   percent: 75
 ---
 
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 ## Current Position
 
 Phase: 6 — Покупки в магазине
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 3
-Status: Executing
-Last activity: 2026-11-27 — Phase 05 complete, transitioned to Phase 6
+status: verifying
+Last activity: 2026-11-29 — пройдены автоматические проверки покупок
 
-Last Activity Description: Phase 05 complete, transitioned to Phase 6
+Last Activity Description: Открыта пользовательская приёмка покупок
 
 Progress: [████████░░] 75%
 
@@ -59,8 +59,8 @@ Progress: [████████░░] 75%
 | 05 | 6 | - | - |
 
 **Recent Trend:**
-- Last plan: 05-06. Завершены межбраузерные проверки и проверка production-сборки.
-- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 готова к обсуждению.
+- Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
+- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 ожидает пользовательской приёмки.
 
 **Per-Plan Metrics:**
 
@@ -149,7 +149,7 @@ Progress: [████████░░] 75%
 
 ### Pending Todos
 
-Завершить отделы, отметки, передачу списка и проверки фазы 6.
+Провести пользовательскую проверку передачи списка. После приёмки перейти к PDF.
 
 ### Blockers/Concerns
 
@@ -179,6 +179,6 @@ Progress: [████████░░] 75%
 
 ## Session Continuity
 
-Last session: 2026-11-27T09:34:00Z
-Stopped at: Phase 05 complete, ready to plan Phase 6
-Resume file: .planning/phases/06-pokupki-v-magazine/06-02-PLAN.md
+Last session: 2026-11-29T11:17:48.6773910Z
+Stopped at: Фаза 6. Все планы выполнены, ожидается пользовательская приёмка.
+Resume file: .planning/phases/06-pokupki-v-magazine/06-UAT.md

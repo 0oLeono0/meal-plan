@@ -56,8 +56,8 @@ type ShoppingRow = ManualItem & { readonly purchased: boolean } & (
 type PurchaseProjection = Pick<PlanProjection, 'variantId' | 'purchases'>;
 
 /** The first variant and generation seed are stable when a variant is edited, selected or appended. */
-export function shoppingScope(plan: ActivePlanEnvelope): string {
-  return JSON.stringify([plan.inputs.seed, plan.inputs.startDate, plan.inputs.catalogVersion, plan.variants[0].id]);
+export function shoppingScope(plan: ActivePlanEnvelope, epoch?: number): string {
+  return JSON.stringify([plan.inputs.seed, plan.inputs.startDate, plan.inputs.catalogVersion, plan.variants[0].id, ...(epoch === undefined ? [] : [epoch])]);
 }
 export function createShoppingList(scope: string): ShoppingListState {
   return { schemaVersion: 1, scope, manual: [], edits: [], resets: [], checks: [] };

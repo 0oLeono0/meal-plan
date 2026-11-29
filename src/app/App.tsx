@@ -245,7 +245,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
   shoppingListPort: ShoppingListPort; catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
 }) {
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const shopping = useShoppingList(shoppingListPort, operation);
+  const shopping = useShoppingList(shoppingListPort, operation, controller.isActivePlanCurrent, controller.load);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [launchErrors, setLaunchErrors] = useState<ReturnType<typeof buildAppliedSettings> | null>(null);

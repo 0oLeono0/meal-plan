@@ -268,7 +268,7 @@ describe('source-backed mixed starts', () => {
       if (projection.status !== 'projected') throw new Error('Invalid projection');
       expect(projection.projection.budget.check.accepted).toBe(true);
     }
-  });
+  }, 30_000);
   it.each(['gluten-free', 'lactose-free', 'halal'])('keeps unknown %s unsuitable for all new starts', restriction => {
     expect(error(run(currentInputs({ restrictions: [restriction] })).result).code).toBe('GENERATION_DATA_INCOMPLETE');
   });

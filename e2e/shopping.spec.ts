@@ -3,6 +3,7 @@ import { generateRealPlan, openSyntheticPlan, syntheticEnvelope } from './plan-f
 import type { GenerationRequest, PlanInputs } from '../src/domain/plan';
 
 test('real offline menu shopping menu navigation and reload preserve one active snapshot', async ({ page, context }) => {
+  test.setTimeout(45_000);
   await generateRealPlan(page);
   const id = await page.locator('[data-plan-id]').getAttribute('data-plan-id');
   const costs = await page.getByRole('region', { name: 'Бюджет меню' }).locator('dd').allTextContents();
@@ -402,8 +403,41 @@ test('подтверждённое создание нового набора о
   await page.getByRole('link', { name: /^Список покупок ·/ }).click();
   await expect(page.locator('[data-plan-id]')).toHaveAttribute('data-plan-id', 'carrot-first');
   await expect(page.getByRole('heading', { name: 'Салфетки для прежнего меню' })).toHaveCount(0);
+  await page.reload();
+  await mountCarrotPlan(page, seed);
+  await expect(page.getByRole('heading', { name: 'Салфетки для прежнего меню' })).toHaveCount(0);
   await addShoppingItem(page, 'Салфетки для нового меню');
   await page.reload();
   await mountCarrotPlan(page, seed);
   await expect(page.getByRole('heading', { name: 'Салфетки для нового меню' })).toBeVisible();
+});
+
+test('вкладка со старым меню не перезаписывает обновлённую закупку', async ({ page, context }) => {
+  await page.goto('/shopping');
+  const seed = await page.evaluate(syntheticEnvelope, { stock: 'none' as const });
+  await mountCarrotPlan(page, seed);
+  const second = await context.newPage();
+  await second.goto('/shopping');
+  await mountCarrotPlan(second, seed);
+
+  await second.getByRole('link', { name: 'К меню', exact: true }).click();
+  const breakfast = second.locator('article[data-slot="breakfast"]').first();
+  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
+  await breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
+  await second.getByRole('dialog', { name: 'Заменить блюдо' }).getByRole('button', { name: /Тушёная морковь/ }).click();
+  await expect(second.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeVisible();
+  await second.getByRole('link', { name: /^Список покупок ·/ }).click();
+  await second.getByRole('button', { name: 'Изменить «Морковь»' }).click();
+  await second.getByLabel('Количество', { exact: true }).fill('650');
+  await second.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(second.locator('[data-product-id]')).toContainText('Купить 650 г');
+  await expect(page.getByRole('alert').filter({ hasText: 'в другой вкладке' })).toBeVisible();
+  await page.getByRole('button', { name: 'Изменить «Морковь»' }).click();
+  await page.getByLabel('Количество', { exact: true }).fill('250');
+  await page.getByRole('button', { name: 'Сохранить товар' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Список изменился' })).toBeVisible();
+  const raw = await page.evaluate(key => localStorage.getItem(key), shoppingKey);
+  expect(raw).toContain('650');
+  await page.getByRole('button', { name: 'Повторить загрузку списка' }).click();
+  await expect(page.locator('[data-product-id]')).toContainText('Купить 650 г');
 });

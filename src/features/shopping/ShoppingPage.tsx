@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import type { GenerationSnapshot } from '../generation/controller';
 import { mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapshot } from '../generation/controller';
 import { SHOPPING_LIST_KEY, type ShoppingListLoad, type ShoppingListPort } from '../../adapters/shoppingList';
-import { Button, Field } from '../../shared/ui';
+import { ACTIVE_PLAN_KEY } from '../../adapters/activePlan';
+import { Button, ConfirmDialog, Field } from '../../shared/ui';
 import { formatCount, formatCurrency, formatDateOnly, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
 import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../../domain/quantities';
 import type { Unit } from '../../domain/settings';
@@ -12,11 +13,26 @@ import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManu
   shoppingProduce, shoppingQuantity, shoppingScope, shoppingUnits, type ShoppingDepartment, type ShoppingListState, type ShoppingProduce } from '../../domain/shoppingList';
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
+import { ShoppingShare } from './ShoppingShare';
+import { formatShoppingText } from './shareShoppingList';
 
 const sourceLabel = (count: string) => `Из ${count.replace(/блюдо$|блюда$/, ending => ending === 'блюдо' ? 'блюда' : 'блюд')}`;
 const unitLabels: Record<Unit, string> = { g: 'г', kg: 'кг', ml: 'мл', l: 'л', pcs: 'шт.' };
 type ShoppingRow = ReturnType<typeof selectShoppingList>['rows'][number];
 type Issue = 'conflict' | 'error';
+type ShoppingFilter = 'Все' | ShoppingProduce | ShoppingDepartment;
+const filters: readonly ShoppingFilter[] = ['Все', ...shoppingProduce, ...shoppingDepartments];
+const filterIcons: Record<ShoppingFilter, string> = {
+  'Все': 'M4 5h16M4 12h16M4 19h16',
+  'Овощи': 'M20 4C8 4 4 9 5 17c8 2 15-3 15-13ZM4 20l10-10',
+  'Фрукты': 'M12 8c-5-5-10 1-7 8 3 7 6 3 7 3s4 4 7-3c3-7-2-13-7-8Zm0 0c0-3 2-5 5-5',
+  'Овощи и фрукты': 'M5 20 19 6M9 15C3 15 3 9 3 9s6 0 6 6Zm4-4c0-6 6-6 6-6s0 6-6 6Z',
+  'Мясо и рыба': 'M3 12c4-6 9-6 13 0l5-4v8l-5-4c-4 6-9 6-13 0Zm5 0h.01',
+  'Молочное': 'M8 3h8v4l3 4v10H5V11l3-4V3Zm0 4h8m-11 4h14',
+  'Бакалея': 'M4 4h16v16H4ZM4 9h16m-12 5h8',
+  'Хлеб': 'M5 19v-7a4 4 0 0 1 1-8h12a4 4 0 0 1 1 8v7Z',
+  'Прочее': 'M4 8h16v12H4ZM8 8V4h8v4',
+};
 type Revision = string | null;
 
 function PurchaseProgress({ label, purchased, total }: { label: string; purchased: number; total: number }) {
@@ -28,38 +44,35 @@ function PurchaseProgress({ label, purchased, total }: { label: string; purchase
   </div>;
 }
 
-export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnapshot) {
+export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnapshot, isPlanCurrent: () => boolean, reloadPlan: () => Promise<void>) {
   const [record, setRecord] = useState<ShoppingListLoad>(() => port.load());
   const [issue, setIssue] = useState<Issue | null>(null);
   const [pending, setPending] = useState<{ revision: Revision; state: ShoppingListState } | null>(null);
   const [retry, setRetry] = useState(0);
-  const handledReplacement = useRef<string | null>(null);
   const visible = visiblePlanSnapshot(snapshot);
-  const scope = visible.active ? shoppingScope(visible.active.plan) : null;
+  const scope = visible.active ? shoppingScope(visible.active.plan, visible.active.shoppingEpoch) : null;
   const revision = 'revision' in record ? record.revision : undefined;
   const confirmed = mealEditingUnavailable(visible) ? null : visible.active;
-  const replacementId = snapshot.status === 'succeeded' && snapshot.intent === 'replace' ? snapshot.requestId : null;
   const saved = pending && revision === pending.revision && pending.state.scope === scope ? pending.state
     : record.status === 'loaded' && record.state.scope === scope ? record.state : null;
   const state = saved && confirmed ? reconcileShoppingList(saved, confirmed.projections).state : saved;
 
   useEffect(() => {
     function refresh(event: StorageEvent) {
-      if (event.key !== SHOPPING_LIST_KEY && event.key !== null) return;
+      if (event.key !== ACTIVE_PLAN_KEY && event.key !== SHOPPING_LIST_KEY && event.key !== null) return;
       try { if (event.storageArea !== window.localStorage) return; } catch { return; }
+      if (event.key !== SHOPPING_LIST_KEY && snapshot.active && !isPlanCurrent()) setIssue('conflict');
       setRecord(port.load());
     }
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
-  }, [port]);
+  }, [isPlanCurrent, port, snapshot.active]);
 
   useEffect(() => {
     if (!confirmed || revision === undefined) return;
-    // An explicit replacement may reuse its deterministic generation seed and variant IDs.
-    const replaced = replacementId !== null && replacementId !== handledReplacement.current;
-    if (replaced) handledReplacement.current = replacementId;
-    const next = replaced && saved && scope ? createShoppingList(scope) : state;
+    const next = state;
     if (!next || (saved === next && pending?.state !== next)) return;
+    if (!isPlanCurrent()) { setIssue('conflict'); return; }
     const result = port.save(next, revision);
     if (result.status === 'loaded') { setRecord(result); setIssue(null); setPending(null); }
     else if (result.status === 'conflict') { setRecord(port.load()); setIssue('conflict'); setPending(null); }
@@ -67,10 +80,11 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
       setIssue('error');
       if (saved !== next) setPending({ revision, state: next });
     }
-  }, [confirmed, pending, port, replacementId, retry, revision, saved, scope, state]);
+  }, [isPlanCurrent, confirmed, pending, port, retry, revision, saved, state]);
 
   function save(next: ShoppingListState, expected: Revision | undefined) {
     if (expected === undefined || expected !== revision || next.scope !== scope || !confirmed) return 'conflict';
+    if (!isPlanCurrent()) { setIssue('conflict'); return 'conflict'; }
     const result = port.save(next, expected);
     if (result.status === 'loaded') { setRecord(result); setIssue(null); setPending(null); return 'saved'; }
     setIssue(result.status);
@@ -79,7 +93,7 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
   }
 
   return { state, revision, issue, loadStatus: record.status, editable: !!confirmed && revision !== undefined, save,
-    reload() { setRecord(port.load()); setIssue(null); setRetry(value => value + 1); } };
+    reload() { if (!isPlanCurrent()) void reloadPlan(); setRecord(port.load()); setIssue(null); setRetry(value => value + 1); } };
 }
 
 interface EditorSession {
@@ -145,6 +159,11 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
   snapshot: GenerationSnapshot; onRetryLoad(): void; onRecalculate?(trigger: HTMLElement): void;
 }) {
   const [editor, setEditor] = useState<EditorSession | null>(null);
+  const [filter, setFilter] = useState<ShoppingFilter>('Все');
+  const [neededOnly, setNeededOnly] = useState(false);
+  const swipe = useRef<{ pointer: number; x: number; y: number } | null>(null);
+  const [removalChanged, setRemovalChanged] = useState(false);
+  const [swipeRemoval, setSwipeRemoval] = useState<{ row: ShoppingRow; trigger: HTMLElement; revision: Revision | undefined; variantId: string } | null>(null);
   const bundle = snapshot.active;
   if (!bundle) {
     if (snapshot.loadStatus === 'pending' || snapshot.loadStatus === 'unloaded') return <PlanLoading kind="shopping" />;
@@ -163,8 +182,17 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       : 'Покрытие рассчитано по снимку продуктов для этого меню.';
   const projection = bundle.projections.find(item => item.variantId === plan.activeVariantId)!;
   const view = selectPlanPresentation(projection, plan.inputs.appliedSettings.target);
-  const state = shopping.state ?? createShoppingList(shoppingScope(plan));
+  const state = shopping.state ?? createShoppingList(shoppingScope(plan, bundle.shoppingEpoch));
   const list = selectShoppingList(projection, state);
+  const visibleGroups = list.groups.flatMap(group => {
+    const rows = group.rows.filter(row => (filter === 'Все' || row.department === filter || row.produce === filter)
+      && (!neededOnly || !row.purchased));
+    return rows.length ? [{ ...group, visible: rows }] : [];
+  });
+  const allPurchased = list.rows.length > 0 && list.purchasedCount === list.rows.length;
+  const shareText = formatShoppingText(list.groups.flatMap(group => group.rows.map(row => ({
+    ...row, quantity: formatQuantity(row.quantity),
+  }))));
   const resetNames = [...new Set(state.resets.filter(entry => entry.variantId === projection.variantId).map(entry => entry.name))];
   const presentedById = new Map(view.purchases.map(row => [calculatedShoppingId(row), row]));
   const namesByInstance = new Map(projection.instances.map(row => [row.instance.id, row.instance.recipeSnapshot.name]));
@@ -201,7 +229,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
     closeEditor();
     return null;
   }
-  function remove(row: ShoppingRow, groupRows: readonly ShoppingRow[], trigger: HTMLButtonElement) {
+  function remove(row: ShoppingRow, groupRows: readonly ShoppingRow[], trigger: HTMLElement) {
     const index = groupRows.indexOf(row);
     const neighbor = groupRows[index + 1] ?? groupRows[index - 1];
     const group = trigger.closest('section');
@@ -219,12 +247,17 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
     const focused = document.activeElement === trigger;
     if (shopping.save(setShoppingPurchased(state, projection.variantId, row, trigger.checked), shopping.revision) !== 'saved') return;
     if (focused) requestAnimationFrame(() => {
-      if (!trigger.isConnected) return;
+      if (!trigger.isConnected) {
+        if (document.activeElement === document.body) document.getElementById('shopping-needed')?.focus();
+        return;
+      }
       if (document.activeElement === document.body) trigger.focus();
       if (document.activeElement === trigger) trigger.scrollIntoView({ block: 'nearest' });
     });
   }
-  return <section data-plan-id={plan.activeVariantId} className="plan-read-model [overflow-wrap:anywhere]">
+  return <section data-plan-id={plan.activeVariantId} className="plan-read-model [overflow-wrap:anywhere]" onFocus={event => {
+    if (event.target.matches(':focus-visible')) event.target.scrollIntoView({ block: 'nearest' });
+  }}>
     <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
     <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
     <div aria-label="Оценка списка покупок" role="region"><p className="hint">Оценка списка покупок</p>
@@ -235,7 +268,7 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
     <Link className="action-link" to="/menu">К меню</Link>
     <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />
     {(shopping.loadStatus === 'error' || shopping.loadStatus === 'corrupt' || shopping.issue) && <div className="notice" role="alert">
-      <p>{shopping.issue === 'conflict' ? 'Список покупок изменился в другой вкладке. Откройте товар снова, чтобы внести правку.'
+      <p>{shopping.issue === 'conflict' ? 'Список покупок изменился в другой вкладке. Обновите список перед правкой.'
         : shopping.loadStatus === 'corrupt' ? 'Сохранённые правки списка повреждены. Показан расчёт по меню.'
           : shopping.loadStatus === 'error' ? 'Не удалось открыть сохранённые правки. Показан расчёт по меню.' : 'Не удалось сохранить изменения списка покупок.'}</p>
       <Button onClick={shopping.reload}>Повторить загрузку списка</Button>
@@ -247,18 +280,63 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
       }} disabled={!shopping.editable}>Понятно</Button>
     </div>}
     <Button id="shopping-add" variant="primary" disabled={!shopping.editable} onClick={event => openEditor(null, event.currentTarget)}>Добавить товар</Button>
+    {list.rows.length > 0 && <>
+      <div className="my-3 flex flex-wrap gap-2">
+        <Button id="shopping-needed" aria-pressed={neededOnly} onClick={() => setNeededOnly(!neededOnly)}>Показать только нужное</Button>
+        <Button disabled={!shopping.editable} onClick={() => {
+          shopping.save({ ...state, checks: state.checks.filter(check => check.variantId !== null && check.variantId !== projection.variantId) }, shopping.revision);
+        }}>Сбросить отметки</Button>
+      </div>
+      <ShoppingShare text={shareText} />
+      <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Отделы магазина">
+        {filters.map(value => <Button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+          <svg className="mr-1 inline-block align-text-bottom" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={filterIcons[value]} /></svg>
+          {value}
+        </Button>)}
+      </div>
+    </>}
+    {allPurchased && <section className="card" aria-labelledby="shopping-complete">
+      <h2 id="shopping-complete">Всё куплено!</h2>
+      <Link className="primary action-link" to="/plan/new">Новое меню</Link>
+    </section>}
+    {list.rows.length > 0 && visibleGroups.length === 0 && !allPurchased && <p role="status">В выбранном фильтре нет товаров.</p>}
     {editor && <ShoppingEditor key={editor.row?.id ?? 'add'} row={editor.row} onSave={saveEditor} onCancel={closeEditor} />}
     {list.rows.length === 0 && (projection.instances.length === 0
       ? <section className="card"><h2>В меню пока нет блюд</h2><p>Добавьте блюда в меню, чтобы получить список покупок</p></section>
       : view.purchases.length === 0 ? <section className="card"><h2>Всё необходимое уже есть дома</h2><p>Покупать ничего не нужно: требуемые количества покрыты запасами</p></section>
         : <section className="card"><h2>В списке пока нет товаров</h2><p>Добавьте товар или измените меню, чтобы пересчитать потребность.</p></section>)}
-    {list.groups.map(group => <section className="card" key={group.category} data-category={group.category} aria-label={group.category}>
-      <h2 tabIndex={-1}>{group.category}</h2>
+    {visibleGroups.map(group => <section className="card" key={group.category} data-category={group.category} aria-label={group.category}>
+      <details open>
+        <summary className="min-h-[44px] cursor-pointer py-2">
+          <h2 className="inline" tabIndex={-1}>{group.category}</h2>
+          <span className="ml-2 tabular-nums">{group.purchasedCount}/{group.rows.length}</span>
+        </summary>
       <PurchaseProgress label={`${group.category}: прогресс покупок`} purchased={group.purchasedCount} total={group.rows.length} />
-      {group.rows.map(row => {
+      {group.visible.map(row => {
         const source = row.kind === 'calculated' ? row.source : undefined;
         const presented = presentedById.get(row.id);
-        return <article className="border-b border-[var(--color-border)] py-4 min-w-0" key={row.id} data-shopping-id={row.id} data-product-id={source?.productId} data-profile-id={source?.profileId}>
+        return <article className="border-b border-[var(--color-border)] py-4 min-w-0" key={row.id} data-shopping-id={row.id} data-product-id={source?.productId} data-profile-id={source?.profileId}
+          style={{ touchAction: 'pan-y pinch-zoom' }}
+          onPointerDown={event => {
+            if (event.pointerType !== 'touch' || !event.isPrimary || !shopping.editable || !(event.target instanceof Element)
+              || event.target.closest('button, input, summary, a')) return;
+            swipe.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerCancel={() => { swipe.current = null; }}
+          onPointerUp={event => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (start?.pointer === event.pointerId && start.x - event.clientX >= 72
+              && start.x - event.clientX > 2 * Math.abs(start.y - event.clientY)) {
+              const trigger = event.currentTarget.querySelector<HTMLElement>('[data-shopping-edit]');
+              if (trigger) {
+                setRemovalChanged(false);
+                setSwipeRemoval({ row, trigger, revision: shopping.revision, variantId: projection.variantId });
+              }
+            }
+          }}>
         <div className="flex items-start gap-2">
           <input type="checkbox" className="!w-[var(--target-size)] !p-0 shrink-0 cursor-pointer" aria-label={`Куплено «${row.name}»`}
             disabled={!shopping.editable} checked={row.purchased} onChange={event => togglePurchased(row, event.currentTarget)} />
@@ -272,12 +350,29 @@ export function ShoppingPage({ snapshot, shopping, onRetryLoad, onRecalculate }:
           <ul className="pl-4">{presented.sources.map((source, index) => <li key={`${source.instanceId}/${index}`}>{source.date} · {source.slot} · {namesByInstance.get(source.instanceId)} · {source.quantity}</li>)}</ul>
         </details>}
         <div className="flex flex-wrap gap-2">
+          <Button disabled={!shopping.editable} onClick={event => openEditor(row, event.currentTarget)}
+            aria-label={`Количество «${row.name}»`}>{formatQuantity(row.quantity)}</Button>
           <Button aria-label={`Изменить «${row.name}»`} data-shopping-edit disabled={!shopping.editable} onClick={event => openEditor(row, event.currentTarget)}>Изменить</Button>
-          <Button aria-label={`Удалить «${row.name}»`} disabled={!shopping.editable} onClick={event => remove(row, group.rows, event.currentTarget)}>Удалить</Button>
+          <Button aria-label={`Удалить «${row.name}»`} disabled={!shopping.editable} onClick={event => remove(row, group.visible, event.currentTarget)}>Удалить</Button>
         </div>
       </article>;
       })}
+      </details>
     </section>)}
+    {swipeRemoval && <ConfirmDialog title="Удалить товар из покупок?" description={`«${swipeRemoval.row.name}» будет удалён из списка покупок.`}
+      confirmLabel="Удалить товар" cancelLabel="Оставить товар" returnFocus={swipeRemoval.trigger} fallbackFocusId="shopping-add"
+      onCancel={() => setSwipeRemoval(null)} onConfirm={() => {
+        setSwipeRemoval(null);
+        const current = list.rows.find(row => row.id === swipeRemoval.row.id);
+        const original = swipeRemoval.row;
+        const matching = current?.kind === 'manual' || (current?.kind === 'calculated' && original.kind === 'calculated'
+          && shoppingBasis(current.source) === shoppingBasis(original.source));
+        if (current && matching && shopping.editable && swipeRemoval.revision === shopping.revision && swipeRemoval.variantId === projection.variantId) {
+          const neighbors = visibleGroups.find(group => group.category === current.department)?.visible ?? [];
+          remove(current, neighbors, swipeRemoval.trigger);
+        } else setRemovalChanged(true);
+      }} />}
+    {removalChanged && <p className="notice" role="status">Список изменился. Проверьте актуальное количество и повторите удаление.</p>}
     {issues.length > 0 && <section className="card" aria-label="Запасы без количественного покрытия"><h2>Запасы без количественного покрытия</h2>{issues.map(issue => <p key={issue.key}>{issue.name}: {issue.reason}</p>)}</section>}
     <details className="card"><summary className="min-h-[44px] py-2 cursor-pointer">Уже есть дома · ≈ {view.costs.covered}</summary>
       <p className="hint">{coverageSource} Запасы не списываются</p>

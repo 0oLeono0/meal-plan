@@ -5,17 +5,17 @@ milestone_name: P0 MVP
 current_phase: 7
 current_phase_name: PDF и завершённый сквозной P0
 current_plan: 2
-status: executing
-stopped_at: Экспорт PDF проверен. Осталась сквозная проверка P0.
-last_updated: "2026-11-29T11:20:08.398Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 06 complete, transitioned to Phase 7
-state_head: 8283c0396a39b67fffb99dc97f80f6c497b7be31
+status: verifying
+stopped_at: Автоматическая проверка P0 завершена. Для итоговой приёмки нужна проверка нативного Safari на iPhone.
+last_updated: "2026-11-30T15:41:08.059Z"
+last_activity: 2026-11-30
+last_activity_desc: Сквозная автоматическая проверка P0 и приёмка экспорта PDF завершены
+state_head: 2d8ae046cd6f1527f52f3e1861b687af38a344c2
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 54
-  completed_plans: 53
+  completed_plans: 54
   percent: 88
 ---
 
@@ -33,10 +33,10 @@ See: .planning/PROJECT.md (updated 2026-11-27)
 Phase: 7 — PDF и завершённый сквозной P0
 Current Plan: 2
 Total Plans in Phase: 2
-status: Executing
-Last activity: 2026-11-29 — Phase 06 complete, transitioned to Phase 7
+status: Verifying
+Last activity: 2026-11-30 — Сквозная автоматическая проверка P0 и приёмка экспорта PDF завершены
 
-Last Activity Description: Phase 06 complete, transitioned to Phase 7
+Last Activity Description: Ожидается проверка нативного Safari на iPhone
 
 Progress: [█████████░] 88%
 
@@ -180,6 +180,6 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-Last session: 2026-11-29T11:17:48.6773910Z
-Stopped at: Экспорт PDF проверен. Осталась сквозная проверка P0.
-Resume file: .planning/phases/07-pdf-i-zavershennyy-skvoznoy-p0/07-02-PLAN.md
+Last session: 2026-11-30T15:41:08.059Z
+Stopped at: Автоматическая проверка P0 завершена. Для итоговой приёмки нужна проверка нативного Safari на iPhone.
+Resume file: .planning/phases/07-pdf-i-zavershennyy-skvoznoy-p0/07-UAT.md

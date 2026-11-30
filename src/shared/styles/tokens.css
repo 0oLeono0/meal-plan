@@ -192,7 +192,7 @@ body { margin: 0; min-width: 0; }
 .recipe-hero img { height: auto; }
 .menu-mode { display: flex; gap: var(--space-sm); margin: var(--space-md) 0; }
 .menu-mode button { flex: 1; }
-.app-shell [aria-pressed=true], .app-shell [role=tab][aria-selected=true] { background: var(--color-selected); color: var(--color-accent); }
+.app-shell [aria-pressed=true], .app-shell [role=tab][aria-selected=true] { background: var(--color-selected); color: var(--color-text); }
 .menu-day-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-md) 0; }
 .app-shell .menu-day-tabs button { padding: var(--space-sm) var(--space-xs); font-size: var(--text-label); }
 .menu-day-tabs span { display: block; }

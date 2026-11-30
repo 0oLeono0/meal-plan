@@ -266,7 +266,7 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   // A day panel is taller than the viewport; its labelled start must be visible,
   // then actual Tab traverses each fully visible card rather than clipping the panel.
   expect((await panel.locator('.menu-day-title').boundingBox())!.y).toBeGreaterThanOrEqual(0);
-  for (const card of await page.getByRole('tabpanel').locator('.meal-card-link').all()) await tab(card);
+  for (const control of await panel.locator('.meal-card-link, button[aria-label^="Действия для блюда"]').all()) await tab(control);
   const daySummary = page.getByRole('tabpanel').getByText('КБЖУ семьи за день', { exact: true });
   await tab(daySummary);
   await tab(shopping); await tab(daySummary, true); await tab(shopping);
@@ -274,15 +274,23 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeFocused();
   await tab(page.getByRole('link', { name: 'К меню', exact: true }));
   await tab(sources);
-  const rows = await page.locator('[data-product-id] summary').all();
-  expect(rows.length).toBeGreaterThan(1);
-  for (const row of rows) await tab(row);
+  for (const name of ['Добавить товар', 'Показать только нужное', 'Сбросить отметки', 'Поделиться', 'Экспорт PDF']) {
+    await tab(page.getByRole('button', { name, exact: true }));
+  }
+  for (const filter of await page.getByRole('group', { name: 'Отделы магазина' }).getByRole('button').all()) await tab(filter);
+  const items = await page.locator('[data-category] :is(summary, input:enabled, button:enabled)').all();
+  expect(await page.locator('[data-product-id] summary').count()).toBeGreaterThan(1);
+  for (const control of items) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  await focusedVisible(page, items[items.length - 1]);
   const covered = page.getByText(/^Уже есть дома ·/);
   await tab(covered); await page.keyboard.press('Space');
   await expect(covered.locator('..')).toHaveAttribute('open', '');
   await page.keyboard.press('Space');
   await expect(covered.locator('..')).not.toHaveAttribute('open');
-  await tab(rows[rows.length - 1], true); await tab(covered);
+  await tab(items[items.length - 1], true); await tab(covered);
 });
 
 test('phase02 sequential Tab ShiftTab and Enter traverse generation recovery', async ({ page }) => {

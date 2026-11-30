@@ -455,3 +455,24 @@ describe('validated active persistence', () => {
     expect(store.map.get(ACTIVE_PLAN_KEY)).toBe(old);
   });
 });
+
+it('stores a new shopping identity atomically and rejects the stale confirmed plan revision', async () => {
+  const store = storage();
+  const plan = fixture();
+  const registry = createTrustedCatalogRegistry([plan.inputs.catalog]);
+  store.map.set(ACTIVE_PLAN_KEY, rawPlan(plan));
+  const previousTab = createActivePlanAdapter(() => store, registry);
+  const currentTab = createActivePlanAdapter(() => store, registry);
+  const previous = await previousTab.load();
+  if (previous.status !== 'loaded') throw new Error('Expected existing plan');
+  await currentTab.load();
+
+  const replacement = await currentTab.save(plan, { ...current, newShoppingScope: true });
+  expect(replacement).toMatchObject({ status: 'saved', bundle: { shoppingEpoch: 1 } });
+  expect(previousTab.isCurrent?.(previous.bundle.plan)).toBe(false);
+  const reopened = await currentTab.load();
+  if (reopened.status !== 'loaded') throw new Error('Expected replacement plan');
+  expect(currentTab.isCurrent?.(reopened.bundle.plan)).toBe(true);
+  expect(await currentTab.save(plan, current)).toMatchObject({ status: 'saved', bundle: { shoppingEpoch: 1 } });
+  expect(await currentTab.save(plan, { ...current, newShoppingScope: true })).toMatchObject({ status: 'saved', bundle: { shoppingEpoch: 2 } });
+});

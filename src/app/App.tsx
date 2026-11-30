@@ -8,6 +8,7 @@ import { Button, ConfirmDialog, Status } from '../shared/ui';
 import { createGenerationController, mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapshot, type GenerationOrigin, type PantryInventoryState } from '../features/generation/controller';
 import { createActivePlanAdapter, type ActivePlanPort } from '../adapters/activePlan';
 import { createPantryInventoryAdapter, inventoryPantrySnapshot, PANTRY_INVENTORY_KEY, suggestedInventoryRows, type PantryInventoryPort } from '../adapters/pantryInventory';
+import { createShoppingListAdapter, type ShoppingListPort } from '../adapters/shoppingList';
 import { createVersionedGeneration } from '../adapters/generation';
 import { bundledCatalogPort, sourceApprovedCatalogPorts } from '../data/catalog';
 import { trustedCatalogs as defaultTrustedCatalogs, type TrustedCatalogRegistry } from '../adapters/trustedCatalogs';
@@ -16,7 +17,7 @@ import { buildAppliedSettings, sameSnapshot, selectQuickStartInput, type Applied
 import { createPlanInputs, type GenerationMode, type GenerationPort, type PlanInputs } from '../domain/plan';
 import { GenerationPage } from '../features/generation/GenerationPage';
 import { MenuPage } from '../features/menu/MenuPage';
-import { ShoppingPage } from '../features/shopping/ShoppingPage';
+import { ShoppingPage, useShoppingList } from '../features/shopping/ShoppingPage';
 import { RecipePage } from '../features/recipe/RecipePage';
 import { PlanLoading } from '../features/plan/PlanLoading';
 import { PantryPage } from '../features/pantry/PantryPage';
@@ -30,6 +31,7 @@ export interface PlanPresencePort { load(): Promise<unknown> }
 const guestDraft = createGuestDraftAdapter();
 const activePlan = createActivePlanAdapter();
 const pantryInventory = createPantryInventoryAdapter();
+const shoppingList = createShoppingListAdapter();
 const localGeneration = createVersionedGeneration(sourceApprovedCatalogPorts);
 
 function parsePresence(value: unknown): PlanPresence {
@@ -62,13 +64,14 @@ interface AppProps {
   generationPort?: GenerationPort;
   activePlanPort?: ActivePlanPort;
   pantryInventoryPort?: PantryInventoryPort;
+  shoppingListPort?: ShoppingListPort;
   catalogPort?: CatalogPort;
   trustedCatalogs?: TrustedCatalogRegistry;
 }
 type LoadState = 'loading' | 'ready' | 'corrupt' | 'error';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
-export function App({ draftPort = guestDraft, planPresencePort, brand = appConfig.brand, generationPort = localGeneration, activePlanPort = activePlan, pantryInventoryPort = pantryInventory, catalogPort = bundledCatalogPort, trustedCatalogs = defaultTrustedCatalogs }: AppProps) {
+export function App({ draftPort = guestDraft, planPresencePort, brand = appConfig.brand, generationPort = localGeneration, activePlanPort = activePlan, pantryInventoryPort = pantryInventory, shoppingListPort = shoppingList, catalogPort = bundledCatalogPort, trustedCatalogs = defaultTrustedCatalogs }: AppProps) {
   const controller = useMemo(() => createGenerationController({ generation: generationPort, activePlan: activePlanPort, pantryInventory: pantryInventoryPort, trustedCatalogs }), [generationPort, activePlanPort, pantryInventoryPort, trustedCatalogs]);
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [catalog, setCatalog] = useState<CatalogLoadResult | null>(null);
@@ -213,7 +216,7 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
           {(loadState === 'error' || saveState === 'error') && <button type="button" disabled={saveState === 'saving'} onClick={() => void retry()}>Повторить сохранение</button>}
         </div>}
         {actualPresence.status === 'error' && <p className="notice">Не удалось проверить наличие меню. Настройки доступны.</p>}
-        <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} controller={controller} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
+        <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
       </>}
     </AppLayout>
   </BrowserRouter>;
@@ -237,11 +240,12 @@ interface LaunchRequest {
   readonly confirmedMenuRevision?: number;
 }
 
-function ApplicationRoutes({ brand, draft, homeEdited, change, controller, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
+function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
   brand: string; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; controller: ReturnType<typeof createGenerationController>;
-  catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
+  shoppingListPort: ShoppingListPort; catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
 }) {
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const shopping = useShoppingList(shoppingListPort, operation, controller.isActivePlanCurrent, controller.load);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [launchErrors, setLaunchErrors] = useState<ReturnType<typeof buildAppliedSettings> | null>(null);
@@ -261,8 +265,16 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, catal
   const wizardDraft = proposedRows ? { ...draft, home: [...proposedRows] } : draft;
   const homeSource = homeEdited ? 'draft' : proposedRows ? (historicalRows ? 'previous' : 'inventory') : undefined;
   useEffect(() => {
-    if ((previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded')
-      || (previousRoute.current === '/menu' && pathname !== '/menu' && pathname !== '/plan/generating' && operation.intent !== 'edit' && (operation.status === 'pending' || operation.status === 'saving'))) { catalogAttempt.current++; controller.cancel(); }
+    if (previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded') {
+      launch.current = null;
+      generationStarted.current = false;
+      catalogAttempt.current++;
+      controller.cancel();
+    } else if (previousRoute.current === '/menu' && pathname !== '/menu' && pathname !== '/plan/generating'
+      && operation.intent !== 'edit' && (operation.status === 'pending' || operation.status === 'saving')) {
+      catalogAttempt.current++;
+      controller.cancel();
+    }
     previousRoute.current = pathname;
     // Store notifications can commit before React Router's transition. Keep the
     // origin until its destination exists, rather than consuming it on the old page.
@@ -442,14 +454,14 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, catal
     <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} />} />
     <Route path="/plan/new" element={<Wizard draft={wizardDraft} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
     <Route path="/plan/generating" element={<GenerationPage snapshot={operation} requestedSettings={launch.current?.settings} mode={launch.current?.mode} fromPantry={launch.current?.origin.returnRoute === '/pantry'} catalog={catalog} catalogError={catalogError} draftSaved={saved} onCancel={cancel} onRetry={() => void retryGeneration()} onSettings={settings} onRetrySave={() => void controller.retrySave()} onRetryLoad={() => void controller.retryLoad()} />} />
-    <Route path="/menu" element={<MenuPage snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
+    <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
       const origin = { returnRoute: '/menu', focusAnchor: 'menu-title' };
       if ('kind' in target) void controller.addMeal(target, recipeId, revision, origin);
       else void controller.editMeal(target, recipeId, revision, origin);
     } }}
       onRemove={(target, expectedPlan, expectedRevision) => void controller.removeMeal(target, expectedPlan, { returnRoute: '/menu', focusAnchor: 'menu-title' }, expectedRevision)}
       onRetryLoad={() => void controller.retryLoad()} onSelectVariant={id => void controller.selectVariant(id, { returnRoute: '/menu', focusAnchor: 'variants' })} onRetrySave={() => void controller.retrySave()} onCancel={controller.cancel} onAppend={() => void controller.appendVariant({ returnRoute: '/menu', focusAnchor: 'append-variant' })} onRetryGeneration={() => void controller.retryGeneration()} onRecreate={focusAnchor => void controller.recreateSet({ returnRoute: '/menu', focusAnchor })} />} />
-    <Route path="/shopping" element={<ShoppingPage snapshot={visible} onRecalculate={offerBudgetRecalculation} onRetryLoad={() => void controller.retryLoad()} />} />
+    <Route path="/shopping" element={<ShoppingPage brand={brand} snapshot={visible} shopping={shopping} onRecalculate={offerBudgetRecalculation} onRetryLoad={() => void controller.retryLoad()} />} />
     <Route path="/pantry" element={pantry && <PantryPage state={pantry} rows={pantryRows}
       savingMenu={operation.status === 'saving' || operation.status === 'pending'} onSave={controller.savePantry}
       onRetryLoad={() => void controller.loadPantry()} onRetrySave={controller.retryPantrySave} onDiscardSave={controller.discardPantrySave}

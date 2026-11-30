@@ -139,6 +139,11 @@ test('real Tab Enter and Space open composition and return focus to the exact da
   await expect(link).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  const recipeActions = [/^×0,5/, /^×1 /, /^×2 /, /^Заменить в меню$/];
+  for (const name of recipeActions) {
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name })).toBeFocused();
+  }
   const calculation = page.getByText('Как считаем', { exact: true });
   await page.keyboard.press('Tab');
   await expect(calculation).toBeFocused();
@@ -158,15 +163,20 @@ test('real Tab Enter and Space open composition and return focus to the exact da
   await expect(summary).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(calculation).toBeFocused();
+  for (const name of [...recipeActions].reverse()) {
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name })).toBeFocused();
+  }
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('link', { name: 'К меню', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/menu?view=day&day=2026-10-01');
   await expect(link).toBeFocused();
-  const box = (await link.boundingBox())!;
-  const bar = (await page.locator('.menu-shopping').boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  await expect.poll(async () => {
+    const box = await link.boundingBox();
+    const bar = await page.locator('.menu-shopping').boundingBox();
+    return !!box && !!bar && box.y >= 0 && box.y + box.height <= bar.y;
+  }).toBe(true);
 });
 
 test('direct known recipe has base servings while unknown and invalid contexts have distinct recovery', async ({ page }) => {

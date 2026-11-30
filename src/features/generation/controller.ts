@@ -141,6 +141,7 @@ export function createGenerationController({ generation, activePlan, pantryInven
     presence: { status: 'absent' }, error: null, saveError: null, requestId: null, pendingTextIndex: 0, startedAt: null, origin: null, initialSearchCount: null, editRevision: 0,
     ...(pantryInventory ? { pantry: { status: 'pending' as const, confirmed: null, writeStatus: 'idle' as const } } : {}) });
   interface Operation { readonly id: string; readonly abort: AbortController; readonly inputs: PlanInputs; readonly origin: GenerationOrigin; readonly deadline: number; readonly baseRevision?: number; readonly stockAttempt?: number; readonly intent?: GenerationSnapshot['intent']; readonly base?: ActiveBundle; readonly mode?: GenerationMode; initialSearchCount?: number; timeout?: unknown; rotation?: unknown }
+  let storagePlan: ActiveBundle['plan'] | null = null;
   let operation: Operation | null = null, sequence = 0, disposed = false, revision = 0, loadSequence = 0, writeAllowed = false;
   let lastRequest: { inputs: PlanInputs; origin: GenerationOrigin; intent: 'append' | 'replace'; base?: ActiveBundle; baseRevision?: number; stockAttempt?: number; wizardPantryToken?: ActiveBundle['wizardPantryToken']; mode?: GenerationMode }
     | { intent: 'select'; variantId: string; origin: GenerationOrigin; baseRevision: number } | null = null;
@@ -284,9 +285,11 @@ export function createGenerationController({ generation, activePlan, pantryInven
         // release its pending UI and timers as well as rejecting its final write.
         const cancelledSelection = operation?.baseRevision !== undefined;
         if (cancelledSelection) invalidate();
+        storagePlan = result.bundle.plan;
+        const active = result.bundle.shoppingEpoch === undefined ? checked.bundle : Object.freeze({ ...checked.bundle, shoppingEpoch: result.bundle.shoppingEpoch });
         writeAllowed = true; revision++;
         publish({ ...(cancelledSelection ? { status: 'idle' as const, candidate: null, requestId: null, error: null, saveError: null } : {}),
-          loadStatus: 'loaded', active: checked.bundle, initialSearchCount: null, lastApplied: checked.bundle.plan.inputs.appliedSettings,
+          loadStatus: 'loaded', active, initialSearchCount: null, lastApplied: checked.bundle.plan.inputs.appliedSettings,
           presence: { status: 'valid', planId: checked.bundle.plan.activeVariantId } });
       } else {
         writeAllowed = result.status === 'missing';
@@ -308,7 +311,7 @@ export function createGenerationController({ generation, activePlan, pantryInven
       if (!owned(op) || rejectExpired(op) || !stockCurrent(op.stockAttempt)) return { status: 'cancelled' };
       if (!writeAllowed) return { status: 'blocked' };
       return activePlan.save(candidate.plan, { isCurrent: () => owned(op) && writeAllowed && clock.now() < op.deadline && stockCurrent(op.stockAttempt),
-        admissionPantries: candidate.admissionPantries, wizardPantryToken: candidate.wizardPantryToken });
+        admissionPantries: candidate.admissionPantries, wizardPantryToken: candidate.wizardPantryToken, ...(op.intent === 'replace' && op.base ? { newShoppingScope: true } : {}) });
     });
     writes = queued.catch(() => undefined);
     let result: ActivePlanSaveResult | typeof cancelled;
@@ -319,7 +322,9 @@ export function createGenerationController({ generation, activePlan, pantryInven
     stopTimers(op);
     if (result.status === 'saved') {
       revision++; writeAllowed = true;
-      publish({ status: 'succeeded', active: candidate, candidate: null, lastApplied: candidate.plan.inputs.appliedSettings,
+      storagePlan = result.bundle.plan;
+      const active = result.bundle.shoppingEpoch === undefined ? candidate : Object.freeze({ ...candidate, shoppingEpoch: result.bundle.shoppingEpoch });
+      publish({ status: 'succeeded', active, candidate: null, lastApplied: candidate.plan.inputs.appliedSettings,
         loadStatus: 'loaded', presence: { status: 'valid', planId: candidate.plan.activeVariantId }, saveError: null,
         ...(op.intent === 'replace' && stockCurrent(op.stockAttempt) ? { changedPantryToken: null } : {}),
         ...(op.initialSearchCount !== undefined ? { initialSearchCount: op.initialSearchCount } : {}) });
@@ -512,6 +517,7 @@ export function createGenerationController({ generation, activePlan, pantryInven
   }
   return {
     getSnapshot: () => snapshot,
+    isActivePlanCurrent: () => !activePlan.isCurrent || (!!storagePlan && activePlan.isCurrent(storagePlan)),
     subscribe(listener: () => void) { if (!disposed) listeners.add(listener); return () => { listeners.delete(listener); }; },
     load, retryLoad: load, start, cancel, retrySave, selectVariant, appendVariant, recreateSet, mealAlternatives, editMeal, removeMeal, addMeal, changePortions,
     loadPantry, savePantry, discardPantrySave, canStartWithPantry,

@@ -2,47 +2,40 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: P0 MVP
-current_phase: 5
-current_phase_name: Домашние запасы и меню из остатков
-current_plan: Not started
-status: planning
-stopped_at: "Фаза 5: 5 из 6 планов проверены, продолжается итоговая межбраузерная проверка."
-last_updated: "2026-11-25T08:46:20.266Z"
-last_activity: 2026-11-22
-last_activity_desc: Phase 4 complete, transitioned to Phase 5
-state_head: f45836d9fb9bfa302a234caa97ff38da97720abb
+status: Awaiting next milestone
+stopped_at: Версия v1.0 архивирована
+last_updated: "2026-11-30T15:49:29.139Z"
+last_activity: 2026-11-30
+last_activity_desc: Milestone v1.0 completed and archived
+state_head: dc9738c846f1ec24e1ff5e74f1acdbf34c68678d
 progress:
   total_phases: 8
-  completed_phases: 5
-  total_plans: 49
-  completed_plans: 48
+  completed_phases: 8
+  total_plans: 54
+  completed_plans: 54
+current_phase: 07
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-22)
+See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Фаза 5 — домашние запасы и меню из остатков
+**Current focus:** Подготовка следующей версии после v1.0
 
 ## Current Position
 
-Phase: 5 — Домашние запасы и меню из остатков
-Current Plan: Not started
-Total Plans in Phase: TBD
-Status: Ready to plan
-Last activity: 2026-11-22 — Phase 4 complete, transitioned to Phase 5
-
-Last Activity Description: Phase 4 complete, transitioned to Phase 5
-
-Progress: [██████░░░░] 63%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-30 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total execution plans completed: 18; Phase1 и Phase2 приняты
+- Total execution plans completed: 49
 - Historical active durations for first 7 plans: 76 min (10.9 min/plan).
 - Plan 01-08 recorded wall window: 877 min, including overnight usage-limit interruption; exact active duration unknown and excluded from active-time averages.
 
@@ -55,10 +48,13 @@ Progress: [██████░░░░] 63%
 | 03 | 12 | - | - |
 | 03.1 | 8 | - | - |
 | 4 | 5 | - | - |
+| 05 | 6 | - | - |
+| 06 | 3 | - | - |
+| 07 | 2 | - | - |
 
 **Recent Trend:**
-- Last plan: 02-10; Phase2 выполнена 10/10 и принята после пользовательской UAT 6/6.
-- Trend: Phase1 и Phase2 приняты; Phase3 готова к обсуждению и планированию.
+- Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
+- Trend: Фазы 1–5 и 03.1 приняты. Фаза 6 принята. Фаза 7 открыта.
 
 **Per-Plan Metrics:**
 
@@ -147,14 +143,14 @@ Progress: [██████░░░░] 63%
 
 ### Pending Todos
 
-Собрать контекст Phase3 и подготовить планы сравнения вариантов и просмотра рецептов. Приёмка Phase2 завершена: пользовательские ответы pass на H1–H6, открытых замечаний нет. Исторические Windows WebKit сбои остаются в QA как ограничения автоматизации.
+Проверить путь от мастера до скачивания по всем критериям P0.
 
 ### Blockers/Concerns
 
 - Phase 1: implementation/review fixes и пользовательская UAT 9/9 завершены; отдельная ручная проверка логики CR-01 также закрыта независимым verifier. Q-03 о будущих формулах/роли целей не закрыт.
 - Build: upstream react-router MODULE_LEVEL_DIRECTIVE warning; сборка прошла, предупреждение зарегистрировано в WINDOWS.md.
 - Phase2–4: source/corpus gate Q-14 пройден для ограниченной версии2026-10-28-1; интегрированные меню/покупки, варианты/отказы и QA остаются воротами.
-- Phase 5–7: C-03 (pantry), Q-09/Q-12 (ручные покупки/категории), Q-13 (PDF), Q-17 (QA) не закрыты.
+- C-03 реализован и проверен автоматически. Для фаз 6–7 остаются Q-09/Q-12 (ручные покупки и категории), Q-13 (PDF) и Q-17 (QA).
 
 -52 авторских рецепта содержательно проверены, кухонная/медицинская оценка не заявлена. Цены имеют разные явные scopes, права ограничены фактическим цитированием; неизвестные gluten/lactose/halal исключают запросы. Safari15 принят поH2; это не подменяется автоматическим WebKit.
 
@@ -177,6 +173,10 @@ Progress: [██████░░░░] 63%
 
 ## Session Continuity
 
-Last session: 2026-11-25T08:46:15.337Z
-Stopped at: Фаза 5: 5 из 6 планов проверены, продолжается итоговая межбраузерная проверка.
-Resume file: .planning/phases/05-domashnie-zapasy-i-menyu-iz-ostatkov/05-06-PLAN.md
+Last session: 2026-11-30T15:49:29.139Z
+Stopped at: Версия v1.0 архивирована
+Resume file: .planning/MILESTONES.md
+
+## Operator Next Steps
+
+- Start the next milestone with $gsd-new-milestone

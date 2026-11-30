@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import foodSource from '../data/sources/food.snapshot.json' with { type: 'json' };
 import priceSource from '../data/sources/prices.snapshot.json' with { type: 'json' };
+import expansionSource from '../data/sources/phase031.snapshot.json' with { type: 'json' };
 import legacy from '../src/test/fixtures/phase02-active-plan-v1.json' with { type: 'json' };
 import { openSyntheticPlan } from './plan-fixtures';
 
@@ -10,12 +11,12 @@ type Instance = Plan['variants'][number]['instances'][number];
 const value = (r: { numerator: string; denominator: string }) => Number(r.numerator) / Number(r.denominator);
 const rub = (kopecks: number) => `${new Intl.NumberFormat('ru-RU').format(Math.floor(kopecks / 100))},${String(kopecks % 100).padStart(2, '0')} ₽`;
 const rounded = (n: number, places: number) => (Math.round((n + Number.EPSILON) * 10 ** places) / 10 ** places).toLocaleString('ru-RU', { minimumFractionDigits: places, maximumFractionDigits: places });
-const nutrientIds = ['1008', '1003', '1004', '1005'];
+const nutrients = [['calories', '1008'], ['protein', '1003'], ['fat', '1004'], ['carbohydrates', '1005']] as const;
 const units = ['ккал', 'г', 'г', 'г'];
 async function saved(page: Page): Promise<Plan> {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key)!).plan, activeKey);
 }
-// Independent arithmetic over the literal USDA/price records, without production
+// Independent arithmetic over the literal nutrient and price records, without production
 // projection, nutrition, quantity, formatter or fingerprint imports. Current source
 // scope is raw grams and RUB/kg; fail rather than silently invent another conversion.
 function instanceOracle(instance: Instance) {
@@ -23,12 +24,19 @@ function instanceOracle(instance: Instance) {
   const nutrition = [0, 0, 0, 0]; let cost = 0;
   const ingredients = instance.recipeSnapshot.ingredients.map(row => {
     expect(row.quantity.unit).toBe('g');
-    const food = foodSource.records.find(f => f.profileId === row.profileId)!;
-    const price = priceSource.records.find(f => f.profileId === row.profileId)!;
-    expect(food.reference).toEqual({ amount: '100', unit: 'g', basis: 'edible' });
+    const historicalFood = foodSource.records.find(f => f.profileId === row.profileId);
+    const expandedFood = expansionSource.records.find(f => f.profileId === row.profileId);
+    const price = priceSource.records.find(f => f.profileId === row.profileId) ?? expandedFood?.price;
+    if (!price) throw new Error(`Missing price for ${row.profileId}`);
+    expect((historicalFood ?? expandedFood)?.reference).toEqual({ amount: '100', unit: 'g', basis: 'edible' });
     expect(price.reference).toEqual({ amount: '1', unit: 'kg', basis: 'edible' });
     const grams = value(row.quantity.amount) * scale;
-    const perPortion = nutrientIds.map(id => grams / 100 * Number(food.nutrients.find(n => n.nutrient_id === id)!.amount) / servings);
+    const sourceNutrients = historicalFood?.nutrients ?? expandedFood?.nutrition.nutrients;
+    const perPortion = nutrients.map(([key, id]) => {
+      const amount = expandedFood?.nutrition.values?.[key] ?? sourceNutrients?.find(n => n.nutrient_id === id)?.amount;
+      if (amount === undefined) throw new Error(`Missing ${key} for ${row.profileId}`);
+      return grams / 100 * Number(amount) / servings;
+    });
     perPortion.forEach((n, i) => { nutrition[i] += n; });
     cost += grams / 1000 * Number(price.amount);
     return { productId: row.productId, grams, perPortion, price: Number(price.amount) };
@@ -81,8 +89,8 @@ test('real wizard → distinct variants → select → append ignores edited dra
   await expect(page.getByRole('status').filter({ hasText: 'Выбран вариант 1 из 3. Меню и список покупок обновлены' })).toBeVisible();
   await expect(page.getByText('Подбор отменён. Прежнее меню не изменено', { exact: true })).toHaveCount(0);
   const initial = await saved(page), elapsed = Date.now() - started;
-  expect(initial.inputs.catalog.foods).toHaveLength(12);
-  expect(initial.inputs.catalog.recipes).toHaveLength(52);
+  expect(initial.inputs.catalog.foods).toHaveLength(32);
+  expect(initial.inputs.catalog.recipes).toHaveLength(82);
   expect(initial.variants).toHaveLength(3);
   expect(elapsed).toBeLessThan(30_000);
   const fingerprint = (variant: Plan['variants'][number]) => JSON.stringify(variant.instances.map(i => [i.date, i.slot, i.recipeId, value(i.selectedServings)]));
@@ -173,7 +181,7 @@ test('literal numeric stock oracle conserves 500g need, 200g stock and 300g purc
   await expect(page.getByText('Купить 300 г · ≈ 30,00 ₽', { exact: true })).toBeVisible();
 });
 
-test('default 52-recipe source benchmark measures one bounded top-three search and real saved quick start separately', async ({ page }, testInfo) => {
+test('default source benchmark measures one bounded top-three search and real saved quick start separately', async ({ page }, testInfo) => {
   test.setTimeout(75_000);
   await page.goto('/');
   const started = Date.now();

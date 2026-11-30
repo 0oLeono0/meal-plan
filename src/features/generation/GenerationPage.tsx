@@ -57,8 +57,9 @@ export function GenerationPage({ snapshot, requestedSettings, mode, fromPantry, 
     }))];
     const hasUnknownReason = diagnostics.some(item => !reasonLabels.get(item.code) && item.code !== 'SEARCH_WORK' && item.code !== 'SLOT_CANDIDATES');
     const exclusionNames = requestedSettings?.exclusionIds.map(id =>
-      (catalog.status === 'loaded' ? catalog.catalog.foods.find(food => food.productId === id)?.name : undefined)
-      ?? productNames.find(product => product.id === id)?.name ?? 'Неизвестный продукт');
+      productNames.find(product => product.id === id)?.name
+      ?? (catalog.status === 'loaded' ? catalog.catalog.foods.find(food => food.productId === id)?.name : undefined)
+      ?? 'Неизвестный продукт');
     return <section><h1 ref={title} tabIndex={-1}>{heading}</h1><div role="alert">
       {code === 'TIMEOUT' ? <p>Подбор занял больше 30 секунд. Повторите попытку или измените настройки</p>
         : code === 'SEARCH_EXHAUSTED' ? <p>Не удалось подобрать меню за отведённый поиск. Это не доказывает, что подходящего меню нет</p>

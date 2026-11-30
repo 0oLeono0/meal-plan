@@ -14,6 +14,7 @@ import { PlanLoading } from '../plan/PlanLoading';
 import { menuDaySlots, menuSearch, resolveMenuView } from '../../domain/menuView';
 import type { MenuView } from '../../domain/menuView';
 import type { PlanProjection } from '../../domain/planProjection';
+import { selectShoppingList, type ShoppingListState } from '../../domain/shoppingList';
 import { MealCard, mealSlotNames } from './MealCard';
 import { MealAlternatives, type MealAlternativesActions } from './MealAlternatives';
 import { mealEditingUnavailable, pantryCalculationUnavailable } from '../generation/controller';
@@ -169,7 +170,7 @@ function NutritionSummary({ values, target }: { values: ReturnType<typeof format
     </dd></div>;
   })}</dl>;
 }
-export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove }: { snapshot: GenerationSnapshot; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void; onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void; mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void }) {
+export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove }: { snapshot: GenerationSnapshot; shoppingState?: ShoppingListState | null; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void; onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void; mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void }) {
   const [replacementTrigger, setReplacementTrigger] = useState<HTMLElement | null>(null);
   const [mealChoice, setMealChoice] = useState<{ target: MealSelectionTarget; recipeName?: string; trigger: HTMLElement } | null>(null);
   const [removal, setRemoval] = useState<{ target: MealEditTarget; trigger: HTMLElement; plan: ActivePlanEnvelope; revision?: number } | null>(null);
@@ -205,6 +206,9 @@ export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, 
   const busy = saving || snapshot.status === 'pending';
   const editingDisabled = mealEditingUnavailable(snapshot);
   const view = selectPlanPresentation(projection, settings.target);
+  const shoppingCount = showPantry && shoppingState
+    ? formatCount(selectShoppingList(projection, shoppingState).rows.length, 'item')
+    : view.itemCount;
   const today = localDateOnly(new Date());
   const selected = resolveMenuView(params.toString(), plan.inputs.dates, today);
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">
@@ -227,7 +231,7 @@ export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, 
       })}</ul>
       <Button id="append-variant" disabled={editingDisabled || snapshot.status === 'memory-only' || plan.variants.length >= 12} onClick={onAppend}>Пересобрать</Button>
       {plan.variants.length >= 12 && <div><p>В наборе 12 вариантов — это предел хранения на этом устройстве. Чтобы продолжить подбор, создайте новый набор</p><Button id="create-new-set" disabled={editingDisabled} onClick={event => setReplacementTrigger(event.currentTarget)}>Создать новый набор</Button></div>}
-      <details><summary className="min-h-[44px] py-2">Действия с меню</summary><div className="grid gap-2"><Button id="recreate-set" disabled={editingDisabled} onClick={event => setReplacementTrigger(event.currentTarget)}>Составить заново</Button><Link className="action-link" to="/plan/new">Изменить настройки</Link></div></details>
+      <details><summary className="min-h-[44px] py-2">Действия с меню</summary><div className="grid gap-2"><Button id="recreate-set" disabled={editingDisabled} onClick={event => setReplacementTrigger(event.currentTarget)}>Составить заново</Button><Link className="action-link" to="/plan/new">Изменить настройки</Link>{showPantry && <Link className="action-link" to="/shopping?export=pdf">Экспорт PDF</Link>}</div></details>
       {snapshot.status === 'pending' && <div><progress aria-label={snapshot.intent === 'replace' ? 'Подбор нового набора' : 'Подбор нового варианта'} /><p role="status">{snapshot.intent === 'replace' ? 'Подбираем новый набор…' : 'Ищем новый вариант…'} Используем применённые настройки и даты этого меню. Прежнее меню остаётся доступным</p><Button onClick={onCancel}>Отменить подбор</Button></div>}
       {saving && !editing && <div>{snapshot.intent !== 'select' && <p role="status">{snapshot.intent === 'append' ? 'Сохраняем новый вариант…' : 'Сохраняем новый набор…'} Предыдущее меню остаётся активным</p>}<Button onClick={onCancel}>Отмена</Button></div>}
       {snapshot.status === 'succeeded' && !editing && <p role="status">{snapshot.intent === 'append' ? `Новый вариант добавлен и выбран. В наборе ${formatCount(plan.variants.length, 'variant')}` : `Выбран вариант ${activeIndex + 1} из ${plan.variants.length}. Меню и список покупок обновлены`}</p>}
@@ -252,7 +256,7 @@ export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, 
       editedFocus.current = removal.target;
       onRemove?.(removal.target, removal.plan, removal.revision);
     }} />}
-    <ShoppingAction label={showPantry ? view.itemCount : undefined} />
+    <ShoppingAction label={showPantry ? shoppingCount : undefined} />
     {replacementTrigger && <ConfirmDialog title="Создать новый набор меню?" description={`После успешного сохранения нового набора прежние ${formatCount(plan.variants.length, 'variant')} будут заменены. До этого текущее меню останется доступным`} cancelLabel="Оставить варианты" confirmLabel="Создать новый набор" returnFocus={replacementTrigger} fallbackFocusId="menu-title" onCancel={() => setReplacementTrigger(null)} onConfirm={() => {
       const anchor = replacementTrigger.id;
       setReplacementTrigger(null); onRecreate?.(anchor);

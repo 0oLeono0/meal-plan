@@ -20,6 +20,7 @@ interface ActivePlanMetadata {
   readonly wizardPantryToken?: string | null;
 }
 export interface ActiveBundle extends ActivePlanMetadata {
+  readonly shoppingEpoch?: number;
   readonly plan: ActivePlanEnvelope;
   readonly projections: readonly PlanProjection[];
 }
@@ -29,8 +30,9 @@ export type ActivePlanSaveResult = { readonly status: 'saved'; readonly bundle: 
   | { readonly status: 'blocked' | 'error' | 'cancelled'; readonly diagnostics?: readonly CatalogDiagnostic[] };
 /** Custom async ports must check isCurrent immediately before their final storage mutation. */
 export interface ActivePlanPort {
+  isCurrent?(plan: ActivePlanEnvelope): boolean;
   load(): Promise<ActivePlanLoadResult>;
-  save(plan: ActivePlanEnvelope, guard: ActivePlanMetadata & { readonly isCurrent: () => boolean }): Promise<ActivePlanSaveResult>;
+  save(plan: ActivePlanEnvelope, guard: ActivePlanMetadata & { readonly isCurrent: () => boolean; readonly newShoppingScope?: boolean }): Promise<ActivePlanSaveResult>;
 }
 type PlanStorage = Pick<Storage, 'getItem' | 'setItem'>;
 function fitsActivePlanStorage(raw: string): boolean {
@@ -110,9 +112,17 @@ export function validateActiveBundle(input: unknown, registry: TrustedCatalogReg
 }
 export function createActivePlanAdapter(getStorage: () => PlanStorage = () => window.localStorage, registry: TrustedCatalogRegistry = trustedCatalogs): ActivePlanPort {
   let writable = false, inspectedRaw: string | null = null;
+  let shoppingEpoch: number | undefined;
+  const revisions = new WeakMap<ActivePlanEnvelope, string>();
   return {
+    isCurrent(plan) {
+      const expected = revisions.get(plan);
+      if (expected === undefined) return false;
+      try { return getStorage().getItem(ACTIVE_PLAN_KEY) === expected; } catch { return false; }
+    },
     async load() {
       writable = false;
+      shoppingEpoch = undefined;
       let raw: string | null;
       try { raw = getStorage().getItem(ACTIVE_PLAN_KEY); } catch { return { status: 'error' }; }
       inspectedRaw = raw;
@@ -124,18 +134,25 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
           || !('schemaVersion' in value) || !('plan' in value)) return { status: 'corrupt' };
         const keys = Object.keys(value);
         const versionOne = value.schemaVersion === 1 && keys.length === 2;
-        const versionTwo = value.schemaVersion === 2 && ('admissionPantries' in value || 'wizardPantryToken' in value)
-          && keys.every(key => ['schemaVersion', 'plan', 'admissionPantries', 'wizardPantryToken'].includes(key));
+        const versionTwo = value.schemaVersion === 2 && ('admissionPantries' in value || 'wizardPantryToken' in value || 'shoppingEpoch' in value)
+          && keys.every(key => ['schemaVersion', 'plan', 'admissionPantries', 'wizardPantryToken', 'shoppingEpoch'].includes(key));
         if (!versionOne && !versionTwo) return { status: 'corrupt' };
         const checked = validateActiveBundle(value.plan, registry,
           'admissionPantries' in value ? value.admissionPantries : undefined,
           'wizardPantryToken' in value ? value.wizardPantryToken : undefined);
         if (checked.status === 'invalid') return { status: 'corrupt', diagnostics: checked.diagnostics };
+        if ('shoppingEpoch' in value) {
+          const epoch = value.shoppingEpoch;
+          if (typeof epoch !== 'number' || !Number.isSafeInteger(epoch) || epoch < 1) return { status: 'corrupt' };
+          shoppingEpoch = epoch;
+        }
         writable = true;
-        return { status: 'loaded', bundle: checked.bundle };
+        revisions.set(checked.bundle.plan, raw);
+        const bundle = shoppingEpoch === undefined ? checked.bundle : Object.freeze({ ...checked.bundle, shoppingEpoch });
+        return { status: 'loaded', bundle };
       } catch { return { status: 'corrupt' }; }
     },
-    async save(plan, { isCurrent, admissionPantries, wizardPantryToken }) {
+    async save(plan, { isCurrent, admissionPantries, wizardPantryToken, newShoppingScope }) {
       if (!isCurrent()) return { status: 'cancelled' };
       if (!writable) return { status: 'blocked' };
       const checked = validateActiveBundle(plan, registry, admissionPantries, wizardPantryToken);
@@ -143,8 +160,10 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
       try {
         const encoded = encodePlanEnvelope(checked.bundle.plan);
         const { admissionPantries: admission, wizardPantryToken: token } = checked.bundle;
-        const schemaVersion = admission || token !== undefined ? 2 : 1;
-        const raw = JSON.stringify({ schemaVersion, plan: encoded, admissionPantries: admission, wizardPantryToken: token });
+        const nextEpoch = newShoppingScope ? (shoppingEpoch ?? 0) + 1 : shoppingEpoch;
+        if (nextEpoch !== undefined && !Number.isSafeInteger(nextEpoch)) return { status: 'error' };
+        const schemaVersion = admission || token !== undefined || nextEpoch !== undefined ? 2 : 1;
+        const raw = JSON.stringify({ schemaVersion, plan: encoded, admissionPantries: admission, wizardPantryToken: token, shoppingEpoch: nextEpoch });
         if (!fitsActivePlanStorage(raw)) return { status: 'error' };
         const storage = getStorage();
         // Another tab/adapter may have changed storage since our successful inspection.
@@ -153,7 +172,10 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
         if (!isCurrent()) return { status: 'cancelled' };
         storage.setItem(ACTIVE_PLAN_KEY, raw);
         inspectedRaw = raw;
-        return { status: 'saved', bundle: checked.bundle };
+        shoppingEpoch = nextEpoch;
+        revisions.set(checked.bundle.plan, raw);
+        const bundle = shoppingEpoch === undefined ? checked.bundle : Object.freeze({ ...checked.bundle, shoppingEpoch });
+        return { status: 'saved', bundle };
       } catch { return { status: 'error' }; }
     },
   };

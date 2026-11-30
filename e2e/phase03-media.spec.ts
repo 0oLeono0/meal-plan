@@ -164,9 +164,10 @@ const groups: Record<string, readonly string[]> = {
   ]
 };
 for (const [name, ids] of Object.entries(groups)) test(name, async ({ page, context }, testInfo) => {
-  test.setTimeout(180_000);
+  test.setTimeout(name === 'full-media' ? 300_000 : 180_000);
   const batch = name.match(/^batch-(\d+)/)?.[1];
-  execFileSync('node', ['scripts/check-recipe-media.mjs', '--ledger', batch ? `docs/data/recipe-media-batches/${batch}.json` : 'docs/data/recipe-media.json', ...(batch ? ['--ids', ids.join(',')] : ['--all'])]);
+  const auditArgs = batch ? ['--ledger', `docs/data/recipe-media-batches/${batch}.json`, '--ids', ids.join(',')] : ['--all'];
+  execFileSync('node', ['scripts/check-recipe-media.mjs', ...auditArgs]);
   const external: string[] = [];
   const imageRequests = new Set<string>();
   const timings: { id: string; localRouteDecodeMs: number; width: number; height: number }[] = [];

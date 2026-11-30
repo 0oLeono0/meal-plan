@@ -265,8 +265,16 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
   const wizardDraft = proposedRows ? { ...draft, home: [...proposedRows] } : draft;
   const homeSource = homeEdited ? 'draft' : proposedRows ? (historicalRows ? 'previous' : 'inventory') : undefined;
   useEffect(() => {
-    if ((previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded')
-      || (previousRoute.current === '/menu' && pathname !== '/menu' && pathname !== '/plan/generating' && operation.intent !== 'edit' && (operation.status === 'pending' || operation.status === 'saving'))) { catalogAttempt.current++; controller.cancel(); }
+    if (previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded') {
+      launch.current = null;
+      generationStarted.current = false;
+      catalogAttempt.current++;
+      controller.cancel();
+    } else if (previousRoute.current === '/menu' && pathname !== '/menu' && pathname !== '/plan/generating'
+      && operation.intent !== 'edit' && (operation.status === 'pending' || operation.status === 'saving')) {
+      catalogAttempt.current++;
+      controller.cancel();
+    }
     previousRoute.current = pathname;
     // Store notifications can commit before React Router's transition. Keep the
     // origin until its destination exists, rather than consuming it on the old page.
@@ -446,7 +454,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
     <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} />} />
     <Route path="/plan/new" element={<Wizard draft={wizardDraft} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
     <Route path="/plan/generating" element={<GenerationPage snapshot={operation} requestedSettings={launch.current?.settings} mode={launch.current?.mode} fromPantry={launch.current?.origin.returnRoute === '/pantry'} catalog={catalog} catalogError={catalogError} draftSaved={saved} onCancel={cancel} onRetry={() => void retryGeneration()} onSettings={settings} onRetrySave={() => void controller.retrySave()} onRetryLoad={() => void controller.retryLoad()} />} />
-    <Route path="/menu" element={<MenuPage snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
+    <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
       const origin = { returnRoute: '/menu', focusAnchor: 'menu-title' };
       if ('kind' in target) void controller.addMeal(target, recipeId, revision, origin);
       else void controller.editMeal(target, recipeId, revision, origin);

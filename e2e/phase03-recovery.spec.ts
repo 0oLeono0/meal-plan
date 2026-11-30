@@ -110,9 +110,11 @@ test('external corrupt bytes block candidate persistence until a valid reload an
   await page.getByRole('button', { name: 'Повторить загрузку', exact: true }).click();
   await preserved(page, '{external-corrupt');
   await page.getByRole('button', { name: 'Оставить текущее меню', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('Не удалось прочитать сохранённое меню. Показан последний загруженный вариант');
+  await expect(page.getByRole('button', { name: 'Повторить сохранение', exact: true })).toHaveCount(0);
   expect(await count(page, 'final-writes')).toBe(0);
   await page.evaluate(({ activeKey, old }) => localStorage.setItem(activeKey, old!), { activeKey, old });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Вариант 1 из 3', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

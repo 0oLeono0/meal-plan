@@ -14,6 +14,7 @@ import { PlanLoading } from '../plan/PlanLoading';
 import { menuDaySlots, menuSearch, resolveMenuView } from '../../domain/menuView';
 import type { MenuView } from '../../domain/menuView';
 import type { PlanProjection } from '../../domain/planProjection';
+import { selectShoppingList, type ShoppingListState } from '../../domain/shoppingList';
 import { MealCard, mealSlotNames } from './MealCard';
 import { MealAlternatives, type MealAlternativesActions } from './MealAlternatives';
 import { mealEditingUnavailable, pantryCalculationUnavailable } from '../generation/controller';
@@ -169,7 +170,7 @@ function NutritionSummary({ values, target }: { values: ReturnType<typeof format
     </dd></div>;
   })}</dl>;
 }
-export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove }: { snapshot: GenerationSnapshot; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void; onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void; mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void }) {
+export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove }: { snapshot: GenerationSnapshot; shoppingState?: ShoppingListState | null; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void; onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void; mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void }) {
   const [replacementTrigger, setReplacementTrigger] = useState<HTMLElement | null>(null);
   const [mealChoice, setMealChoice] = useState<{ target: MealSelectionTarget; recipeName?: string; trigger: HTMLElement } | null>(null);
   const [removal, setRemoval] = useState<{ target: MealEditTarget; trigger: HTMLElement; plan: ActivePlanEnvelope; revision?: number } | null>(null);
@@ -205,6 +206,9 @@ export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, 
   const busy = saving || snapshot.status === 'pending';
   const editingDisabled = mealEditingUnavailable(snapshot);
   const view = selectPlanPresentation(projection, settings.target);
+  const shoppingCount = showPantry && shoppingState
+    ? formatCount(selectShoppingList(projection, shoppingState).rows.length, 'item')
+    : view.itemCount;
   const today = localDateOnly(new Date());
   const selected = resolveMenuView(params.toString(), plan.inputs.dates, today);
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">
@@ -252,7 +256,7 @@ export function MenuPage({ snapshot, onRetryLoad, onSelectVariant, onRetrySave, 
       editedFocus.current = removal.target;
       onRemove?.(removal.target, removal.plan, removal.revision);
     }} />}
-    <ShoppingAction label={showPantry ? view.itemCount : undefined} />
+    <ShoppingAction label={showPantry ? shoppingCount : undefined} />
     {replacementTrigger && <ConfirmDialog title="Создать новый набор меню?" description={`После успешного сохранения нового набора прежние ${formatCount(plan.variants.length, 'variant')} будут заменены. До этого текущее меню останется доступным`} cancelLabel="Оставить варианты" confirmLabel="Создать новый набор" returnFocus={replacementTrigger} fallbackFocusId="menu-title" onCancel={() => setReplacementTrigger(null)} onConfirm={() => {
       const anchor = replacementTrigger.id;
       setReplacementTrigger(null); onRecreate?.(anchor);

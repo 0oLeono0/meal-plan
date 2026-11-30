@@ -1,5 +1,5 @@
 ---
-status: testing
+status: complete
 phase: 07-pdf-i-zavershennyy-skvoznoy-p0
 source: [07-01-SUMMARY.md, 07-02-PLAN.md]
 started: 2026-11-30
@@ -8,7 +8,7 @@ updated: 2026-11-30
 
 ## Current Test
 
-Проверка на физическом устройстве с Safari.
+[testing complete]
 
 ## Tests
 
@@ -22,19 +22,19 @@ result: pass
 ### 2. Сквозной путь в Safari на целевом iPhone
 
 expected: Создать меню, изменить блюдо или порции, проверить обновлённые покупки и открыть скачанный PDF с кириллицей.
-result: pending
+result: pass
 
-Проверка доступна после получения доступа к физическому устройству и экземпляру приложения. В Windows сценарий подтверждён в WebKit с настройками iPhone 13.
+Пользователь подтвердил сценарий ответом `pass`. Версия Safari в ответе не указана.
 
 ## Summary
 
 total: 2
-passed: 1
+passed: 2
 issues: 0
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 
 ## Gaps
 
-Нативный Safari и полная матрица версий браузеров указаны в [отчёте QA](../../../docs/qa/phase07-p0.md).
+Ограничения матрицы версий браузеров и измерения LCP указаны в [отчёте QA](../../../docs/qa/phase07-p0.md).

@@ -2,42 +2,35 @@
 gsd_state_version: "1.0"
 milestone: v1.0
 milestone_name: P0 MVP
-current_phase: 07
-current_plan: Not started
-status: completed
-stopped_at: Phase 07 complete — all phases complete
-last_updated: "2026-11-30T15:43:56.801Z"
+status: Awaiting next milestone
+stopped_at: Версия v1.0 архивирована
+last_updated: "2026-11-30T15:49:29.139Z"
 last_activity: 2026-11-30
-last_activity_desc: Phase 07 complete
-state_head: 5dcb3e18236883462e75124396aef40e96c1197d
+last_activity_desc: Milestone v1.0 completed and archived
+state_head: dc9738c846f1ec24e1ff5e74f1acdbf34c68678d
 progress:
   total_phases: 8
   completed_phases: 8
   total_plans: 54
   completed_plans: 54
-  percent: 100
+current_phase: 07
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-27)
+See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Фаза 7 — экспорт PDF и сквозная проверка P0
+**Current focus:** Подготовка следующей версии после v1.0
 
 ## Current Position
 
-Phase: 07
-Current Plan: Not started
-Total Plans in Phase: 2
-status: All phases complete
-Last activity: 2026-11-30 — Phase 07 complete
-
-Last Activity Description: Phase 07 complete
-
-Progress: [██████████] 100%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-30 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
@@ -180,6 +173,10 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:41:08.059Z
-Stopped at: Phase 07 complete — all phases complete
-Resume file: .planning/phases/07-pdf-i-zavershennyy-skvoznoy-p0/07-UAT.md
+Last session: 2026-11-30T15:49:29.139Z
+Stopped at: Версия v1.0 архивирована
+Resume file: .planning/MILESTONES.md
+
+## Operator Next Steps
+
+- Start the next milestone with $gsd-new-milestone

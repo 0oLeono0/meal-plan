@@ -18,6 +18,41 @@ const aliases = new Map<string, ShoppingDepartment>([
   ['Крупы', 'Бакалея'], ['Крупы и мука', 'Бакалея'], ['Крупы и макароны', 'Бакалея'], ['Бобовые', 'Бакалея'],
 ]);
 
+// Keep shopping labels separate from the source descriptions of edible quantities.
+const shoppingNames = new Map([
+  ['usda-170026-raw', 'Картофель'],
+  ['usda-170457-raw', 'Помидоры'],
+  ['usda-169975-raw', 'Белокочанная капуста'],
+  ['usda-169756-raw', 'Белый длиннозёрный рис'],
+  ['usda-170685-raw', 'Обжаренная гречневая крупа'],
+  ['usda-169702-raw', 'Пшено'],
+  ['usda-168933-raw', 'Манная крупа'],
+  ['usda-169761-raw', 'Пшеничная мука'],
+  ['usda-173468-raw', 'Соль'],
+  ['usda-171287-raw', 'Яйца'],
+  ['usda-171077-raw', 'Куриное филе'],
+  ['usda-172420-dry', 'Красная чечевица'],
+  ['usda-171025-ready', 'Подсолнечное масло'],
+  ['usda-170000-raw', 'Репчатый лук'],
+  ['usda-171688-raw', 'Яблоко'],
+  ['usda-172688-ready', 'Цельнозерновой пшеничный хлеб'],
+  ['usda-172217-ready', 'Молоко 3,25%'],
+  ['usda-173904-dry', 'Овсяные хлопья'],
+  ['usda-173800-drained', 'Нут консервированный'],
+  ['usda-174285-drained', 'Красная консервированная фасоль'],
+  ['usda-168409-raw', 'Огурец'],
+  ['usda-174515-raw', 'Филе грудки индейки'],
+  ['usda-173725-raw', 'Филе минтая'],
+  ['usda-171955-raw', 'Филе атлантической трески'],
+  ['usda-174030-raw', 'Говяжий фарш 10%'],
+  ['usda-168927-dry', 'Пшеничные макароны'],
+  ['usda-168249-raw', 'Свиная вырезка'],
+]);
+
+export function shoppingProductName({ profileId, name }: Pick<ProjectionRow, 'profileId' | 'name'>): string {
+  return shoppingNames.get(profileId) ?? name;
+}
+
 export interface ManualShoppingFields {
   readonly name: string;
   readonly quantity: Quantity;
@@ -126,7 +161,7 @@ function putCalculatedEdit(state: ShoppingListState, variantId: string, row: Pro
   const id = calculatedShoppingId(row);
   const basis = shoppingBasis(row);
   const edits = state.edits.filter(edit => edit.variantId !== variantId || edit.id !== id);
-  if (quantity || hidden) edits.push({ variantId, id, name: row.name, basis, quantity, hidden });
+  if (quantity || hidden) edits.push({ variantId, id, name: shoppingProductName(row), basis, quantity, hidden });
   return { ...state, edits, checks: retainMatchingCheck(state, variantId, id, basis, hidden ? null : quantity ?? row.purchase) };
 }
 export function setShoppingQuantity(state: ShoppingListState, variantId: string, row: ProjectionRow, input: Quantity): ShoppingListState {
@@ -171,7 +206,7 @@ export function selectShoppingList(projection: PurchaseProjection, state: Shoppi
     const costKopecks = edit?.quantity ? roundHalfUp(multiply(source.costs.exact.purchase,
       divide(convertQuantity(quantity, source.purchase.unit).amount, source.purchase.amount)), 2) : source.costs.kopecks.purchase;
     const produce = source.category === 'Овощи' || source.category === 'Фрукты' ? source.category : null;
-    rows.push({ kind: 'calculated', id, name: source.name, quantity, costKopecks, department: aliases.get(source.category) ?? 'Прочее', produce, source,
+    rows.push({ kind: 'calculated', id, name: shoppingProductName(source), quantity, costKopecks, department: aliases.get(source.category) ?? 'Прочее', produce, source,
       purchased: isPurchased(projection.variantId, id, basis, quantity) });
   }
   for (const row of state.manual) rows.push({ ...row, kind: 'manual', costKopecks: null, purchased: isPurchased(null, row.id, null, row.quantity) });

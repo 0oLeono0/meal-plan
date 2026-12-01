@@ -77,8 +77,9 @@ test('real P0 journey from guest settings to an edited shopping PDF', async ({ p
 
   const candidate = page.locator('article:is([data-product-id="rice"],[data-product-id="carrot"],[data-product-id="potato"],[data-product-id="cabbage"])').first();
   await expect(candidate).toBeVisible();
-  const product = (await candidate.getByRole('heading').innerText()).trim();
-  const id = await candidate.getAttribute('data-product-id');
+  const id = (await candidate.getAttribute('data-product-id'))!;
+  const pantryNames: Record<string, string> = { rice: 'Рис', carrot: 'Морковь', potato: 'Картофель', cabbage: 'Капуста белокочанная' };
+  const product = pantryNames[id];
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
   await nav.getByRole('link', { name: 'Дома', exact: true }).click();
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill(product);

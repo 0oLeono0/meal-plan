@@ -10,7 +10,7 @@ import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../..
 import type { Unit } from '../../domain/settings';
 import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList,
   removeManualShoppingItem, selectShoppingList, setShoppingPurchased, setShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingBasis, shoppingDepartments,
-  shoppingProduce, shoppingQuantity, shoppingScope, shoppingUnits, type ShoppingDepartment, type ShoppingListState, type ShoppingProduce } from '../../domain/shoppingList';
+  shoppingProduce, shoppingProductName, shoppingQuantity, shoppingScope, shoppingUnits, type ShoppingDepartment, type ShoppingListState, type ShoppingProduce } from '../../domain/shoppingList';
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
 import { ShoppingPdf } from './ShoppingPdfDialog';
@@ -360,6 +360,7 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
         </div>
         {source && presented && source.covered.amount.numerator > 0n && <p className="hint tabular-nums">Нужно {presented.required} · Из запасов {presented.covered}</p>}
         {presented && <details><summary className="min-h-[44px] py-2 cursor-pointer">{sourceLabel(presented.sourceCount)}</summary>
+          {source && source.name !== row.name && <p className="hint">Вес в расчёте указан для продукта «{source.name}».</p>}
           <ul className="pl-4">{presented.sources.map((source, index) => <li key={`${source.instanceId}/${index}`}>{source.date} · {source.slot} · {namesByInstance.get(source.instanceId)} · {source.quantity}</li>)}</ul>
         </details>}
         <div className="flex flex-wrap gap-2">
@@ -390,7 +391,7 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
     {issues.length > 0 && <section className="card" aria-label="Запасы без количественного покрытия"><h2>Запасы без количественного покрытия</h2>{issues.map(issue => <p key={issue.key}>{issue.name}: {issue.reason}</p>)}</section>}
     <details className="card"><summary className="min-h-[44px] py-2 cursor-pointer">Уже есть дома · ≈ {view.costs.covered}</summary>
       <p className="hint">{coverageSource} Запасы не списываются</p>
-      {view.covered.length === 0 ? <p>Нет количественного покрытия запасами</p> : <ul className="pl-4">{view.covered.map(row => <li className="my-4 tabular-nums" key={JSON.stringify([row.productId, row.profileId])}>{row.name} · {row.covered} · ≈ {row.coveredCost}</li>)}</ul>}
+      {view.covered.length === 0 ? <p>Нет количественного покрытия запасами</p> : <ul className="pl-4">{view.covered.map(row => <li className="my-4 tabular-nums" key={JSON.stringify([row.productId, row.profileId])}>{shoppingProductName(row)} · {row.covered} · ≈ {row.coveredCost}</li>)}</ul>}
     </details>
   </section>;
 }

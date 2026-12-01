@@ -54,6 +54,28 @@ async function saveTracer(page: Page, servings = '2', version = 'mealplan-2026-1
 const currentVersion = 'mealplan-2026-11-11-4';
 const rub = (kopecks: number) => `${Math.floor(kopecks / 100).toLocaleString('ru-RU')},${String(kopecks % 100).padStart(2, '0')}`;
 
+test('shopping uses store names and keeps the edible weight description in details', async ({ page }, info) => {
+  await saveTracer(page, '2', currentVersion);
+  await page.goto('/shopping');
+  const apple = page.locator('article[data-product-id="apple"]');
+  await expect(apple.getByRole('heading')).toHaveText('Яблоко');
+  await expect(page.locator('article[data-product-id="egg"]').getByRole('heading')).toHaveText('Яйца');
+  const weight = apple.getByText('Вес в расчёте указан для продукта «Яблоко с кожицей без сердцевины».');
+  await expect(weight).toBeHidden();
+  await apple.locator('summary').click();
+  await expect(weight).toBeVisible();
+  await page.getByRole('button', { name: 'Экспорт PDF', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
+  const preview = dialog.getByRole('region', { name: 'Предпросмотр' });
+  await expect(preview).toContainText('Яблоко ·');
+  await expect(preview).not.toContainText('без сердцевины');
+  const ready = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Скачать PDF' }).click();
+  const download = await ready;
+  expect(await download.failure()).toBeNull();
+  await download.saveAs(info.outputPath('shopping-names.pdf'));
+});
+
 test('scaled-molds pudding keeps 200 ml per mold and uses enough batches', async ({ page }) => {
   const ids = [...oracle.recipeIds];
   ids[3] = 'familiar-steamed-egg-pudding';

@@ -15,6 +15,21 @@ function carrot(grams: string, covered = '0'): ProjectionRow {
 }
 
 describe('актуальная потребность в покупках', () => {
+  it('показывает магазинные названия без замены исходных данных и ручных названий', () => {
+    const apple = { ...carrot('500', '200'), productId: 'apple', profileId: 'usda-171688-raw', name: 'Яблоко с кожицей без сердцевины', category: 'Фрукты' };
+    const chickpea = { ...carrot('500'), productId: 'chickpea-canned', profileId: 'usda-173800-drained', name: 'Нут консервированный без заливки', category: 'Бобовые' };
+    const projection = { variantId: 'variant', purchases: [apple, chickpea] };
+    const manual = putManualShoppingItem(createShoppingList('plan'), 'manual:00000000000000000000000000000001', {
+      name: apple.name, department: 'Овощи и фрукты', produce: 'Фрукты', quantity: shoppingQuantity('2', 'pcs'),
+    });
+    const list = selectShoppingList(projection, manual);
+    expect(list.rows).toMatchObject([
+      { name: 'Яблоко', source: { name: apple.name }, quantity: apple.purchase, costKopecks: 3000n },
+      { name: 'Нут консервированный', source: { name: chickpea.name }, quantity: chickpea.purchase, costKopecks: 5000n },
+      { name: apple.name, kind: 'manual' },
+    ]);
+  });
+
   it('показывает ручные 300 г до пересчёта и расчётные 700 г после изменения исходных 500 г', () => {
     const variantId = 'variant';
     const first = { variantId, purchases: [carrot('500')] };

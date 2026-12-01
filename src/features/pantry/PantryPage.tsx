@@ -145,17 +145,6 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
     {state.writeStatus === 'saved' && <Status>Запасы сохранены</Status>}
     {state.writeStatus === 'error' && <div className="notice" role="alert"><p>Не удалось сохранить изменения</p><Button disabled={disabled} onClick={() => void retry()}>Повторить сохранение</Button></div>}
     {removalChanged && <p className="notice" role="alert">Запасы изменились. Проверьте продукт и подтвердите удаление снова.</p>}
-    {onRecalculate && <section className="notice" aria-labelledby="pantry-recalculate-title">
-      <h2 id="pantry-recalculate-title">Пересчитать меню и список?</h2>
-      <p>Покупки уже обновлены по запасам. Можно подобрать новые блюда</p>
-      <div className="flex flex-wrap gap-2">
-        <Button id="pantry-recalculate" aria-label="Пересчитать меню" onClick={event => onRecalculate(event.currentTarget)}>Пересчитать</Button>
-        <Button aria-label="Отложить пересчёт меню" onClick={() => {
-          onPostponeRecalculation();
-          focus(state.confirmed?.rows.length ? 'pantry-leftovers' : 'pantry-title');
-        }}>Позже</Button>
-      </div>
-    </section>}
     {!rows.length && (state.status === 'missing' || state.status === 'loaded') && <div className="card">
       <h2>Добавьте, что есть дома, и мы не купим лишнего</h2><p>Найдите продукт или выберите популярный.</p>
     </div>}
@@ -178,7 +167,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
         ? ediblePantryProducts.find(item => item.productId === row.productId) : undefined;
       const clarifiedName = pantryProductNames.find(item => item.id === clarification?.pantryId)?.name;
       const clarifiedRow = rows.find(item => item.productId === clarification?.pantryId);
-      return <section key={row.productId} id={`pantry-row-${row.productId}`} tabIndex={-1} className="card min-w-0" aria-label={`Домашний продукт ${name}`}>
+      return <section key={row.productId} id={`pantry-row-${row.productId}`} tabIndex={-1} className="card pantry-item" aria-label={`Домашний продукт ${name}`}>
         <h2>{name}</h2>
         {!open && <Button id={`pantry-edit-${row.productId}`} disabled={disabled} aria-label={`${shownQuantity ? 'Изменить' : 'Указать'} количество: ${name}`} onClick={event => edit(row, event.currentTarget)}>{shownQuantity || 'Указать количество'}</Button>}
         {!shownQuantity && <p className="hint">Количество не указано</p>}
@@ -190,11 +179,11 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
               void saveRows(rows.map(item => item.productId === row.productId ? { ...item, productId } : item), `pantry-edit-${productId}`);
             }}>Уточнить продукт</Button>)}
         </div>}
-        {open && <form className="grid gap-4 mt-4" onSubmit={event => { event.preventDefault(); if (!disabled) void saveQuantity(); }}>
+        {open && <form className="pantry-editor" onSubmit={event => { event.preventDefault(); if (!disabled) void saveQuantity(); }}>
           {state.status === 'loaded' && state.confirmed !== open.source && <Status>
             Список запасов изменился. Проверьте введённое количество перед сохранением.
           </Status>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="quantity-fields">
             <Field id="pantry-quantity" label="Количество" hint="Дробь через точку или запятую." error={quantityError}>
               <input id="pantry-quantity" type="text" inputMode="decimal" autoComplete="off" value={open.row.quantity}
                 disabled={disabled} aria-invalid={!!quantityError} aria-describedby={`pantry-quantity-hint${quantityError ? ' pantry-quantity-error' : ''}`}
@@ -207,7 +196,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
               </select>
             </Field>
           </div>
-          <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary" disabled={disabled}>Сохранить количество</Button><Button disabled={saving} onClick={() => { onDiscardSave(); closeEditor(true); }}>Отменить правку количества</Button></div>
+          <div className="pantry-editor-actions"><Button type="submit" variant="primary" disabled={disabled}>Сохранить количество</Button><Button disabled={saving} onClick={() => { onDiscardSave(); closeEditor(true); }}>Отменить правку количества</Button></div>
         </form>}
         <div className="flex flex-wrap items-center gap-2 mt-4">
           <label className="inline-flex items-center gap-2 min-h-[44px]">
@@ -221,6 +210,17 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
         </div>
       </section>;
     })}
+    {onRecalculate && <section className="notice pantry-recalculate" aria-labelledby="pantry-recalculate-title">
+      <h2 id="pantry-recalculate-title">Пересчитать меню и список?</h2>
+      <p>Покупки уже обновлены по запасам. Можно подобрать новые блюда</p>
+      <div className="flex flex-wrap gap-2">
+        <Button id="pantry-recalculate" aria-label="Пересчитать меню" onClick={event => onRecalculate(event.currentTarget)}>Пересчитать</Button>
+        <Button aria-label="Отложить пересчёт меню" onClick={() => {
+          onPostponeRecalculation();
+          focus(state.confirmed?.rows.length ? 'pantry-leftovers' : 'pantry-title');
+        }}>Позже</Button>
+      </div>
+    </section>}
     {state.status === 'loaded' && !!state.confirmed?.rows.length
       ? <div>
         <Button id="pantry-leftovers" variant="primary" disabled={disabled} aria-describedby="pantry-leftovers-priority"
@@ -231,7 +231,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
         {state.status === 'loaded' && <p>Холодильник пуст. Можно составить меню и получить полный список покупок.</p>}
         <Link className="action-link" to="/plan/new">Составить меню</Link>
       </>}
-    {removal && <ConfirmDialog title="Удалить продукт из запасов?" description={`«${removal.name}» перестанет учитываться в списке покупок.`}
+    {removal && <ConfirmDialog destructive title="Удалить продукт из запасов?" description={`«${removal.name}» перестанет учитываться в списке покупок.`}
       cancelLabel="Оставить продукт" confirmLabel="Удалить продукт" returnFocus={removal.trigger} fallbackFocusId="pantry-search"
       onCancel={() => setRemoval(null)} onConfirm={confirmRemoval} />}
   </section>;

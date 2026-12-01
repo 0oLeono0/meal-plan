@@ -300,7 +300,7 @@ test('pantry-recalculate postpones dishes only and restores focus when a confirm
   await shopping.click();
   await expect(carrot.getByText(/Купить 200 г/)).toBeVisible();
   await page.getByRole('link', { name: 'Меню', exact: true }).click();
-  await page.getByRole('button', { name: /Вариант 2 · Купить/ }).click();
+  await page.getByRole('button', { name: /Вариант 2 Купить/ }).click();
   await expect(page.getByRole('heading', { name: 'Вариант 2 из 2' })).toBeVisible();
   const afterSelection = JSON.parse((await getMenu())!);
   expect(afterSelection.plan.variants).toEqual(JSON.parse(original).plan.variants);
@@ -426,7 +426,7 @@ test('pantry-source recalculates every variant only after a new confirmed fridge
   await shopping.click();
   await expect(carrot.getByText(/Купить 250 г/)).toBeVisible();
   await page.getByRole('link', { name: 'Меню', exact: true }).click();
-  await page.getByRole('button', { name: /Вариант 2 · Купить/ }).click();
+  await page.getByRole('button', { name: /Вариант 2 Купить/ }).click();
   await expect(page.getByRole('heading', { name: 'Вариант 2 из 2' })).toBeVisible();
   await shopping.click();
   await expect(carrot.getByText(/Нужно 500 г · Из запасов 250 г/)).toBeVisible();
@@ -626,6 +626,10 @@ for (const width of [360, 390, 430, 768, 1280]) {
     await page.keyboard.press('Enter');
     await rice.getByRole('button', { name: 'Удалить продукт: Рис' }).focus();
     await page.keyboard.press('Tab');
+    await expectPantryKeyboardFocus(page.getByRole('button', { name: 'Пересчитать меню', exact: true }));
+    await page.keyboard.press('Tab');
+    await expectPantryKeyboardFocus(page.getByRole('button', { name: 'Отложить пересчёт меню' }));
+    await page.keyboard.press('Enter');
     await expectPantryKeyboardFocus(start);
     await expectTouchTarget(start, 48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -916,7 +920,7 @@ test('pantry-admission accepts budget relief and edits covered by current stock 
   const raw = await openBudgetPlan(page);
   const savedPlan = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), activeKey);
   const menu = () => page.getByRole('link', { name: 'Меню', exact: true }).click();
-  const select = (index: number) => page.getByRole('button', { name: new RegExp(`Вариант ${index} · Купить`) }).click();
+  const select = (index: number) => page.getByRole('button', { name: new RegExp(`Вариант ${index} Купить`) }).click();
   const portion = (value: number) => page.getByRole('button', { name: `×${value} от исходных порций для семьи` });
   const cod = () => page.getByRole('link', { name: /Рыбный суп с рисом и овощами/ }).click();
   await removeCodStock(page);
@@ -1000,13 +1004,13 @@ test('pantry-edit-race withdraws the old offer and rejects a delayed save after 
 
 test('pantry-budget keeps saved variants available when present-day purchases exceed the limit', async ({ page }) => {
   const before = await openBudgetPlan(page);
-  await expect(page.getByRole('button', { name: /Вариант 1 · Купить: ≈ 460,00/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Вариант 2 · Купить: ≈ 489,00/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Вариант 1 Купить: ≈ 460,00/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Вариант 2 Купить: ≈ 489,00/ })).toBeVisible();
   await removeCodStock(page);
   expect(await page.evaluate(key => localStorage.getItem(key), activeKey)).toBe(before);
 
   await page.getByRole('link', { name: 'Меню', exact: true }).click();
-  await page.getByRole('button', { name: /Вариант 2 · Купить: ≈ 540,00/ }).click();
+  await page.getByRole('button', { name: /Вариант 2 Купить: ≈ 540,00/ }).click();
   const budget = page.getByRole('region', { name: 'Бюджет меню' });
   await expect(budget.getByRole('heading')).toContainText(/540,00.*500,00/);
   await expect(page.getByRole('link', { name: /Рыбный суп с рисом и овощами/ })).toBeVisible();
@@ -1018,7 +1022,7 @@ test('pantry-budget keeps saved variants available when present-day purchases ex
   await expect(page.getByRole('dialog', { name: 'Создать новый набор меню?' })).toBeVisible();
   await page.getByRole('button', { name: 'Оставить варианты' }).click();
   await page.getByRole('link', { name: 'Меню', exact: true }).click();
-  await page.getByRole('button', { name: /Вариант 1 · Купить: ≈ 460,00/ }).click();
+  await page.getByRole('button', { name: /Вариант 1 Купить: ≈ 460,00/ }).click();
   await expect(budget.getByRole('heading')).toContainText(/460,00.*500,00/);
   await page.reload();
   await expect(page.getByRole('button', { name: /Вариант 1.*Выбран/ })).toBeVisible();
@@ -1032,7 +1036,7 @@ for (const [servings, explanation] of [
   await openBudgetPlan(page, servings);
   await removeCodStock(page);
   await page.getByRole('link', { name: 'Меню', exact: true }).click();
-  await page.getByRole('button', { name: /Вариант 2 · Купить: ≈ 500,01/ }).click();
+  await page.getByRole('button', { name: /Вариант 2 Купить: ≈ 500,01/ }).click();
   const budget = page.getByRole('region', { name: 'Бюджет меню' });
   await expect(budget.getByText(new RegExp(explanation))).toBeVisible();
   const other = await page.context().newPage();

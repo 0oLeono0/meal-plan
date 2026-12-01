@@ -80,9 +80,9 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   }, [replacementPath, search, hash, snapshot.status, navigate]);
   useEffect(() => { if (!retrying) heading.current?.focus(); }, [pathname, search, view.status, retrying]);
   if (view.status === 'pending' || retrying) return <PlanLoading kind="recipe" />;
-  if (view.status !== 'direct' && view.status !== 'context') return <section className="[overflow-wrap:anywhere]">
+  if (view.status !== 'direct' && view.status !== 'context') return <section className="route-state">
     <h1 ref={heading} tabIndex={-1}>{notices[view.status][0]}</h1><p>{notices[view.status][1]}</p>
-    {(view.status === 'error' || view.status === 'incomplete') && <Button disabled={retrying} onClick={() => { setRetrying(true); void onRetry(view.retry ?? 'catalog').catch(() => undefined).finally(() => setRetrying(false)); }}>Повторить загрузку</Button>}
+    {(view.status === 'error' || view.status === 'incomplete') && <Button variant="primary" disabled={retrying} onClick={() => { setRetrying(true); void onRetry(view.retry ?? 'catalog').catch(() => undefined).finally(() => setRetrying(false)); }}>Повторить загрузку</Button>}
     <Link className="action-link" to={view.status === 'stale' ? '/menu' : view.returnTo}>{view.status === 'stale' ? 'К актуальному меню' : 'К меню'}</Link>
   </section>;
   const scaled = compare(view.servings, view.recipe.baseServings) !== 0;
@@ -96,37 +96,41 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   const editingHere = snapshot.intent === 'edit' && (portionEdit || sourceVisit || (snapshot.status === 'succeeded' && replacementSavedHere)
     || snapshot.status === 'saving' || snapshot.status === 'memory-only');
   return <section className="plan-read-model [overflow-wrap:anywhere] max-w-[960px] mx-auto" data-instance-id={view.instance?.id}>
-    <Link className="action-link" to={view.returnTo}>К меню</Link>
-    <div className="recipe-hero grid md:grid-cols-2 gap-6 items-start">
+    <Link className="recipe-back" to={view.returnTo}><span aria-hidden="true">← </span>К меню</Link>
+    <div className="recipe-hero">
+    <header className="recipe-heading screen-heading">
+      <h1 id="recipe-title" ref={heading} tabIndex={-1}>{view.recipe.name}</h1>
+      {view.instance && <p>{formatDateOnly(view.instance.date)} · {slotNames[view.instance.slot]}</p>}
+      <p>Время приготовления: {view.recipe.cookingMinutes} мин</p>
+    </header>
     <RecipeImage catalogVersion={view.catalogVersion} recipeId={view.recipe.id} name={view.recipe.name} priority />
-    <header className="min-w-0">
-    <h1 id="recipe-title" ref={heading} tabIndex={-1}>{view.recipe.name}</h1>
-    {view.instance && <p>{formatDateOnly(view.instance.date)} · {slotNames[view.instance.slot]}</p>}
+    <div className="recipe-meta">
     <p>{view.status === 'context' ? `Порций для семьи: ${ruNumber(view.servings)}` : `Исходный рецепт · ${view.servingsLabel}`}</p>
     <p>{view.ingredientBasis}. КБЖУ и цена — на одну порцию</p>
-    <p>Время приготовления: {view.recipe.cookingMinutes} мин</p>
     {plan && context && <>
-      <div id="recipe-portions" role="group" aria-label="Порции для семьи" className="flex flex-wrap gap-2">
-        {mealPortionMultipliers.map(multiplier => {
-          const label = `×${multiplier.replace('.', ',')}`;
-          return <Button key={multiplier}
-            aria-label={`${label} от исходных порций для семьи`}
-            aria-pressed={view.portionMultiplier === multiplier}
-            aria-disabled={busy}
-            className="aria-pressed:!text-[var(--color-text)] aria-disabled:opacity-60"
-            onClick={event => {
-              if (busy) return;
-              event.currentTarget.focus();
-              onChangePortions({ variantId: plan.activeVariantId, date: context.date, slot: context.slot, instanceId: context.id, recipeId: context.recipeId },
-                multiplier, plan, route, snapshot.editRevision);
-            }}>{label}</Button>;
-        })}
+      <div className="recipe-actions">
+        <div id="recipe-portions" role="group" aria-label="Порции для семьи" className="flex flex-wrap gap-2">
+          {mealPortionMultipliers.map(multiplier => {
+            const label = `×${multiplier.replace('.', ',')}`;
+            return <Button key={multiplier}
+              aria-label={`${label} от исходных порций для семьи`}
+              aria-pressed={view.portionMultiplier === multiplier}
+              aria-disabled={busy}
+              className="aria-pressed:!text-[var(--color-text)] aria-disabled:opacity-60"
+              onClick={event => {
+                if (busy) return;
+                event.currentTarget.focus();
+                onChangePortions({ variantId: plan.activeVariantId, date: context.date, slot: context.slot, instanceId: context.id, recipeId: context.recipeId },
+                  multiplier, plan, route, snapshot.editRevision);
+              }}>{label}</Button>;
+          })}
+        </div>
+        <Button id="recipe-replace" aria-disabled={busy} onClick={event => {
+          if (busy) return;
+          const target = { variantId: plan.activeVariantId, date: context.date, slot: context.slot, instanceId: context.id, recipeId: context.recipeId };
+          setChoice({ location, target, recipeName: view.recipe.name, trigger: event.currentTarget });
+        }}>Заменить в меню</Button>
       </div>
-      <Button id="recipe-replace" aria-disabled={busy} onClick={event => {
-        if (busy) return;
-        const target = { variantId: plan.activeVariantId, date: context.date, slot: context.slot, instanceId: context.id, recipeId: context.recipeId };
-        setChoice({ location, target, recipeName: view.recipe.name, trigger: event.currentTarget });
-      }}>Заменить в меню</Button>
       {snapshot.loadStatus === 'missing' && <div role="alert">
         <p>Сохранённое меню отсутствует. Для правок откройте актуальное меню или составьте новое</p>
         <Button onClick={() => { void onRetry('plan'); }}>Обновить меню</Button>
@@ -141,7 +145,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
           : <Button onClick={onRetrySave}>Повторить сохранение</Button>}
       </div>}
     </>}
-    </header></div>
+    </div></div>
     {choice?.location === location && <MealAlternatives {...choice} fallbackFocusId="recipe-title" revision={snapshot.editRevision} request={requestAlternatives} onClose={() => setChoice(null)} onChoose={(recipeId, revision) => {
       setChoice(null);
       setReplacementVisit(location);
@@ -150,12 +154,17 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
     <section className="card" aria-label="На одну порцию"><h2>На одну порцию</h2><dl className="grid grid-cols-2 sm:grid-cols-4 gap-4"><NutritionValues fact={view.perPortionNutrition} /><div className="col-span-2 sm:col-span-4"><dt>Цена</dt><dd>{view.perPortionCost === null ? 'Нет подтверждённых данных' : `≈ ${formatCurrency(roundHalfUp(view.perPortionCost, 2))}`}</dd></div></dl></section>
     <CalculationNote />
     <details className="card"><summary className="min-h-[44px] py-2 cursor-pointer">Состав — КБЖУ каждого ингредиента на одну порцию</summary><ul className="space-y-4">{view.ingredients.map(row => <li key={row.index}><h3>{row.food.name}</h3><dl className="grid grid-cols-2 sm:grid-cols-4 gap-4"><NutritionValues fact={row.perPortionNutrition} /></dl></li>)}</ul></details>
-    <section className="card"><h2>{view.ingredientBasis}</h2><p>Полная стоимость ингредиентов до вычета запасов</p><ul className="space-y-4">
-      {view.ingredients.map(row => <li key={row.index}><h3 className="font-semibold">{row.food.name}</h3><p>{formatQuantity(row.required)} · {row.familyCost === null ? 'Цена неизвестна' : `≈ ${formatCurrency(roundHalfUp(row.familyCost, 2))}`}</p>
-        {row.stock && !pantryCalculationUnavailable(snapshot) && <div>{row.stock.issue ? <p>{row.stock.issue === 'UNKNOWN_PANTRY_QUANTITY' ? 'Количество запаса не указано — запас не вычтен' : 'Единицы запаса и потребности несовместимы — запас не вычтен'}</p>
-          : row.stock.covered.amount.numerator > 0n ? row.stock.purchase.amount.numerator === 0n ? <p>Есть дома: {formatQuantity(row.stock.covered)}</p> : <p>Частично из запасов</p> : <p>Нет количественного покрытия запасами</p>}
-          <p>Нужно {formatQuantity(row.required)} · Из запасов {formatQuantity(row.stock.covered)} · Докупить {formatQuantity(row.stock.purchase)}</p></div>}
-      </li>)}
+    <section className="card"><h2>{view.ingredientBasis}</h2><p className="hint">Полная стоимость ингредиентов до вычета запасов</p><ul className="recipe-ingredients">
+      {view.ingredients.map(row => {
+        const stock = pantryCalculationUnavailable(snapshot) ? undefined : row.stock;
+        const covered = stock && stock.covered.amount.numerator > 0n;
+        return <li key={row.index}>
+          <div className="ingredient-heading"><h3>{row.food.name}</h3><p>{formatQuantity(row.required)} · {row.familyCost === null ? 'Цена неизвестна' : `≈ ${formatCurrency(roundHalfUp(row.familyCost, 2))}`}</p></div>
+          {stock?.issue && <p className="hint">{stock.issue === 'UNKNOWN_PANTRY_QUANTITY' ? 'Количество запаса не указано — запас не вычтен' : 'Единицы запаса и потребности несовместимы — запас не вычтен'}</p>}
+          {covered && <span className="ingredient-stock">{stock.purchase.amount.numerator === 0n ? `Есть дома: ${formatQuantity(stock.covered)}` : 'Частично из запасов'}</span>}
+          {covered && stock.purchase.amount.numerator > 0n && <p className="hint">Нужно {formatQuantity(row.required)} · Из запасов {formatQuantity(stock.covered)} · Докупить {formatQuantity(stock.purchase)}</p>}
+        </li>;
+      })}
     </ul></section>
     <section className="card"><h2>Приготовление</h2>
       {scaled && <div role="note" aria-label="Пересчёт шагов" className="notice">

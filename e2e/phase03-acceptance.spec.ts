@@ -145,7 +145,8 @@ test('real wizard → distinct variants → select → append ignores edited dra
   await page.getByText('Состав — КБЖУ каждого ингредиента на одну порцию', { exact: true }).click();
   await expect(page.locator('details[open] dd')).toHaveText(facts.ingredients.flatMap(row => row.perPortion.map((n, i) => `${rounded(n, i === 0 ? 0 : 1)} ${units[i]}`)));
   await expect(page.getByRole('heading', { name: 'Ингредиенты на 2 порции', exact: true })).toBeVisible();
-  for (const row of facts.ingredients) await expect(page.getByText(new RegExp(`^${row.grams} г ·`))).toBeVisible();
+  await expect(page.locator('.recipe-ingredients .ingredient-heading p')).toHaveText(facts.ingredients.map(row =>
+    `${String(row.grams).replace('.', ',')} г · ≈ ${rub(Math.round(row.grams / 1000 * row.price * 100))}`));
   const bytes = await page.evaluate(key => localStorage.getItem(key), activeKey);
   await page.reload();
   await expect(page.locator('[data-instance-id]')).toHaveAttribute('data-instance-id', instance.id);
@@ -156,7 +157,8 @@ test('real wizard → distinct variants → select → append ignores edited dra
   await assertSummary(page, appended);
   for (const [id, row] of oracle.amounts) {
     const purchase = Math.max(0, row.grams - (id === 'rice' ? 200 : 0));
-    if (purchase) await expect(page.getByText(`Купить ${purchase} г · ≈ ${rub(Math.round(purchase / 1000 * row.price * 100))}`, { exact: true })).toBeVisible();
+    if (purchase) await expect(page.locator(`article[data-product-id=${JSON.stringify(id)}]`)
+      .getByText(`Купить ${purchase} г · ≈ ${rub(Math.round(purchase / 1000 * row.price * 100))}`, { exact: true })).toBeVisible();
   }
   await page.reload();
   await assertSummary(page, appended);
@@ -172,7 +174,10 @@ test('literal numeric stock oracle conserves 500g need, 200g stock and 300g purc
   for (const [index, slot] of ['breakfast', 'lunch', 'dinner', 'snack'].entries()) {
     await page.locator(`[data-instance-id="synthetic-2026-10-01-${slot}"]`).getByRole('link').click();
     const [stock, buy] = amounts[index]; covered += stock; purchase += buy;
-    await expect(page.getByText(`Нужно 125 г · Из запасов ${stock} г · Докупить ${buy} г`, { exact: true })).toBeVisible();
+    const breakdown = page.locator('.recipe-ingredients').getByText(/Из запасов/);
+    if (stock > 0 && buy > 0) await expect(breakdown).toHaveText(`Нужно 125 г · Из запасов ${stock} г · Докупить ${buy} г`);
+    else if (stock > 0) await expect(page.getByText(`Есть дома: ${stock} г`, { exact: true })).toBeVisible();
+    else await expect(breakdown).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'На одну порцию' }).locator('dd')).toHaveText(['250 ккал', '12,5 г', '0,0 г', '37,5 г', '≈ 6,25 ₽']);
     await page.getByRole('link', { name: 'К меню', exact: true }).click();
   }

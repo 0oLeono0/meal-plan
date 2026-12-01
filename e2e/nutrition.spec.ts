@@ -21,7 +21,9 @@ for (const { width, textSize, raw, firstInvalid } of [
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(invalid).toBeFocused();
   await expect(invalid).toHaveAttribute('aria-invalid', 'true');
-  await expect(invalid).toHaveAttribute('aria-describedby', `${firstInvalid}-error`);
+  const errorId = firstInvalid === 'protein' ? 'nutrition-error' : `${firstInvalid}-error`;
+  await expect(invalid).toHaveAttribute('aria-describedby', errorId);
+  await expect(page.locator(`#${errorId}`)).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   const field = await invalid.locator('..').boundingBox();
   const footer = await page.locator('.sticky-actions').boundingBox();

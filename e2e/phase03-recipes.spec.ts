@@ -47,16 +47,18 @@ test('repeated recipe instances show full partial and no stock from the same sho
   await openSyntheticPlan(page, { stock: 'partial' });
   const raw = await page.evaluate(key => localStorage.getItem(key), key);
   for (const [slot, message, quantities] of [
-    ['breakfast', 'Есть дома: 125 г', 'Нужно 125 г · Из запасов 125 г · Докупить 0 г'],
+    ['breakfast', 'Есть дома: 125 г', null],
     ['lunch', 'Частично из запасов', 'Нужно 125 г · Из запасов 75 г · Докупить 50 г'],
-    ['dinner', 'Нет количественного покрытия запасами', 'Нужно 125 г · Из запасов 0 г · Докупить 125 г'],
-  ]) {
+    ['dinner', null, null],
+  ] as const) {
     const id = `synthetic-2026-10-01-${slot}`;
     await page.locator(`[data-instance-id="${id}"]`).getByRole('link').click();
     await expect(page).toHaveURL(/\/recipe\//);
     await expect(page.locator('[data-instance-id]')).toHaveAttribute('data-instance-id', id);
-    await expect(page.getByText(message, { exact: true })).toBeVisible();
-    await expect(page.getByText(quantities, { exact: true })).toBeVisible();
+    if (message) await expect(page.getByText(message, { exact: true })).toBeVisible();
+    const breakdown = page.locator('.recipe-ingredients').getByText(/Из запасов/);
+    if (quantities) await expect(breakdown).toHaveText(quantities);
+    else await expect(breakdown).toHaveCount(0);
     await page.getByText('Состав — КБЖУ каждого ингредиента на одну порцию', { exact: true }).focus();
     await page.keyboard.press('Enter');
     const composition = page.locator('details').filter({ hasText: 'Состав — КБЖУ' });

@@ -68,6 +68,15 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
     if (touched.current || JSON.stringify(draft) !== JSON.stringify(createDraft())) setExitOpen(true);
     else navigate('/');
   }
+  function back(trigger: HTMLButtonElement) {
+    setErrors({});
+    if (draft.step === 1) {
+      setDialogTrigger(trigger);
+      exit();
+      return;
+    }
+    change({ type: 'step', value: (draft.step - 1) as Step });
+  }
   function next() {
     if (nextLock.current) { document.getElementById('wizard-title')?.focus(); return; }
     if (draft.step === 4) return;
@@ -80,13 +89,15 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
   }
   const titles = ['Для кого составляем меню', 'Бюджет и готовка', 'Предпочтения и ограничения', 'Продукты дома'];
   return <section className="wizard" aria-labelledby="wizard-title">
-    <Link className="back" to="/" onClick={event => { event.preventDefault(); setDialogTrigger(event.currentTarget); exit(); }}>На главную</Link>
-    {recovery && <Button onClick={event => { setDialogTrigger(event.currentTarget); setResetOpen(true); }} disabled={resetPending}>Сбросить черновик</Button>}
+    <div className="wizard-navigation">
+      <Link className="back" to="/" onClick={event => { event.preventDefault(); setDialogTrigger(event.currentTarget); exit(); }}>На главную</Link>
+      {recovery && <Button onClick={event => { setDialogTrigger(event.currentTarget); setResetOpen(true); }} disabled={resetPending}>Сбросить черновик</Button>}
+    </div>
     <p className="eyebrow">Шаг {draft.step} из 4</p>
     <div className="steps" role="progressbar" aria-label="Настройка меню" aria-valuemin={0} aria-valuemax={4} aria-valuenow={draft.step}>
       {[1, 2, 3, 4].map(step => <span key={step} className={step <= draft.step ? 'filled' : ''} />)}
     </div>
-    {resetOpen && <ConfirmDialog returnFocus={dialogTrigger} fallbackFocusId="wizard-title" title="Сбросить черновик?" description="Настройки мастера на этом устройстве будут удалены" cancelLabel="Оставить черновик" confirmLabel="Сбросить черновик" onCancel={() => { if (!resetPending) setResetOpen(false); }} onConfirm={() => {
+    {resetOpen && <ConfirmDialog destructive returnFocus={dialogTrigger} fallbackFocusId="wizard-title" title="Сбросить черновик?" description="Настройки мастера на этом устройстве будут удалены" cancelLabel="Оставить черновик" confirmLabel="Сбросить черновик" onCancel={() => { if (!resetPending) setResetOpen(false); }} onConfirm={() => {
       if (resetPending || !onReset) return;
       setResetPending(true);
       void onReset().then(success => { if (active.current) { setResetPending(false); if (success) { touched.current = false; setResetOpen(false); setErrors({}); } } });
@@ -103,8 +114,8 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
         <Button id="skip-step" aria-describedby="skip-hint" disabled={resetPending} onClick={() => draft.step === 3 ? change({ type: 'step', value: 4 }) : review('skip-step')}>Пропустить</Button>
       </div>}
     </div>
-    <div ref={footer} className="sticky-actions grid grid-cols-1 md:grid-cols-2 gap-2">
-      <Button disabled={resetPending} onClick={event => { setErrors({}); if (draft.step === 1) { setDialogTrigger(event.currentTarget); setExitOpen(true); } else change({ type: 'step', value: (draft.step - 1) as Step }); }}>Назад</Button>
+    <div ref={footer} className="sticky-actions wizard-actions">
+      <Button className="wizard-back" disabled={resetPending} onClick={event => back(event.currentTarget)}><span aria-hidden="true">←</span> Назад</Button>
       {draft.step < 4 && <Button variant="primary" disabled={resetPending} onClick={next}>Далее</Button>}
       {draft.step === 4 && <Button id="generate-menu" variant="primary" disabled={resetPending} onClick={() => review()}>Составить меню</Button>}
     </div>

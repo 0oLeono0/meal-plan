@@ -19,10 +19,14 @@ export function MealCard({ row, catalogVersion, variantId, view, priority, actio
     }}>
       <RecipeImage catalogVersion={catalogVersion} recipeId={instance.recipeId} name={recipe.name} priority={priority} decorative />
       <div className="meal-card-content"><h3 className={`meal-slot meal-slot-${instance.slot}`}>{mealSlotNames[instance.slot]}</h3>
-        <p className="meal-card-name">{recipe.name}</p><p>{recipe.cookingMinutes} мин · {nutrition.calories} ккал</p>
-        <p className="tabular-nums">≈ {price} за порцию</p><p>Порций для семьи: {servings}</p>
+        <p className="meal-card-name">{recipe.name}</p>
+        <div className="meal-card-meta">
+          <p>{recipe.cookingMinutes} мин · {nutrition.calories} ккал</p>
+          <p>≈ {price} за порцию</p>
+          <p>Порций для семьи: {servings}</p>
+        </div>
         {showPantry !== false && usesPantry && <p className="stock-badge">Использует запасы</p>}
-        <p className="hint meal-nutrition">На порцию: {nutrition.calories} ккал · Б {nutrition.protein} г · Ж {nutrition.fat} г · У {nutrition.carbohydrates} г · ≈ {price}</p>
+        <p className="hint meal-nutrition">На порцию: <span className="sr-only">{nutrition.calories} ккал · </span>Б {nutrition.protein} г · Ж {nutrition.fat} г · У {nutrition.carbohydrates} г<span className="sr-only"> · ≈ {price}</span></p>
       </div>
     </Link>
     {actions}

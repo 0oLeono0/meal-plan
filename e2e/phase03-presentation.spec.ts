@@ -108,6 +108,13 @@ test('EC-23/24/28/29 real saved day card opens exact occurrence and returns to i
     const actualImage = (await page.locator('.menu-days img').first().boundingBox())!;
     expect(actualImage.width / actualImage.height).toBeCloseTo(4 / 3, 1);
     if (width === 1280) {
+      const calendar = page.getByRole('region', { name: 'Календарь меню' });
+      expect((await calendar.locator('.menu-day').first().boundingBox())!.width).toBeGreaterThanOrEqual(192);
+      await calendar.locator('[data-slot="lunch"]').first().evaluate(element => element.scrollIntoView({ block: 'center' }));
+      await expect(page.getByRole('button', { name: 'Следующие дни' })).toBeInViewport();
+      await page.getByRole('button', { name: 'Следующие дни' }).click();
+      await expect.poll(() => calendar.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+      await calendar.evaluate(element => { element.scrollLeft = 0; });
       for (const slot of ['breakfast', 'lunch', 'dinner', 'snack']) {
         const positions = await page.locator(`[data-slot="${slot}"]`).evaluateAll(rows => rows.map(row => row.getBoundingClientRect().y));
         expect(Math.max(...positions) - Math.min(...positions)).toBeLessThanOrEqual(1);
@@ -150,7 +157,7 @@ test('EC-41 long recipe facts sources and equal hero columns reflow at every req
       expect(Math.abs(image.width - header.width)).toBeLessThanOrEqual(1);
       expect(header.y).toBeCloseTo(image.y, 0);
       expect(header.x).toBeGreaterThan(image.x);
-    } else expect(header.y).toBeGreaterThan(image.y);
+    } else expect(header.y).toBeLessThan(image.y);
     if ([360, 768, 1280].includes(width)) {
       await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: `.tmp/phase03-qa/03-11-long-recipe-${width}.png` });
@@ -213,7 +220,8 @@ test('EC-19/21/23 manual day tabs keep today separate and activate only on Enter
   await page.keyboard.press('Tab');
   await expect(page.getByRole('tabpanel')).toBeFocused();
   const firstRect = (await tabs.first().boundingBox())!, fifthRect = (await tabs.nth(4).boundingBox())!;
-  expect(fifthRect.y).toBeGreaterThan(firstRect.y);
+  expect(fifthRect.y).toBe(firstRect.y);
+  expect(fifthRect.x).toBeGreaterThan(firstRect.x);
   for (const width of [1280, 1279, 390]) {
     await page.setViewportSize({ width, height: 812 });
     await expect(tabs).toHaveCount(width === 1280 ? 0 : 7);

@@ -46,6 +46,12 @@ test('D-08 partial/error: raw text reload, first invalid focus and no double-nex
   await expect(page.getByLabel('Число дней', { exact: true })).toHaveValue('3');
 });
 
+test('Назад сразу закрывает нетронутый мастер', async ({ page }) => {
+  await page.goto('/plan/new');
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(page).toHaveURL('/');
+});
+
 test('D-04 navigation slots progress 1–4 preserve values and exit cancel/accept retains draft', async ({ page }) => {
   await page.goto('/plan/new');
   await page.getByRole('radio', { name: 'Похудение' }).check();
@@ -63,7 +69,7 @@ test('D-04 navigation slots progress 1–4 preserve values and exit cancel/accep
   await expect(page.getByRole('radio', { name: 'Похудение' })).toBeChecked();
   await page.getByRole('link', { name: 'На главную' }).click();
   await page.getByRole('button', { name: 'Выйти из мастера', exact: true }).click();
-  await page.getByRole('link', { name: 'Новое меню' }).click();
+  await page.getByRole('button', { name: 'Составить меню', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Похудение' })).toBeChecked();
 });
 

@@ -37,7 +37,7 @@ const filterIcons: Record<ShoppingFilter, string> = {
 type Revision = string | null;
 
 function PurchaseProgress({ label, purchased, total }: { label: string; purchased: number; total: number }) {
-  return <div>
+  return <div className="shopping-progress">
     <p className="hint tabular-nums">Куплено {purchased} из {total}</p>
     <progress className="block h-2 w-full accent-[var(--color-accent)]" aria-label={label}
       aria-valuenow={purchased} aria-valuemax={total} aria-valuetext={`Куплено ${purchased} из ${total}`}
@@ -131,15 +131,17 @@ function ShoppingEditor({ row, onSave, onCancel }: { row: ShoppingRow | null;
     event.preventDefault();
     setError(onSave({ name, amount, unit, department, produce: department === 'Овощи и фрукты' ? produce : null }));
   }
-  return <form className="card" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} onSubmit={submit} onKeyDown={event => {
+  return <form className="card shopping-editor" aria-labelledby={`${id}-title`} aria-describedby={error ? `${id}-error` : undefined} onSubmit={submit} onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); onCancel(); }
   }}>
     <h2 id={`${id}-title`}>{row ? `Изменить «${row.name}»` : 'Добавить товар'}</h2>
     {manual && <Field id={`${id}-name`} label="Название"><input id={`${id}-name`} ref={focus} value={name} maxLength={SHOPPING_NAME_LIMIT} onChange={event => setName(event.target.value)} /></Field>}
-    <Field id={`${id}-amount`} label="Количество"><input id={`${id}-amount`} ref={manual ? undefined : focus} inputMode="decimal" value={amount} maxLength={MAX_EXACT_DIGITS * 2 + 1} onChange={event => setAmount(event.target.value)} /></Field>
-    <Field id={`${id}-unit`} label="Единица"><select id={`${id}-unit`} className="max-w-full" value={unit} onChange={event => changeUnit(event.target.value as Unit)}>
-      {shoppingUnits.filter(value => manual || dimension(value) === dimension(row.quantity.unit)).map(value => <option key={value} value={value}>{unitLabels[value]}</option>)}
-    </select></Field>
+    <div className="quantity-fields">
+      <Field id={`${id}-amount`} label="Количество"><input id={`${id}-amount`} ref={manual ? undefined : focus} inputMode="decimal" value={amount} maxLength={MAX_EXACT_DIGITS * 2 + 1} onChange={event => setAmount(event.target.value)} /></Field>
+      <Field id={`${id}-unit`} label="Единица"><select id={`${id}-unit`} value={unit} onChange={event => changeUnit(event.target.value as Unit)}>
+        {shoppingUnits.filter(value => manual || dimension(value) === dimension(row.quantity.unit)).map(value => <option key={value} value={value}>{unitLabels[value]}</option>)}
+      </select></Field>
+    </div>
     {manual && <>
       <Field id={`${id}-department`} label="Отдел"><select id={`${id}-department`} className="max-w-full" value={department} onChange={event => {
         setDepartment(event.target.value as ShoppingDepartment);
@@ -166,12 +168,12 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
   const [neededOnly, setNeededOnly] = useState(false);
   const swipe = useRef<{ pointer: number; x: number; y: number } | null>(null);
   const [removalChanged, setRemovalChanged] = useState(false);
-  const [swipeRemoval, setSwipeRemoval] = useState<{ row: ShoppingRow; trigger: HTMLElement; revision: Revision | undefined; variantId: string } | null>(null);
+  const [removal, setRemoval] = useState<{ row: ShoppingRow; trigger: HTMLElement; revision: Revision | undefined; variantId: string } | null>(null);
   const bundle = snapshot.active;
   if (!bundle) {
     if (snapshot.loadStatus === 'pending' || snapshot.loadStatus === 'unloaded') return <PlanLoading kind="shopping" />;
-    if (snapshot.loadStatus === 'error' || snapshot.loadStatus === 'corrupt') return <section><h1 tabIndex={-1}>{snapshot.loadStatus === 'corrupt' ? 'Сохранённое меню повреждено или несовместимо с текущей версией' : 'Не удалось загрузить покупки'}</h1><p>Исходная запись не изменена. Повторите загрузку или составьте новое меню</p><Button onClick={onRetryLoad}>Повторить загрузку</Button><Link className="action-link" to="/plan/new">К настройкам</Link></section>;
-    return <section><h1 tabIndex={-1}>Сначала составьте меню</h1><p>Начните с настроек питания</p><Link className="primary action-link" to="/plan/new">Составить меню</Link></section>;
+    if (snapshot.loadStatus === 'error' || snapshot.loadStatus === 'corrupt') return <section className="route-state"><h1 tabIndex={-1}>{snapshot.loadStatus === 'corrupt' ? 'Сохранённое меню повреждено или несовместимо с текущей версией' : 'Не удалось загрузить покупки'}</h1><p>Исходная запись не изменена. Повторите загрузку или составьте новое меню</p><Button variant="primary" onClick={onRetryLoad}>Повторить загрузку</Button><Link className="action-link" to="/plan/new">К настройкам</Link></section>;
+    return <section className="route-state"><h1 tabIndex={-1}>Сначала составьте меню</h1><p>Здесь появятся продукты, которые нужно докупить для выбранных блюд.</p><Link className="primary action-link" to="/plan/new">Составить меню</Link></section>;
   }
   if (pantryCalculationUnavailable(snapshot)) return <section className="plan-read-model">
     <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
@@ -222,6 +224,10 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
   function openEditor(row: ShoppingRow | null, trigger: HTMLButtonElement) {
     setEditor({ row, trigger, revision: shopping.revision, variantId: projection.variantId });
   }
+  function requestRemoval(row: ShoppingRow, trigger: HTMLElement) {
+    setRemovalChanged(false);
+    setRemoval({ row, trigger, revision: shopping.revision, variantId: projection.variantId });
+  }
   function saveEditor(fields: EditorFields) {
     if (!editor || editor.variantId !== projection.variantId || editor.revision !== shopping.revision) return 'Список изменился. Закройте редактор и откройте товар снова.';
     let quantity;
@@ -270,15 +276,18 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model [overflow-wrap:anywhere]" onFocus={event => {
     if (event.target.matches(':focus-visible')) event.target.scrollIntoView({ block: 'nearest' });
   }}>
-    <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
-    <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
-    <div aria-label="Оценка списка покупок" role="region"><p className="hint">Оценка списка покупок</p>
-      <p className="tabular-nums">{formatCount(list.rows.length, 'item')} · ≈ {formatCurrency(list.totalKopecks)}</p>
-      {list.hasUnknownPrices && <p className="hint">Сумма неполная: у некоторых товаров нет оценки.</p>}
+    <header className="screen-heading">
+      <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
+      <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
+    </header>
+    <div className="card shopping-overview">
+      <div aria-label="Оценка списка покупок" role="region">
+        <p className="shopping-total tabular-nums">{formatCount(list.rows.length, 'item')} · ≈ {formatCurrency(list.totalKopecks)}</p>
+        {list.hasUnknownPrices && <p className="hint">Сумма неполная: у некоторых товаров нет оценки.</p>}
+      </div>
+      {list.rows.length > 0 && <PurchaseProgress label="Прогресс покупок" purchased={list.purchasedCount} total={list.rows.length} />}
     </div>
-    {list.rows.length > 0 && <PurchaseProgress label="Прогресс покупок" purchased={list.purchasedCount} total={list.rows.length} />}
-    <Link className="action-link" to="/menu">К меню</Link>
-    <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />
+    {!view.budgetCheck.accepted && <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />}
     {(shopping.loadStatus === 'error' || shopping.loadStatus === 'corrupt' || shopping.issue) && <div className="notice" role="alert">
       <p>{shopping.issue === 'conflict' ? 'Список покупок изменился в другой вкладке. Обновите список перед правкой.'
         : shopping.loadStatus === 'corrupt' ? 'Сохранённые правки списка повреждены. Показан расчёт по меню.'
@@ -291,35 +300,38 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
         if (result === 'saved') document.getElementById('shopping-add')?.focus();
       }} disabled={!shopping.editable}>Понятно</Button>
     </div>}
-    <Button id="shopping-add" variant="primary" disabled={!shopping.editable} onClick={event => openEditor(null, event.currentTarget)}>Добавить товар</Button>
-    {list.rows.length > 0 && <>
-      <div className="my-3 flex flex-wrap gap-2">
-        <Button id="shopping-needed" aria-pressed={neededOnly} onClick={() => setNeededOnly(!neededOnly)}>Показать только нужное</Button>
-        <Button disabled={!shopping.editable} onClick={() => {
-          shopping.save({ ...state, checks: state.checks.filter(check => check.variantId !== null && check.variantId !== projection.variantId) }, shopping.revision);
-        }}>Сбросить отметки</Button>
-      </div>
-      <ShoppingShare text={shareText} />
-      <Button id="shopping-export" className="mt-2" onClick={event => setExportTrigger(event.currentTarget)}>Экспорт PDF</Button>
-      <div className="my-3 flex flex-wrap gap-2" role="group" aria-label="Отделы магазина">
+    <div className="shopping-toolbar">
+      <Button id="shopping-add" variant="primary" disabled={!shopping.editable} onClick={event => openEditor(null, event.currentTarget)}>Добавить товар</Button>
+      {list.rows.length > 0 && <Button id="shopping-export" onClick={event => setExportTrigger(event.currentTarget)}>Экспорт PDF</Button>}
+    </div>
+    {list.rows.length > 0 && <div className="shopping-filter-tools">
+      <select className="shopping-department-select" aria-label="Отдел магазина" value={filter}
+        onChange={event => {
+          const value = filters.find(option => option === event.target.value);
+          if (value) setFilter(value);
+        }}>
+        {filters.map(value => <option key={value} value={value}>{value === 'Все' ? 'Все отделы' : value}</option>)}
+      </select>
+      <div className="shopping-filters" role="group" aria-label="Отделы магазина">
         {filters.map(value => <Button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
           <svg className="mr-1 inline-block align-text-bottom" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={filterIcons[value]} /></svg>
           {value}
         </Button>)}
       </div>
-    </>}
+      <Button id="shopping-needed" className="shopping-needed" aria-label="Показать только нужное" aria-pressed={neededOnly} onClick={() => setNeededOnly(!neededOnly)}>Только нужное</Button>
+    </div>}
     {allPurchased && <section className="card" aria-labelledby="shopping-complete">
       <h2 id="shopping-complete">Всё куплено!</h2>
       <Link className="primary action-link" to="/plan/new">Новое меню</Link>
     </section>}
     {list.rows.length > 0 && visibleGroups.length === 0 && !allPurchased && <p role="status">В выбранном фильтре нет товаров.</p>}
-    {editor && <ShoppingEditor key={editor.row?.id ?? 'add'} row={editor.row} onSave={saveEditor} onCancel={closeEditor} />}
+    {editor && !editor.row && <ShoppingEditor row={null} onSave={saveEditor} onCancel={closeEditor} />}
     {list.rows.length === 0 && (projection.instances.length === 0
       ? <section className="card"><h2>В меню пока нет блюд</h2><p>Добавьте блюда в меню, чтобы получить список покупок</p></section>
       : view.purchases.length === 0 ? <section className="card"><h2>Всё необходимое уже есть дома</h2><p>Покупать ничего не нужно: требуемые количества покрыты запасами</p></section>
         : <section className="card"><h2>В списке пока нет товаров</h2><p>Добавьте товар или измените меню, чтобы пересчитать потребность.</p></section>)}
-    {visibleGroups.map(group => <section className="card" key={group.category} data-category={group.category} aria-label={group.category}>
+    {visibleGroups.map(group => <section className="card shopping-group" key={group.category} data-category={group.category} aria-label={group.category}>
       <details open>
         <summary className="min-h-[44px] cursor-pointer py-2">
           <h2 className="inline" tabIndex={-1}>{group.category}</h2>
@@ -329,11 +341,11 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
       {group.visible.map(row => {
         const source = row.kind === 'calculated' ? row.source : undefined;
         const presented = presentedById.get(row.id);
-        return <article className="border-b border-[var(--color-border)] py-4 min-w-0" key={row.id} data-shopping-id={row.id} data-product-id={source?.productId} data-profile-id={source?.profileId}
+        return <article className="shopping-row" key={row.id} data-shopping-id={row.id} data-product-id={source?.productId} data-profile-id={source?.profileId}
           style={{ touchAction: 'pan-y pinch-zoom' }}
           onPointerDown={event => {
             if (event.pointerType !== 'touch' || !event.isPrimary || !shopping.editable || !(event.target instanceof Element)
-              || event.target.closest('button, input, summary, a')) return;
+              || event.target.closest('button, input, label, summary, a, form')) return;
             swipe.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
@@ -344,47 +356,55 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
             if (start?.pointer === event.pointerId && start.x - event.clientX >= 72
               && start.x - event.clientX > 2 * Math.abs(start.y - event.clientY)) {
               const trigger = event.currentTarget.querySelector<HTMLElement>('[data-shopping-edit]');
-              if (trigger) {
-                setRemovalChanged(false);
-                setSwipeRemoval({ row, trigger, revision: shopping.revision, variantId: projection.variantId });
-              }
+              if (trigger) requestRemoval(row, trigger);
             }
           }}>
-        <div className="flex items-start gap-2">
-          <input type="checkbox" className="!w-[var(--target-size)] !p-0 shrink-0 cursor-pointer" aria-label={`Куплено «${row.name}»`}
+        <label className="shopping-check">
+          <input type="checkbox" aria-label={`Куплено «${row.name}»`}
             disabled={!shopping.editable} checked={row.purchased} onChange={event => togglePurchased(row, event.currentTarget)} />
-          <div className={row.purchased ? 'min-w-0 line-through' : 'min-w-0'}>
-            <h3 className="font-semibold">{row.name}</h3>
+        </label>
+        <div className="shopping-item">
+          <div className={`shopping-item-heading${row.purchased ? ' line-through' : ''}`}>
+            <h3>{row.name}</h3>
             <p className="tabular-nums">Купить {formatQuantity(row.quantity)} · {row.costKopecks === null ? 'Без оценки' : `≈ ${formatCurrency(row.costKopecks)}`}</p>
           </div>
+          {source && presented && source.covered.amount.numerator > 0n && <p className="hint tabular-nums">Нужно {presented.required} · Из запасов {presented.covered}</p>}
+          {presented && <details><summary className="min-h-[44px] py-2 cursor-pointer">{sourceLabel(presented.sourceCount)}</summary>
+            {source && source.name !== row.name && <p className="hint">Вес в расчёте указан для продукта «{source.name}».</p>}
+            <ul className="pl-4">{presented.sources.map((source, index) => <li key={`${source.instanceId}/${index}`}>{source.date} · {source.slot} · {namesByInstance.get(source.instanceId)} · {source.quantity}</li>)}</ul>
+          </details>}
+          <div className="shopping-row-actions">
+            <Button aria-label={`Изменить «${row.name}»`} data-shopping-edit disabled={!shopping.editable} onClick={event => openEditor(row, event.currentTarget)}>Изменить</Button>
+            <Button aria-label={`Удалить «${row.name}»`} disabled={!shopping.editable} onClick={event => requestRemoval(row, event.currentTarget)}>Удалить</Button>
+          </div>
         </div>
-        {source && presented && source.covered.amount.numerator > 0n && <p className="hint tabular-nums">Нужно {presented.required} · Из запасов {presented.covered}</p>}
-        {presented && <details><summary className="min-h-[44px] py-2 cursor-pointer">{sourceLabel(presented.sourceCount)}</summary>
-          {source && source.name !== row.name && <p className="hint">Вес в расчёте указан для продукта «{source.name}».</p>}
-          <ul className="pl-4">{presented.sources.map((source, index) => <li key={`${source.instanceId}/${index}`}>{source.date} · {source.slot} · {namesByInstance.get(source.instanceId)} · {source.quantity}</li>)}</ul>
-        </details>}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={!shopping.editable} onClick={event => openEditor(row, event.currentTarget)}
-            aria-label={`Количество «${row.name}»`}>{formatQuantity(row.quantity)}</Button>
-          <Button aria-label={`Изменить «${row.name}»`} data-shopping-edit disabled={!shopping.editable} onClick={event => openEditor(row, event.currentTarget)}>Изменить</Button>
-          <Button aria-label={`Удалить «${row.name}»`} disabled={!shopping.editable} onClick={event => remove(row, group.visible, event.currentTarget)}>Удалить</Button>
-        </div>
+        {editor?.row?.id === row.id && <ShoppingEditor row={editor.row} onSave={saveEditor} onCancel={closeEditor} />}
       </article>;
       })}
       </details>
     </section>)}
+    <footer className="shopping-footer">
+      <Link className="action-link" to="/menu">К меню</Link>
+      {list.rows.length > 0 && <>
+        <ShoppingShare text={shareText} />
+        <Button disabled={!shopping.editable} onClick={() => {
+          shopping.save({ ...state, checks: state.checks.filter(check => check.variantId !== null && check.variantId !== projection.variantId) }, shopping.revision);
+        }}>Сбросить отметки</Button>
+      </>}
+    </footer>
+    {view.budgetCheck.accepted && <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />}
     {(exportTrigger || exportRequested) && <ShoppingPdf list={list} brand={brand} trigger={exportTrigger} onClose={closeExport} />}
-    {swipeRemoval && <ConfirmDialog title="Удалить товар из покупок?" description={`«${swipeRemoval.row.name}» будет удалён из списка покупок.`}
-      confirmLabel="Удалить товар" cancelLabel="Оставить товар" returnFocus={swipeRemoval.trigger} fallbackFocusId="shopping-add"
-      onCancel={() => setSwipeRemoval(null)} onConfirm={() => {
-        setSwipeRemoval(null);
-        const current = list.rows.find(row => row.id === swipeRemoval.row.id);
-        const original = swipeRemoval.row;
+    {removal && <ConfirmDialog destructive title="Удалить товар из покупок?" description={`«${removal.row.name}» будет удалён из списка покупок.`}
+      confirmLabel="Удалить товар" cancelLabel="Оставить товар" returnFocus={removal.trigger} fallbackFocusId="shopping-add"
+      onCancel={() => setRemoval(null)} onConfirm={() => {
+        setRemoval(null);
+        const original = removal.row;
+        const current = list.rows.find(row => row.id === original.id);
         const matching = current?.kind === 'manual' || (current?.kind === 'calculated' && original.kind === 'calculated'
           && shoppingBasis(current.source) === shoppingBasis(original.source));
-        if (current && matching && shopping.editable && swipeRemoval.revision === shopping.revision && swipeRemoval.variantId === projection.variantId) {
+        if (current && matching && shopping.editable && removal.revision === shopping.revision && removal.variantId === projection.variantId) {
           const neighbors = visibleGroups.find(group => group.category === current.department)?.visible ?? [];
-          remove(current, neighbors, swipeRemoval.trigger);
+          remove(current, neighbors, removal.trigger);
         } else setRemovalChanged(true);
       }} />}
     {removalChanged && <p className="notice" role="status">Список изменился. Проверьте актуальное количество и повторите удаление.</p>}

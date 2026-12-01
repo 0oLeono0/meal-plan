@@ -64,8 +64,9 @@ export function useModalFocus(overlay: RefObject<HTMLElement | null>, initialFoc
   }, [overlay, initialFocus]);
 }
 
-export function ConfirmDialog({ title, description, cancelLabel = 'Отмена', confirmLabel, returnFocus, fallbackFocusId, onCancel, onConfirm }: {
+export function ConfirmDialog({ title, description, cancelLabel = 'Отмена', confirmLabel, returnFocus, fallbackFocusId, onCancel, onConfirm, destructive = false }: {
   title: string; description: string; cancelLabel?: string; confirmLabel: string;
+  destructive?: boolean;
   returnFocus?: HTMLElement | null;
   fallbackFocusId?: string;
   onCancel(): void; onConfirm(): void;
@@ -80,7 +81,7 @@ export function ConfirmDialog({ title, description, cancelLabel = 'Отмена'
       <p id={`${id}-description`}>{description}</p>
       <div className="dialog-actions">
         <button type="button" ref={cancel} onClick={onCancel}>{cancelLabel}</button>
-        <Button variant="primary" onClick={onConfirm}>{confirmLabel}</Button>
+        <Button variant={destructive ? 'danger' : 'primary'} className={destructive ? 'destructive-confirm' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </section>
   </div>;

@@ -80,7 +80,7 @@ test('long Cyrillic brand is text and wraps with doubled text size', async ({ pa
   await expect(page.getByText(brand, { exact: true })).toBeVisible();
   await page.addStyleTag({ content: ':root { font-size: 32px; } h1 { font-size: 64px; } button, .brand { font-size: 32px; }' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator('img')).toHaveCount(0);
+  await expect(page.locator('img:not(.welcome-photo)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Составить меню', exact: true }).click();
   await expect(page.getByLabel('Число людей', { exact: true })).toHaveValue('2');
 });

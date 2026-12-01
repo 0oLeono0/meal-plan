@@ -12,7 +12,18 @@ test('menu purchase counter agrees with manual shopping additions and removals',
   const shortcut = page.getByRole('link', { name: /^Список покупок ·/ });
   await expect(shortcut).toHaveText('Список покупок · 2 товара');
   await shortcut.click();
-  await page.getByRole('button', { name: 'Удалить «Пакеты»', exact: true }).click();
+  const remove = page.getByRole('button', { name: 'Удалить «Пакеты»', exact: true });
+  const confirmation = page.getByRole('dialog', { name: 'Удалить товар из покупок?' });
+  const storageKey = 'mealplan:guest:shopping:v1';
+  const saved = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  await remove.click();
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation.getByRole('button', { name: 'Оставить товар' })).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(saved);
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await confirmation.getByRole('button', { name: 'Удалить товар', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Оценка списка покупок' })).toContainText('1 товар ·');
   await page.getByRole('link', { name: 'К меню', exact: true }).click();
   await expect(shortcut).toHaveText('Список покупок · 1 товар');
@@ -40,7 +51,7 @@ test('selected shopping and menu controls meet text contrast AA', async ({ page 
   }
   for (const ratio of await contrasts()) expect(ratio).toBeGreaterThanOrEqual(4.5);
   await page.getByRole('link', { name: /^Список покупок ·/ }).click();
-  await expect(page.getByRole('button', { name: 'Все', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'Отдел магазина' })).toHaveValue('Все');
   for (const ratio of await contrasts()) expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 

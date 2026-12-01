@@ -53,12 +53,12 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
 
   return <div className="dialog-overlay" ref={overlay}>
     <section role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}
-      className="confirm-dialog !max-w-[48rem] max-h-[90vh] overflow-y-auto w-full min-w-0">
-      <header className="flex flex-wrap items-center justify-between gap-2">
+      className="confirm-dialog pdf-dialog">
+      <header className="pdf-dialog-header">
         <h2 id={`${id}-title`}>Экспорт списка</h2>
         <button type="button" className="secondary" ref={close} onClick={onClose}>Закрыть</button>
       </header>
-      <fieldset className="my-4 grid sm:grid-cols-2 gap-1 min-w-0">
+      <fieldset className="pdf-options grid sm:grid-cols-2">
         <legend>Опции PDF</legend>
         {(Object.keys(labels) as (keyof PdfOptions)[]).map(key => <label key={key} className="flex items-center gap-2 min-h-[44px]">
           <input type="checkbox" className="!w-5 !min-h-0 h-5 shrink-0" checked={options[key]}
@@ -69,8 +69,8 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
           {labels[key]}
         </label>)}
       </fieldset>
-      <section aria-label="Предпросмотр" tabIndex={0}
-        className="border border-[var(--color-border)] rounded-[var(--radius-field)] p-4 max-h-[45vh] overflow-y-auto [overflow-wrap:anywhere]">
+      <section aria-label="Предпросмотр" tabIndex={0} className="pdf-preview">
+        <p className="pdf-preview-label">Предпросмотр</p>
         <p className="font-semibold">{model.brand}</p>
         <h3>{model.title}</h3>
         <p>{model.date}</p>
@@ -85,7 +85,7 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
             </svg>
             {group.category}
           </h4>}
-          <ul className="mb-2">
+          <ul className="pdf-preview-list">
             {group.rows.map(row => <li key={row.id} className="flex items-start gap-2 py-1">
               <span className="shrink-0" role="img" aria-label={row.checked ? 'Куплено' : 'Пустой чекбокс'}>{row.checked ? '☑' : '☐'}</span>
               <span>{[row.name, row.quantity, row.price].filter(value => value !== null).join(' · ')}</span>
@@ -93,7 +93,7 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
           </ul>
         </div>)}
       </section>
-      <div className="mt-3">
+      <div className="pdf-dialog-footer">
         {status === 'pending' && <p role="status">Создаём PDF…</p>}
         {status === 'downloaded' && <p role="status">PDF готов к загрузке</p>}
         {status === 'error' && <p role="alert">Не удалось создать файл. Повторите попытку.</p>}

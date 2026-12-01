@@ -329,6 +329,9 @@ test('ручная строка сохраняет единицу и отдел,
   await expect(carrot).toContainText('Купить 700 г');
   await expect(manual).toBeVisible();
   await carrot.getByRole('button', { name: /Удалить/ }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Удалить товар из покупок?' });
+  await expect(confirmation).toContainText('Морковь');
+  await confirmation.getByRole('button', { name: 'Удалить товар', exact: true }).click();
   await expect(carrot).toHaveCount(0);
   await expect(add).toBeFocused();
   await expect(totals).toContainText('1 товар · ≈ 0,00 ₽');
@@ -343,10 +346,26 @@ test('ручная строка сохраняет единицу и отдел,
   await page.getByRole('link', { name: /^Список покупок ·/ }).click();
   await expect(carrot).toContainText('Купить 250 г');
   await manual.getByRole('button', { name: /Удалить/ }).click();
+  await confirmation.getByRole('button', { name: 'Удалить товар', exact: true }).click();
   await expect(manual).toHaveCount(0);
   await expect(totals).toContainText('1 товар · ≈ 25,00 ₽');
   await expect(totals).not.toContainText('Сумма неполная');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('редактор нижнего товара открывается в его строке и возвращает фокус при отмене', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openSyntheticPlan(page, { many: true }, '/shopping');
+  const row = page.locator('.shopping-row').last();
+  const edit = row.getByRole('button', { name: /^Изменить/ });
+  await edit.scrollIntoViewIfNeeded();
+  await edit.click();
+  const amount = row.getByRole('textbox', { name: 'Количество', exact: true });
+  await expect(amount).toBeFocused();
+  await expect(amount).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  await expect(amount).toHaveCount(0);
 });
 
 test('отказ записи оставляет товар в редакторе и допускает повторную попытку', async ({ page }) => {

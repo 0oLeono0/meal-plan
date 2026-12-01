@@ -45,15 +45,22 @@ export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, qu
   brand?: string; onStart(): void; onQuickStart?(): void; quickStartBasis?: string; quickStartStock?: string;
 }) {
   return <section className="welcome" aria-labelledby="welcome-title">
-    <p className="brand" translate="no">{brand}</p>
-    <p className="eyebrow">Питание в вашем ритме</p>
-    <h1 id="welcome-title" tabIndex={-1}>Меню с учётом ваших привычек</h1>
-    <p>Выберите бюджет, ограничения и продукты дома</p>
-    <p className="journey">Настройки → Меню → Покупки</p>
-    <Button variant="primary" onClick={onStart}>Составить меню</Button>
-    {onQuickStart && <><Button id="quick-start" onClick={onQuickStart}>Меню за 1 клик</Button><p className="hint">{quickStartBasis}</p>
-      {quickStartStock && <p className="hint">{quickStartStock}</p>}</>}
-    <p className="hint">Без регистрации. Черновик хранится на этом устройстве.</p>
+    <div className="welcome-intro">
+      <p className="brand" translate="no">{brand}</p>
+      <h1 id="welcome-title" tabIndex={-1}>Меню с учётом ваших привычек</h1>
+      <p>Выберите бюджет, ограничения и продукты дома</p>
+      <p className="journey">Настройки → Меню → Покупки</p>
+    </div>
+    <img className="welcome-photo" src={`${import.meta.env.BASE_URL}welcome-syrniki.jpg`} alt="" width="720" height="540" />
+    <div className="welcome-actions">
+      <div className="welcome-buttons">
+        <Button variant="primary" onClick={onStart}>Составить меню</Button>
+        {onQuickStart && <Button id="quick-start" onClick={onQuickStart}>Меню за 1 клик</Button>}
+      </div>
+      {quickStartBasis && <p className="hint">{quickStartBasis}</p>}
+      {quickStartStock && <p className="hint">{quickStartStock}</p>}
+      <p className="hint">Без регистрации. Черновик хранится на этом устройстве.</p>
+    </div>
   </section>;
 }
 
@@ -210,16 +217,24 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
   return <BrowserRouter>
     <AppLayout brand={brand} loading={loading}>
       {loading ? <InitialLoadStatus /> : <>
-        {loadState === 'corrupt' && <div className="notice"><p>Не удалось восстановить настройки. Сохранённые данные повреждены или имеют другую версию</p><p>Можно продолжить в памяти. Исходная запись останется без изменений.</p><Link to="/">На главную</Link></div>}
-        {(loadState === 'error' || saveState !== 'idle') && <div className="notice">
-          <p role="status">{saveState === 'saving' ? 'Сохраняем настройки…' : loadState === 'error' ? 'Не удалось прочитать настройки. Изменения доступны до закрытия страницы' : saveState === 'saved' ? 'Сохранено на этом устройстве' : 'Не удалось сохранить на этом устройстве. Изменения доступны до закрытия страницы'}</p>
-          {(loadState === 'error' || saveState === 'error') && <button type="button" disabled={saveState === 'saving'} onClick={() => void retry()}>Повторить сохранение</button>}
+        {loadState === 'corrupt' && <div className="notice recovery-notice" role="alert"><p>Не удалось восстановить настройки. Сохранённые данные повреждены или имеют другую версию</p><p>Можно продолжить в памяти. Исходная запись останется без изменений.</p></div>}
+        {loadState !== 'error' && (saveState === 'saved' || saveState === 'saving') && <p className="draft-status" role="status">{saveState === 'saved' ? 'Сохранено на этом устройстве' : 'Сохраняем настройки…'}</p>}
+        {(loadState === 'error' || saveState === 'error') && <div className="notice recovery-notice">
+          <p role="status">{saveState === 'saving' ? 'Сохраняем настройки…' : loadState === 'error' ? 'Не удалось прочитать настройки. Изменения доступны до закрытия страницы' : 'Не удалось сохранить на этом устройстве. Изменения доступны до закрытия страницы'}</p>
+          <button type="button" disabled={saveState === 'saving'} onClick={() => void retry()}>Повторить сохранение</button>
         </div>}
-        {actualPresence.status === 'error' && <p className="notice">Не удалось проверить наличие меню. Настройки доступны.</p>}
+        {actualPresence.status === 'error' && (planPresencePort ? <PresenceNotice everywhere /> : loadState !== 'corrupt' && <PresenceNotice />)}
         <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
       </>}
     </AppLayout>
   </BrowserRouter>;
+}
+
+function PresenceNotice({ everywhere = false }: { everywhere?: boolean }) {
+  const { pathname } = useLocation();
+  return everywhere || pathname === '/' || pathname === '/plan/new'
+    ? <p className="notice recovery-notice">Не удалось проверить наличие меню. Настройки доступны.</p>
+    : null;
 }
 
 function InitialLoadStatus() {
@@ -520,7 +535,7 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   return <div className={`app-shell${fullscreen ? ' fullscreen' : ''}`} ref={shell}>
     <a className="skip-link" href="#main">К содержимому</a>
     {!fullscreen && <>
-      <header className="app-header">{pathname !== '/' && <Link className="brand brand-link" to="/" translate="no">{brand}</Link>}<Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>
+      {pathname !== '/' && <header className="app-header"><Link className="brand brand-link" to="/" translate="no">{brand}</Link><Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>}
       <nav className="app-nav" aria-label="Основные разделы" ref={nav}>
         {navItems.map(item => <NavLink key={item.to} to={item.to} end><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
         <button type="button" onClick={event => { setProfileTrigger(event.currentTarget); setProfileOpen(true); }} aria-haspopup="dialog"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></button>

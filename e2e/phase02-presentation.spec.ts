@@ -251,12 +251,6 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   for (const label of ['Меню', 'Покупки', 'Дома']) await tab(nav.getByRole('link', { name: label, exact: true }));
   await tab(nav.getByRole('button', { name: 'Профиль', exact: true }));
   for (const control of await page.getByRole('region', { name: 'Варианты меню' }).locator('button:enabled:visible, summary:visible').all()) await tab(control);
-  const sources = page.getByText('Как считаем', { exact: true });
-  await tab(sources);
-  await page.keyboard.press('Space');
-  await expect(sources.locator('..')).toHaveAttribute('open', '');
-  await page.keyboard.press('Space');
-  await expect(sources.locator('..')).not.toHaveAttribute('open');
   const shopping = page.getByRole('link', { name: /^Список покупок ·/ });
   for (const mode of await page.getByRole('group', { name: 'Вид меню' }).getByRole('button').all()) await tab(mode);
   await tab(page.getByRole('tab', { selected: true }));
@@ -270,14 +264,19 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   const daySummary = page.getByRole('tabpanel').getByText('КБЖУ семьи за день', { exact: true });
   await tab(daySummary);
   await tab(shopping); await tab(daySummary, true); await tab(shopping);
+  const menuSources = page.getByText('Как считаем', { exact: true });
+  await tab(menuSources);
+  await page.keyboard.press('Space');
+  await expect(menuSources.locator('..')).toHaveAttribute('open', '');
+  await page.keyboard.press('Space');
+  await expect(menuSources.locator('..')).not.toHaveAttribute('open');
+  await tab(shopping, true);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeFocused();
-  await tab(page.getByRole('link', { name: 'К меню', exact: true }));
-  await tab(sources);
-  for (const name of ['Добавить товар', 'Показать только нужное', 'Сбросить отметки', 'Поделиться', 'Экспорт PDF']) {
-    await tab(page.getByRole('button', { name, exact: true }));
-  }
-  for (const filter of await page.getByRole('group', { name: 'Отделы магазина' }).getByRole('button').all()) await tab(filter);
+  await tab(page.getByRole('button', { name: 'Добавить товар', exact: true }));
+  await tab(page.getByRole('button', { name: 'Экспорт PDF', exact: true }));
+  await tab(page.getByRole('combobox', { name: 'Отдел магазина', exact: true }));
+  await tab(page.getByRole('button', { name: 'Показать только нужное', exact: true }));
   const items = await page.locator('[data-category] :is(summary, input:enabled, button:enabled)').all();
   expect(await page.locator('[data-product-id] summary').count()).toBeGreaterThan(1);
   for (const control of items) {
@@ -285,12 +284,18 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
     await expect(control).toBeFocused();
   }
   await focusedVisible(page, items[items.length - 1]);
+  const footer = page.locator('.shopping-footer');
+  await tab(footer.getByRole('link', { name: 'К меню', exact: true }));
+  await tab(footer.getByRole('button', { name: 'Поделиться', exact: true }));
+  await tab(footer.getByRole('button', { name: 'Сбросить отметки', exact: true }));
+  const shoppingSources = page.getByText('Как считаем', { exact: true });
+  await tab(shoppingSources);
   const covered = page.getByText(/^Уже есть дома ·/);
   await tab(covered); await page.keyboard.press('Space');
   await expect(covered.locator('..')).toHaveAttribute('open', '');
   await page.keyboard.press('Space');
   await expect(covered.locator('..')).not.toHaveAttribute('open');
-  await tab(items[items.length - 1], true); await tab(covered);
+  await tab(shoppingSources, true); await tab(covered);
 });
 
 test('phase02 sequential Tab ShiftTab and Enter traverse generation recovery', async ({ page }) => {

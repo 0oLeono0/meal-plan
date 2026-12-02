@@ -1,36 +1,37 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.0
-milestone_name: P0 MVP
+milestone: v1.1
+milestone_name: Покупки, готовка и рецепты
 status: Awaiting next milestone
-stopped_at: Версия v1.0 архивирована
-last_updated: "2026-11-30T15:49:29.139Z"
-last_activity: 2026-11-30
-last_activity_desc: Milestone v1.0 completed and archived
-state_head: dc9738c846f1ec24e1ff5e74f1acdbf34c68678d
+stopped_at: Версия v1.1 архивирована
+last_updated: "2026-12-02T09:16:10.400Z"
+last_activity: 2026-12-02
+last_activity_desc: Milestone v1.1 completed and archived
+state_head: 8cd3fdfdb4e0ae1c84046f9b42712647597e73e2
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 54
-  completed_plans: 54
-current_phase: 07
+  total_phases: 3
+  completed_phases: 3
+  total_plans: 3
+  completed_plans: 3
+  percent: 100
+current_phase: 09
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Подготовка следующей версии после v1.0
+**Current focus:** Выбор объёма следующей версии
 
 ## Current Position
 
-Phase: Milestone v1.0 complete
+Phase: Milestone v1.1 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-11-30 — Milestone v1.0 completed and archived
+Last activity: 2026-12-02 — Milestone v1.1 completed and archived
 
 ## Performance Metrics
 
@@ -51,6 +52,9 @@ Last activity: 2026-11-30 — Milestone v1.0 completed and archived
 | 05 | 6 | - | - |
 | 06 | 3 | - | - |
 | 07 | 2 | - | - |
+| 10 | 1 | - | - |
+| 08 | 1 | - | - |
+| 09 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -173,10 +177,9 @@ Last activity: 2026-11-30 — Milestone v1.0 completed and archived
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:49:29.139Z
-Stopped at: Версия v1.0 архивирована
+Stopped at: Версия v1.1 архивирована.
 Resume file: .planning/MILESTONES.md
 
 ## Operator Next Steps
 
-- Start the next milestone with $gsd-new-milestone
+- Определить объём следующей версии.

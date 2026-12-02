@@ -19,6 +19,7 @@ import { GenerationPage } from '../features/generation/GenerationPage';
 import { MenuPage } from '../features/menu/MenuPage';
 import { ShoppingPage, useShoppingList } from '../features/shopping/ShoppingPage';
 import { RecipePage } from '../features/recipe/RecipePage';
+import { RecipeCatalog } from '../features/recipe/RecipeCatalog';
 import { PlanLoading } from '../features/plan/PlanLoading';
 import { PantryPage } from '../features/pantry/PantryPage';
 import { createGenerationSeed } from './generationSeed';
@@ -439,6 +440,14 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
         || !sameSnapshot(active.plan.inputs.pantrySnapshot, inventoryPantrySnapshot(confirmedInventory.rows)))
     ? JSON.stringify([active.plan.variants[0].id, confirmedInventory.token]) : null;
   const confirmNewSet = launchConfirmation?.request.mode === 'leftovers' || launchConfirmation?.request.recalculate;
+  const recipePage = <RecipePage snapshot={visible} catalog={catalog}
+      onRetry={source => source === 'plan' ? controller.retryLoad() : reloadCatalog()}
+      onChangePortions={(target, multiplier, expectedPlan, returnRoute, expectedRevision) =>
+        void controller.changePortions(target, multiplier, expectedPlan, { returnRoute, focusAnchor: 'recipe-portions' }, expectedRevision)}
+      requestAlternatives={controller.mealAlternatives}
+      onReplaceMeal={(target, recipeId, revision, returnRoute, locationKey) =>
+        void controller.editMeal(target, recipeId, revision, { returnRoute, focusAnchor: 'recipe-replace', recipeReplacement: { locationKey, target, recipeId } })}
+      onRetrySave={() => void controller.retrySave()} />;
   return <>{pantryPresentation && !!operation.active && (pantryReadStatus === 'pending' || stalePantry) && <div className="plan-read-model notice">
     {pantryReadStatus === 'pending' && !stalePantry
       ? <Status>{noPantryCalculation ? 'Проверяем запасы…' : 'Проверяем запасы. Пока показан последний подтверждённый расчёт.'}</Status>
@@ -483,14 +492,9 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
       onStartLeftovers={startLeftovers}
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
-    <Route path="/recipe/:id?" element={<RecipePage snapshot={visible} catalog={catalog}
-      onRetry={source => source === 'plan' ? controller.retryLoad() : reloadCatalog()}
-      onChangePortions={(target, multiplier, expectedPlan, returnRoute, expectedRevision) =>
-        void controller.changePortions(target, multiplier, expectedPlan, { returnRoute, focusAnchor: 'recipe-portions' }, expectedRevision)}
-      requestAlternatives={controller.mealAlternatives}
-      onReplaceMeal={(target, recipeId, revision, returnRoute, locationKey) =>
-        void controller.editMeal(target, recipeId, revision, { returnRoute, focusAnchor: 'recipe-replace', recipeReplacement: { locationKey, target, recipeId } })}
-      onRetrySave={() => void controller.retrySave()} />} />
+    <Route path="/recipes" element={<RecipeCatalog result={catalog} reload={reloadCatalog} />} />
+    <Route path="/recipe/:id?" element={recipePage} />
+    <Route path="/recipe/:id/cook" element={recipePage} />
     <Route path="*" element={<RouteStatePage title="Страница не найдена" description="Проверьте адрес или начните с главной страницы." to="/" action="На главную" />} />
   </Routes>{launchConfirmation && <ConfirmDialog title={confirmNewSet ? 'Создать новый набор меню?' : 'Составить меню с новыми настройками?'}
     description={launchConfirmation.request.recalculate ? 'Покупки уже рассчитаны по запасам. Прежние варианты будут заменены после успешного сохранения нового набора.'
@@ -512,13 +516,17 @@ function NavIcon({ path }: { path: string }) {
 }
 
 function AppLayout({ brand, loading, children }: { brand: string; loading: boolean; children: React.ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const recipeSection = pathname.startsWith('/recipe/')
+    ? new URLSearchParams(search).has('instance') ? '/menu'
+      : typeof state?.recipeCatalogReturn === 'string' ? '/recipes' : null
+    : null;
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileTrigger, setProfileTrigger] = useState<HTMLElement | null>(null);
   const shell = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
-  const fullscreen = pathname === '/plan/new' || pathname === '/plan/generating';
+  const fullscreen = pathname === '/plan/new' || pathname === '/plan/generating' || /^\/recipe\/[^/]+\/cook\/?$/.test(pathname);
   useEffect(() => {
     if (!loading) shell.current?.querySelector<HTMLElement>('h1')?.focus();
   }, [pathname, loading]);
@@ -537,8 +545,9 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
     {!fullscreen && <>
       {pathname !== '/' && <header className="app-header"><Link className="brand brand-link" to="/" translate="no">{brand}</Link><Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>}
       <nav className="app-nav" aria-label="Основные разделы" ref={nav}>
-        {navItems.map(item => <NavLink key={item.to} to={item.to} end><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
+        {navItems.map(item => <NavLink key={item.to} to={item.to} end className={recipeSection === item.to ? 'nav-current-section' : undefined}><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
         <button type="button" onClick={event => { setProfileTrigger(event.currentTarget); setProfileOpen(true); }} aria-haspopup="dialog"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></button>
+        <NavLink to="/recipes" className={recipeSection === '/recipes' ? 'nav-current-section' : undefined}><NavIcon path="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>Рецепты</span></NavLink>
       </nav>
     </>}
     <main id="main" tabIndex={-1}>{children}</main>

@@ -241,6 +241,7 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   };
   await generateRealPlan(page);
   const nav = page.getByRole('navigation');
+  await tab(nav.getByRole('link', { name: 'Рецепты', exact: true }), true);
   await tab(nav.getByRole('button', { name: 'Профиль', exact: true }), true);
   for (const label of ['Дома', 'Покупки', 'Меню']) await tab(nav.getByRole('link', { name: label, exact: true }), true);
   await tab(page.getByRole('link', { name: 'Новое меню', exact: true }), true);
@@ -250,6 +251,7 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   await tab(page.getByRole('link', { name: 'Новое меню', exact: true }));
   for (const label of ['Меню', 'Покупки', 'Дома']) await tab(nav.getByRole('link', { name: label, exact: true }));
   await tab(nav.getByRole('button', { name: 'Профиль', exact: true }));
+  await tab(nav.getByRole('link', { name: 'Рецепты', exact: true }));
   for (const control of await page.getByRole('region', { name: 'Варианты меню' }).locator('button:enabled:visible, summary:visible').all()) await tab(control);
   const shopping = page.getByRole('link', { name: /^Список покупок ·/ });
   for (const mode of await page.getByRole('group', { name: 'Вид меню' }).getByRole('button').all()) await tab(mode);
@@ -274,7 +276,7 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeFocused();
   await tab(page.getByRole('button', { name: 'Добавить товар', exact: true }));
-  await tab(page.getByRole('button', { name: 'Экспорт PDF', exact: true }));
+  await tab(page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }));
   await tab(page.getByRole('combobox', { name: 'Отдел магазина', exact: true }));
   await tab(page.getByRole('button', { name: 'Показать только нужное', exact: true }));
   const items = await page.locator('[data-category] :is(summary, input:enabled, button:enabled)').all();

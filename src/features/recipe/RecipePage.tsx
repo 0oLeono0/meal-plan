@@ -15,6 +15,7 @@ import { add, compare, decimal, divide, formatExact, roundHalfUp, type Rational 
 import { Button, Status } from '../../shared/ui';
 import { MealAlternatives, type MealAlternativesActions } from '../menu/MealAlternatives';
 import { PlanLoading } from '../plan/PlanLoading';
+import { CookingPage } from './CookingPage';
 
 const notices = {
   error: ['Не удалось загрузить рецепт', 'Не удалось загрузить рецепт. Повторите загрузку или вернитесь к меню'],
@@ -61,7 +62,12 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   onReplaceMeal(target: MealEditTarget, recipeId: string, revision: number, returnRoute: string, locationKey: string): void;
 }) {
   const location = useLocation();
-  const { pathname, search, hash, key } = location;
+  const { search, hash, key } = location;
+  const pathname = location.pathname.replace(/\/cook\/?$/, '');
+  const cooking = pathname !== location.pathname;
+  const catalogReturn = typeof location.state?.recipeCatalogReturn === 'string'
+    && /^\/recipes(?:\?[^#]*)?$/.test(location.state.recipeCatalogReturn)
+    ? location.state.recipeCatalogReturn as string : null;
   const navigate = useNavigate();
   const [retrying, setRetrying] = useState(false);
   const [choice, setChoice] = useState<{ location: typeof location; target: MealEditTarget; recipeName: string; trigger: HTMLElement } | null>(null);
@@ -78,7 +84,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   useEffect(() => {
     if (replacementPath && snapshot.status === 'succeeded') navigate({ pathname: replacementPath, search, hash }, { replace: true });
   }, [replacementPath, search, hash, snapshot.status, navigate]);
-  useEffect(() => { if (!retrying) heading.current?.focus(); }, [pathname, search, view.status, retrying]);
+  useEffect(() => { if (!retrying) heading.current?.focus(); }, [pathname, search, view.status, retrying, cooking]);
   if (view.status === 'pending' || retrying) return <PlanLoading kind="recipe" />;
   if (view.status !== 'direct' && view.status !== 'context') return <section className="route-state">
     <h1 ref={heading} tabIndex={-1}>{notices[view.status][0]}</h1><p>{notices[view.status][1]}</p>
@@ -87,6 +93,15 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   </section>;
   const scaled = compare(view.servings, view.recipe.baseServings) !== 0;
   const cookingGuidance = scaled ? scaledCookingGuidance(view) : null;
+  const portionNote = scaled
+    ? `Исходные шаги рассчитаны на ${ruNumber(view.recipe.baseServings)} порции. Выбрано порций: ${ruNumber(view.servings)}. Количества для общей закладки умножьте на ${ruNumber(divide(view.servings, view.recipe.baseServings))}. Количества на одну порцию, толщину и температуру сохраняйте. ${cookingGuidance ?? ''}`
+    : undefined;
+  if (cooking) return <CookingPage key={route} name={view.recipe.name} recipeId={view.recipe.id}
+    instanceId={view.instance?.id} steps={view.recipe.steps} portionNote={portionNote}
+    onExit={() => {
+      if (location.state?.cookingFromRecipe === route + hash) navigate(-1);
+      else navigate(route + hash, { replace: true, state: location.state });
+    }} />;
   const plan = snapshot.active?.plan;
   const context = view.instance;
   const busy = mealEditingUnavailable(snapshot);
@@ -96,7 +111,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   const editingHere = snapshot.intent === 'edit' && (portionEdit || sourceVisit || (snapshot.status === 'succeeded' && replacementSavedHere)
     || snapshot.status === 'saving' || snapshot.status === 'memory-only');
   return <section className="plan-read-model [overflow-wrap:anywhere] max-w-[960px] mx-auto" data-instance-id={view.instance?.id}>
-    <Link className="recipe-back" to={view.returnTo}><span aria-hidden="true">← </span>К меню</Link>
+    <Link className="recipe-back" to={catalogReturn ?? view.returnTo}><span aria-hidden="true">← </span>{catalogReturn ? 'К каталогу' : 'К меню'}</Link>
     <div className="recipe-hero">
     <header className="recipe-heading screen-heading">
       <h1 id="recipe-title" ref={heading} tabIndex={-1}>{view.recipe.name}</h1>
@@ -166,7 +181,10 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
         </li>;
       })}
     </ul></section>
-    <section className="card"><h2>Приготовление</h2>
+    <section className="card"><div className="flex flex-wrap items-center justify-between gap-2">
+      <h2>Приготовление</h2>
+      <Link className="primary action-link" to={pathname.replace(/\/$/, '') + '/cook' + search + hash} state={{ ...location.state, cookingFromRecipe: route + hash }}>Начать готовить</Link>
+    </div>
       {scaled && <div role="note" aria-label="Пересчёт шагов" className="notice">
         <p>Исходные шаги рассчитаны на {ruNumber(view.recipe.baseServings)} порции. Выбрано порций: {ruNumber(view.servings)}. В составе выше количества для выбранных порций. Количества продуктов и воды в шагах умножьте на {ruNumber(divide(view.servings, view.recipe.baseServings))} для общей закладки. Количества на одну порцию, толщину и температуру сохраняйте. Время приготовления зависит от готовности блюда.</p>
         {cookingGuidance

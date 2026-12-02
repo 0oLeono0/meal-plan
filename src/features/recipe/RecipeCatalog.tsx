@@ -74,18 +74,18 @@ export function RecipeCatalog({ result, reload }: {
     <section className="card grid gap-3" aria-label="Поиск и фильтры">
       <label className="grid gap-1">
         Поиск по названию
-        <input type="search" value={query} maxLength={100} onChange={event => change('q', event.target.value)} />
+        <input type="search" name="q" autoComplete="off" value={query} maxLength={100} onChange={event => change('q', event.target.value)} />
       </label>
       <div className="catalog-filters grid gap-2 sm:grid-cols-3">
-        <label className="grid gap-1">Тип блюда<select value={type} onChange={event => change('type', event.target.value)}>
+        <label className="grid gap-1">Тип блюда<select name="type" value={type} onChange={event => change('type', event.target.value)}>
           <option value="">Любой</option>
           {Object.entries(types).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select></label>
-        <label className="grid gap-1">Кухня<select value={cuisine} onChange={event => change('cuisine', event.target.value)}>
+        <label className="grid gap-1">Кухня<select name="cuisine" value={cuisine} onChange={event => change('cuisine', event.target.value)}>
           <option value="">Любая</option>
           {Object.entries(cuisineNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select></label>
-        <label className="grid gap-1">Время приготовления<select value={time} onChange={event => change('time', event.target.value)}>
+        <label className="grid gap-1">Время приготовления<select name="time" value={time} onChange={event => change('time', event.target.value)}>
           <option value="">Любое</option>
           {[15, 30, 45, 60].map(minutes => <option key={minutes} value={minutes}>До {minutes} мин</option>)}
         </select></label>

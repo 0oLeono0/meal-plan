@@ -27,14 +27,6 @@ export async function createShoppingPng(model: ShoppingPdfModel) {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas 2D unavailable');
 
-  const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, '#e1eee1');
-  gradient.addColorStop(1, '#faf1dc');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
-
-  context.fillStyle = '#fffdf8';
-  context.fillRect(56, 292, width - 112, 1548);
   context.fillStyle = '#24543c';
   context.font = 'bold 32px system-ui, sans-serif';
   writeFitted(context, model.brand, left, 106, right - left);
@@ -99,6 +91,29 @@ export async function createShoppingPng(model: ShoppingPdfModel) {
     context.font = 'bold 32px system-ui, sans-serif';
     context.fillText(`И ещё ${remaining} товаров`, left, 1810);
   }
+
+  // Paint behind the rows so the paper ends immediately after the content.
+  context.globalCompositeOperation = 'destination-over';
+  const paperLeft = 56;
+  const paperRight = width - paperLeft;
+  const paperTop = 292;
+  const radius = 28;
+  const paperBottom = remaining > 0 ? 1840 : Math.max(y + 24, paperTop + radius * 2);
+  context.beginPath();
+  context.moveTo(paperLeft + radius, paperTop);
+  context.arcTo(paperRight, paperTop, paperRight, paperBottom, radius);
+  context.arcTo(paperRight, paperBottom, paperLeft, paperBottom, radius);
+  context.arcTo(paperLeft, paperBottom, paperLeft, paperTop, radius);
+  context.arcTo(paperLeft, paperTop, paperRight, paperTop, radius);
+  context.closePath();
+  context.fillStyle = '#fffdf8';
+  context.fill();
+
+  const gradient = context.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, '#e1eee1');
+  gradient.addColorStop(1, '#faf1dc');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNG encoding failed')), 'image/png');

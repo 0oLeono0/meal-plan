@@ -11,8 +11,11 @@ test('cooking keeps the timer when switching steps and records completion', asyn
   await page.clock.install();
   await page.getByRole('button', { name: 'Запустить таймер' }).click();
   await page.getByRole('button', { name: 'Дальше', exact: true }).click();
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole('button', { name: 'Дальше', exact: true })).toBeInViewport({ ratio: 1 });
   const timer = page.getByRole('region', { name: 'Таймер шага 2' });
-  if (info.project.name === 'chromium') await page.screenshot({ path: info.outputPath('cooking-390.png') });
+  if (info.project.name === 'chromium') await page.screenshot({ path: info.outputPath('cooking-360.png') });
   await timer.getByRole('button', { name: 'Пауза' }).click();
   await expect(timer.getByRole('button', { name: 'Запустить таймер' })).toBeVisible();
   await timer.getByRole('button', { name: 'Сбросить' }).click();
@@ -33,6 +36,9 @@ test('catalog opens a recipe for a guest and restores combined filters', async (
   await page.goto('/');
   await page.getByRole('link', { name: 'Рецепты', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Каталог рецептов' })).toBeVisible();
+  const thumbnail = page.locator('.catalog-grid img').first();
+  const bounds = await thumbnail.boundingBox();
+  expect(bounds!.width / bounds!.height).toBeCloseTo(4 / 3, 1);
   await page.getByLabel('Поиск по названию').fill('Сырники');
   await page.getByLabel('Тип блюда').selectOption('breakfast');
   await page.getByRole('combobox', { name: 'Кухня', exact: true }).selectOption('russian');

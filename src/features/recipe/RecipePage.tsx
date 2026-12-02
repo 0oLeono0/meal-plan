@@ -117,6 +117,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
       <h1 id="recipe-title" ref={heading} tabIndex={-1}>{view.recipe.name}</h1>
       {view.instance && <p>{formatDateOnly(view.instance.date)} · {slotNames[view.instance.slot]}</p>}
       <p>Время приготовления: {view.recipe.cookingMinutes} мин</p>
+      <Link className="primary action-link recipe-start-cooking" to={pathname.replace(/\/$/, '') + '/cook' + search + hash} state={{ ...location.state, cookingFromRecipe: route + hash }}>Начать готовить</Link>
     </header>
     <RecipeImage catalogVersion={view.catalogVersion} recipeId={view.recipe.id} name={view.recipe.name} priority />
     <div className="recipe-meta">
@@ -181,10 +182,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
         </li>;
       })}
     </ul></section>
-    <section className="card"><div className="flex flex-wrap items-center justify-between gap-2">
-      <h2>Приготовление</h2>
-      <Link className="primary action-link" to={pathname.replace(/\/$/, '') + '/cook' + search + hash} state={{ ...location.state, cookingFromRecipe: route + hash }}>Начать готовить</Link>
-    </div>
+    <section className="card"><h2>Приготовление</h2>
       {scaled && <div role="note" aria-label="Пересчёт шагов" className="notice">
         <p>Исходные шаги рассчитаны на {ruNumber(view.recipe.baseServings)} порции. Выбрано порций: {ruNumber(view.servings)}. В составе выше количества для выбранных порций. Количества продуктов и воды в шагах умножьте на {ruNumber(divide(view.servings, view.recipe.baseServings))} для общей закладки. Количества на одну порцию, толщину и температуру сохраняйте. Время приготовления зависит от готовности блюда.</p>
         {cookingGuidance

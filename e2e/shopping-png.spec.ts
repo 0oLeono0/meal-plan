@@ -6,7 +6,11 @@ test('downloads the PNG shown in the shopping preview', async ({ page }, info) =
   await openSyntheticPlan(page, {}, '/shopping');
   await page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
-  await dialog.getByRole('button', { name: 'PNG', exact: true }).click();
+  const formats = dialog.getByRole('group', { name: 'Формат экспорта' });
+  await formats.getByRole('button', { name: 'PNG', exact: true }).click();
+  const widths = await formats.getByRole('button').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().width));
+  expect(Math.abs(widths[0] - widths[1])).toBeLessThan(1);
 
   const image = dialog.getByRole('img', { name: 'Предпросмотр списка покупок в PNG' });
   await expect(image).toBeVisible();

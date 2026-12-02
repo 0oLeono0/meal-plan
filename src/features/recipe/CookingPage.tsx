@@ -139,7 +139,7 @@ export function CookingPage({ name, recipeId, instanceId, steps, portionNote, on
   });
 
   return <section className="cooking-mode mx-auto grid max-w-[680px] gap-4">
-    <header className="flex flex-wrap items-center justify-between gap-3">
+    <header className="cooking-header">
       <h1 tabIndex={-1}>{name}</h1>
       <button type="button" className="secondary" ref={close} onClick={() => setConfirm(true)}>Закрыть готовку</button>
     </header>
@@ -165,7 +165,7 @@ export function CookingPage({ name, recipeId, instanceId, steps, portionNote, on
       const timer = timers[index] ?? { endsAt: null, remaining: duration };
       const seconds = remainingAt(timer, now);
       const active = timer.endsAt !== null && seconds > 0;
-      return <section key={index} className="card grid gap-2" aria-label={`Таймер шага ${index + 1}`}>
+      return <section key={index} className="card cooking-timer grid gap-2" aria-label={`Таймер шага ${index + 1}`}>
         <p>Таймер шага {index + 1} · <span role="timer" className="tabular-nums">{clockText(seconds)}</span></p>
         {seconds === 0 && <p role="status">Время вышло</p>}
         <div className="flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ export function CookingPage({ name, recipeId, instanceId, steps, portionNote, on
       </section>;
     })}
     {saveError && <p role="alert">Не удалось сохранить отметку. Повторите попытку или закройте режим готовки.</p>}
-    <div className="grid grid-cols-2 gap-2">
+    <div className="cooking-actions grid grid-cols-2 gap-2">
       <Button disabled={step === 0} onClick={() => move(-1)}>Назад</Button>
       <Button variant="primary" onClick={last ? complete : () => move(1)}>{last ? 'Готово!' : 'Дальше'}</Button>
     </div>

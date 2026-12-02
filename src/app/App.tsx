@@ -516,7 +516,11 @@ function NavIcon({ path }: { path: string }) {
 }
 
 function AppLayout({ brand, loading, children }: { brand: string; loading: boolean; children: React.ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const recipeSection = pathname.startsWith('/recipe/')
+    ? new URLSearchParams(search).has('instance') ? '/menu'
+      : typeof state?.recipeCatalogReturn === 'string' ? '/recipes' : null
+    : null;
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileTrigger, setProfileTrigger] = useState<HTMLElement | null>(null);
@@ -541,9 +545,9 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
     {!fullscreen && <>
       {pathname !== '/' && <header className="app-header"><Link className="brand brand-link" to="/" translate="no">{brand}</Link><Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>}
       <nav className="app-nav" aria-label="Основные разделы" ref={nav}>
-        {navItems.map(item => <NavLink key={item.to} to={item.to} end><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
+        {navItems.map(item => <NavLink key={item.to} to={item.to} end className={recipeSection === item.to ? 'nav-current-section' : undefined}><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
         <button type="button" onClick={event => { setProfileTrigger(event.currentTarget); setProfileOpen(true); }} aria-haspopup="dialog"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></button>
-        <NavLink to="/recipes"><NavIcon path="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>Рецепты</span></NavLink>
+        <NavLink to="/recipes" className={recipeSection === '/recipes' ? 'nav-current-section' : undefined}><NavIcon path="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>Рецепты</span></NavLink>
       </nav>
     </>}
     <main id="main" tabIndex={-1}>{children}</main>

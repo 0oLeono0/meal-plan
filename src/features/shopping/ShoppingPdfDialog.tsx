@@ -60,17 +60,17 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
     <section role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}
       className="confirm-dialog pdf-dialog">
       <header className="pdf-dialog-header">
-        <h2 id={`${id}-title`}>Экспорт списка</h2>
-        <button type="button" className="secondary" ref={close} onClick={onClose}>Закрыть</button>
+        <div className="pdf-dialog-title">
+          <h2 id={`${id}-title`}>Экспорт списка</h2>
+          <button type="button" className="secondary" ref={close} onClick={onClose}>Закрыть</button>
+        </div>
+        <div role="group" aria-label="Формат экспорта" className="export-formats">
+          <Button aria-pressed={format === 'pdf'} onClick={() => setFormat('pdf')}>PDF</Button>
+          <Button aria-pressed={format === 'png'} disabled={!list.rows.length} onClick={() => setFormat('png')}>PNG</Button>
+        </div>
       </header>
-      <div role="group" aria-label="Формат экспорта" className="flex gap-2">
-        <Button aria-pressed={format === 'pdf'} variant={format === 'pdf' ? 'primary' : undefined}
-          onClick={() => setFormat('pdf')}>PDF</Button>
-        <Button aria-pressed={format === 'png'} variant={format === 'png' ? 'primary' : undefined}
-          disabled={!list.rows.length} onClick={() => setFormat('png')}>PNG</Button>
-      </div>
       {format === 'png' ? <ShoppingPng model={pngModel} /> : <>
-      <fieldset className="pdf-options grid sm:grid-cols-2">
+      <fieldset className="pdf-options">
         <legend>Опции PDF</legend>
         {(Object.keys(labels) as (keyof PdfOptions)[]).map(key => <label key={key} className="flex items-center gap-2 min-h-[44px]">
           <input type="checkbox" className="!w-5 !min-h-0 h-5 shrink-0" checked={options[key]}
@@ -83,11 +83,13 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
       </fieldset>
       <section aria-label="Предпросмотр" tabIndex={0} className="pdf-preview">
         <p className="pdf-preview-label">Предпросмотр</p>
-        <p className="font-semibold">{model.brand}</p>
-        <h3>{model.title}</h3>
-        <p>{model.date}</p>
-        {model.total && <p>{model.total}</p>}
-        {model.partial && <p className="hint">Сумма неполная: у некоторых товаров нет оценки.</p>}
+        <div className="pdf-preview-heading">
+          <p className="font-semibold">{model.brand}</p>
+          <h3>{model.title}</h3>
+          <p>{model.date}</p>
+          {model.total && <p>{model.total}</p>}
+          {model.partial && <p className="hint">Сумма неполная: у некоторых товаров нет оценки.</p>}
+        </div>
         {!list.rows.length && <p>В списке пока нет товаров.</p>}
         {model.groups.map(group => <div key={group.category ?? 'all'}>
           {group.category && <h4 className="font-semibold">

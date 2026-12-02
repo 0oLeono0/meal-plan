@@ -62,7 +62,7 @@ export function ShoppingPng({ model }: { model: ShoppingPdfModel }) {
     </section>
     <div className="pdf-dialog-footer">
       {shareFailed && <p role="alert">Не удалось отправить изображение. Вы можете скачать его.</p>}
-      <div className="flex flex-wrap gap-2">
+      <div className="png-export-actions">
         {failed && <Button variant="primary" onClick={() => {
           setResult(undefined);
           setAttempt(value => value + 1);

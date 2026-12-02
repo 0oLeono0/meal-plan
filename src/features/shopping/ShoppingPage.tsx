@@ -302,7 +302,7 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
     </div>}
     <div className="shopping-toolbar">
       <Button id="shopping-add" variant="primary" disabled={!shopping.editable} onClick={event => openEditor(null, event.currentTarget)}>Добавить товар</Button>
-      {list.rows.length > 0 && <Button id="shopping-export" onClick={event => setExportTrigger(event.currentTarget)}>Экспорт PDF</Button>}
+      {list.rows.length > 0 && <Button id="shopping-export" onClick={event => setExportTrigger(event.currentTarget)}>Экспорт PDF и PNG</Button>}
     </div>
     {list.rows.length > 0 && <div className="shopping-filter-tools">
       <select className="shopping-department-select" aria-label="Отдел магазина" value={filter}

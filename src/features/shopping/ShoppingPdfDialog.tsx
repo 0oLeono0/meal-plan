@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, useModalFocus } from '../../shared/ui';
+import { ShoppingPng } from './ShoppingPngPreview';
 import { createShoppingPdf, defaultPdfOptions, departmentIcon, shoppingPdfModel, type PdfOptions } from './shoppingPdf';
 
 const labels: Record<keyof PdfOptions, string> = {
@@ -19,6 +20,7 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
   const overlay = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
+  const [format, setFormat] = useState<'pdf' | 'png'>('pdf');
   const [options, setOptions] = useState(defaultPdfOptions);
   const [status, setStatus] = useState<'idle' | 'pending' | 'downloaded' | 'error'>('idle');
   useModalFocus(overlay, close, onClose, trigger, 'shopping-export');
@@ -26,6 +28,9 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
     if (!trigger) (document.getElementById('shopping-export') ?? document.getElementById('shopping-title'))?.focus();
   }, [trigger]);
   const model = shoppingPdfModel(list, options, brand);
+  const pngModel = useMemo(() => shoppingPdfModel(list, {
+    ...defaultPdfOptions, prices: false,
+  }, brand), [list, brand]);
 
   async function download() {
     if (pending.current || !list.rows.length) return;
@@ -58,6 +63,13 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
         <h2 id={`${id}-title`}>Экспорт списка</h2>
         <button type="button" className="secondary" ref={close} onClick={onClose}>Закрыть</button>
       </header>
+      <div role="group" aria-label="Формат экспорта" className="flex gap-2">
+        <Button aria-pressed={format === 'pdf'} variant={format === 'pdf' ? 'primary' : undefined}
+          onClick={() => setFormat('pdf')}>PDF</Button>
+        <Button aria-pressed={format === 'png'} variant={format === 'png' ? 'primary' : undefined}
+          disabled={!list.rows.length} onClick={() => setFormat('png')}>PNG</Button>
+      </div>
+      {format === 'png' ? <ShoppingPng model={pngModel} /> : <>
       <fieldset className="pdf-options grid sm:grid-cols-2">
         <legend>Опции PDF</legend>
         {(Object.keys(labels) as (keyof PdfOptions)[]).map(key => <label key={key} className="flex items-center gap-2 min-h-[44px]">
@@ -101,6 +113,7 @@ export function ShoppingPdf({ list, brand, trigger, onClose }: {
           {status === 'error' ? 'Повторить' : 'Скачать PDF'}
         </Button>
       </div>
+      </>}
     </section>
   </div>;
 }

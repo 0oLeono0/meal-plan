@@ -2,20 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Покупки, готовка и рецепты
-current_phase: 09
-current_phase_name: Режим готовки
-status: verifying
-stopped_at: Phase 08 complete, ready to verify Phase 09
-last_updated: "2026-12-02T09:07:16.464Z"
+status: Awaiting next milestone
+stopped_at: Версия v1.1 архивирована
+last_updated: "2026-12-02T09:16:10.400Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase 08 complete, transitioned to Phase 09
-state_head: 3f3c13a05653560711c221a0a648a7f290753403
+last_activity_desc: Milestone v1.1 completed and archived
+state_head: 8cd3fdfdb4e0ae1c84046f9b42712647597e73e2
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 3
   completed_plans: 3
-  percent: 67
+  percent: 100
+current_phase: 09
 ---
 
 # Project State
@@ -25,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Phase 8 — Экспорт покупок в PNG
+**Current focus:** Выбор объёма следующей версии
 
 ## Current Position
 
-Phase: 09 — Режим готовки
-Plan: 1
-Status: Phase complete — ready for verification
-Last activity: 2026-12-02 — Phase 08 complete, transitioned to Phase 09
+Phase: Milestone v1.1 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-02 — Milestone v1.1 completed and archived
 
 ## Performance Metrics
 
@@ -55,6 +54,7 @@ Last activity: 2026-12-02 — Phase 08 complete, transitioned to Phase 09
 | 07 | 2 | - | - |
 | 10 | 1 | - | - |
 | 08 | 1 | - | - |
+| 09 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -177,9 +177,9 @@ Last activity: 2026-12-02 — Phase 08 complete, transitioned to Phase 09
 
 ## Session Continuity
 
-Stopped at: Реализация v1.1 проверена, для фазы 9 нужна проверка системных функций таймера на устройстве.
-Resume file: .planning/phases/09-rezhim-gotovki/09-UAT.md
+Stopped at: Версия v1.1 архивирована.
+Resume file: .planning/MILESTONES.md
 
 ## Operator Next Steps
 
-- Завершить COOK-02 после проверки на устройстве и закрыть v1.1.
+- Определить объём следующей версии.

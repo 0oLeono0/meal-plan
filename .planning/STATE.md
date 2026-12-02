@@ -2,37 +2,37 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Покупки, готовка и рецепты
-current_phase: 8
-current_phase_name: Экспорт покупок в PNG
-status: executing
-stopped_at: Версия v1.0 архивирована
-last_updated: "2026-12-02T08:58:06.632Z"
+current_phase: 09
+current_phase_name: Режим готовки
+status: verifying
+stopped_at: Phase 08 complete, ready to verify Phase 09
+last_updated: "2026-12-02T09:07:16.464Z"
 last_activity: 2026-12-02
-last_activity_desc: Phase 8 execution started
-state_head: 91fcb53d1b6e6ddad1a5cebdb6cf307d6bf53474
+last_activity_desc: Phase 08 complete, transitioned to Phase 09
+state_head: 3f3c13a05653560711c221a0a648a7f290753403
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 2
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 67
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-30)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
 **Current focus:** Phase 8 — Экспорт покупок в PNG
 
 ## Current Position
 
-Phase: 8 (Экспорт покупок в PNG) — EXECUTING
-Plan: 1 of 1
-Status: Executing Phase 8
-Last activity: 2026-12-02 — Phase 8 execution started
+Phase: 09 — Режим готовки
+Plan: 1
+Status: Phase complete — ready for verification
+Last activity: 2026-12-02 — Phase 08 complete, transitioned to Phase 09
 
 ## Performance Metrics
 
@@ -53,6 +53,8 @@ Last activity: 2026-12-02 — Phase 8 execution started
 | 05 | 6 | - | - |
 | 06 | 3 | - | - |
 | 07 | 2 | - | - |
+| 10 | 1 | - | - |
+| 08 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -175,10 +177,9 @@ Last activity: 2026-12-02 — Phase 8 execution started
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:49:29.139Z
-Stopped at: Версия v1.0 архивирована
-Resume file: .planning/MILESTONES.md
+Stopped at: Реализация v1.1 проверена, для фазы 9 нужна проверка системных функций таймера на устройстве.
+Resume file: .planning/phases/09-rezhim-gotovki/09-UAT.md
 
 ## Operator Next Steps
 
-- Start the next milestone with $gsd-new-milestone
+- Завершить COOK-02 после проверки на устройстве и закрыть v1.1.

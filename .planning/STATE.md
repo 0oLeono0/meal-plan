@@ -1,19 +1,21 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.0
-milestone_name: P0 MVP
-status: Awaiting next milestone
+milestone: v1.1
+milestone_name: Покупки, готовка и рецепты
+current_phase: 8
+current_phase_name: Экспорт покупок в PNG
+status: executing
 stopped_at: Версия v1.0 архивирована
-last_updated: "2026-11-30T15:49:29.139Z"
-last_activity: 2026-11-30
-last_activity_desc: Milestone v1.0 completed and archived
-state_head: dc9738c846f1ec24e1ff5e74f1acdbf34c68678d
+last_updated: "2026-12-02T08:58:06.632Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase 8 execution started
+state_head: 91fcb53d1b6e6ddad1a5cebdb6cf307d6bf53474
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 54
-  completed_plans: 54
-current_phase: 07
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 3
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -23,14 +25,14 @@ current_phase: 07
 See: .planning/PROJECT.md (updated 2026-11-30)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Подготовка следующей версии после v1.0
+**Current focus:** Phase 8 — Экспорт покупок в PNG
 
 ## Current Position
 
-Phase: Milestone v1.0 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-30 — Milestone v1.0 completed and archived
+Phase: 8 (Экспорт покупок в PNG) — EXECUTING
+Plan: 1 of 1
+Status: Executing Phase 8
+Last activity: 2026-12-02 — Phase 8 execution started
 
 ## Performance Metrics
 

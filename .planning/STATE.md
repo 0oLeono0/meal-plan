@@ -1,20 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.1
-milestone_name: Покупки, готовка и рецепты
-status: Awaiting next milestone
-stopped_at: Версия v1.1 архивирована
+milestone: v1.2
+milestone_name: Избранное и история меню
+status: active
 last_updated: "2026-12-02T09:16:10.400Z"
-last_activity: 2026-12-02
-last_activity_desc: Milestone v1.1 completed and archived
+last_activity: 2026-12-03
+last_activity_desc: Открыта версия v1.2
 state_head: 8cd3fdfdb4e0ae1c84046f9b42712647597e73e2
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 3
-  completed_plans: 3
-  percent: 100
-current_phase: 09
+  total_phases: 2
+  completed_phases: 0
+  total_plans: 2
+  completed_plans: 0
+  percent: 0
+current_phase: 11
 ---
 
 # Project State
@@ -24,14 +23,14 @@ current_phase: 09
 See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Выбор объёма следующей версии
+**Current focus:** Избранное и история меню
 
 ## Current Position
 
-Phase: Milestone v1.1 complete
+Phase: 11 — Избранные рецепты
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-02 — Milestone v1.1 completed and archived
+status: active
+Last activity: 2026-12-03 — открыта версия v1.2
 
 ## Performance Metrics
 
@@ -177,9 +176,9 @@ Last activity: 2026-12-02 — Milestone v1.1 completed and archived
 
 ## Session Continuity
 
-Stopped at: Версия v1.1 архивирована.
-Resume file: .planning/MILESTONES.md
+Текущая версия: v1.2.
+Планы: .planning/phases/.
 
 ## Operator Next Steps
 
-- Определить объём следующей версии.
+- Выполнить и проверить фазы 11–12.

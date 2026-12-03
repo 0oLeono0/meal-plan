@@ -5,15 +5,15 @@ milestone_name: Избранное и история меню
 status: active
 last_updated: "2026-12-02T09:16:10.400Z"
 last_activity: 2026-12-03
-last_activity_desc: Открыта версия v1.2
+last_activity_desc: Выполнены фазы 11–12
 state_head: 8cd3fdfdb4e0ae1c84046f9b42712647597e73e2
 progress:
   total_phases: 2
-  completed_phases: 0
+  completed_phases: 2
   total_plans: 2
-  completed_plans: 0
-  percent: 0
-current_phase: 11
+  completed_plans: 2
+  percent: 100
+current_phase: 12
 ---
 
 # Project State
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-02)
 
 ## Current Position
 
-Phase: 11 — Избранные рецепты
+Phase: 12 — История меню
 Plan: —
 status: active
-Last activity: 2026-12-03 — открыта версия v1.2
+Last activity: 2026-12-03 — выполнены фазы 11–12
 
 ## Performance Metrics
 

@@ -20,6 +20,9 @@ import { MenuPage } from '../features/menu/MenuPage';
 import { ShoppingPage, useShoppingList } from '../features/shopping/ShoppingPage';
 import { RecipePage } from '../features/recipe/RecipePage';
 import { RecipeCatalog } from '../features/recipe/RecipeCatalog';
+import { SavedPage } from '../features/saved/SavedPage';
+import { useFavorites } from '../features/saved/useFavorites';
+import type { MenuHistoryEntry } from '../adapters/savedMeals';
 import { PlanLoading } from '../features/plan/PlanLoading';
 import { PantryPage } from '../features/pantry/PantryPage';
 import { createGenerationSeed } from './generationSeed';
@@ -155,10 +158,13 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
   }
 
   function change(action: DraftAction) {
+    updateDraft(draftReducer(currentDraft.current, action), action.type === 'home');
+  }
+
+  function updateDraft(next: SettingsDraft, authoredHome = false) {
     if (resetting.current || loadState === 'loading') return;
-    const next = draftReducer(currentDraft.current, action);
     memoryEdited.current = true;
-    if (action.type === 'home') homeEdited.current = true;
+    if (authoredHome) homeEdited.current = true;
     currentDraft.current = next;
     setDraft(next);
     if (loadState === 'ready') persist(next);
@@ -225,10 +231,15 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
           <button type="button" disabled={saveState === 'saving'} onClick={() => void retry()}>Повторить сохранение</button>
         </div>}
         {actualPresence.status === 'error' && (planPresencePort ? <PresenceNotice everywhere /> : loadState !== 'corrupt' && <PresenceNotice />)}
-        <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
+        <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} repeatSettings={entry => updateDraft(repeatMenuDraft(entry, currentDraft.current.home))} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
       </>}
     </AppLayout>
   </BrowserRouter>;
+}
+
+function repeatMenuDraft(entry: MenuHistoryEntry, home: SettingsDraft['home']): SettingsDraft {
+  const { settings } = entry;
+  return { ...settings, step: 1, restrictions: [...settings.restrictions], exclusionIds: [...settings.exclusionIds], home };
 }
 
 function PresenceNotice({ everywhere = false }: { everywhere?: boolean }) {
@@ -256,11 +267,12 @@ interface LaunchRequest {
   readonly confirmedMenuRevision?: number;
 }
 
-function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
-  brand: string; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; controller: ReturnType<typeof createGenerationController>;
+function ApplicationRoutes({ brand, draft, homeEdited, change, repeatSettings, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
+  brand: string; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; repeatSettings(entry: MenuHistoryEntry): void; controller: ReturnType<typeof createGenerationController>;
   shoppingListPort: ShoppingListPort; catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
 }) {
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const favorites = useFavorites();
   const shopping = useShoppingList(shoppingListPort, operation, controller.isActivePlanCurrent, controller.load);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -440,7 +452,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
         || !sameSnapshot(active.plan.inputs.pantrySnapshot, inventoryPantrySnapshot(confirmedInventory.rows)))
     ? JSON.stringify([active.plan.variants[0].id, confirmedInventory.token]) : null;
   const confirmNewSet = launchConfirmation?.request.mode === 'leftovers' || launchConfirmation?.request.recalculate;
-  const recipePage = <RecipePage snapshot={visible} catalog={catalog}
+  const recipePage = <RecipePage snapshot={visible} catalog={catalog} favorites={favorites}
       onRetry={source => source === 'plan' ? controller.retryLoad() : reloadCatalog()}
       onChangePortions={(target, multiplier, expectedPlan, returnRoute, expectedRevision) =>
         void controller.changePortions(target, multiplier, expectedPlan, { returnRoute, focusAnchor: 'recipe-portions' }, expectedRevision)}
@@ -448,7 +460,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
       onReplaceMeal={(target, recipeId, revision, returnRoute, locationKey) =>
         void controller.editMeal(target, recipeId, revision, { returnRoute, focusAnchor: 'recipe-replace', recipeReplacement: { locationKey, target, recipeId } })}
       onRetrySave={() => void controller.retrySave()} />;
-  return <>{pantryPresentation && !!operation.active && (pantryReadStatus === 'pending' || stalePantry) && <div className="plan-read-model notice">
+  return <>{active?.historySaveFailed && (pathname === '/menu' || pathname === '/saved') && <p role="alert" className="notice">Новое меню сохранено. Предыдущее меню не удалось добавить в историю на этом устройстве.</p>}{pantryPresentation && !!operation.active && (pantryReadStatus === 'pending' || stalePantry) && <div className="plan-read-model notice">
     {pantryReadStatus === 'pending' && !stalePantry
       ? <Status>{noPantryCalculation ? 'Проверяем запасы…' : 'Проверяем запасы. Пока показан последний подтверждённый расчёт.'}</Status>
       : <div role="alert"><p>{noPantryCalculation ? 'Не удалось проверить актуальные запасы. Расчёт покупок недоступен.' : 'Не удалось проверить актуальные запасы. Показан последний подтверждённый расчёт.'}</p><Button onClick={() => void controller.loadPantry()}>Повторить загрузку запасов</Button></div>}
@@ -492,6 +504,8 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, controller, shopp
       onStartLeftovers={startLeftovers}
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
+    <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog}
+      onRepeat={entry => { repeatSettings(entry); navigate('/plan/new'); }} />} />
     <Route path="/recipes" element={<RecipeCatalog result={catalog} reload={reloadCatalog} />} />
     <Route path="/recipe/:id?" element={recipePage} />
     <Route path="/recipe/:id/cook" element={recipePage} />
@@ -519,7 +533,7 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   const { pathname, search, state } = useLocation();
   const recipeSection = pathname.startsWith('/recipe/')
     ? new URLSearchParams(search).has('instance') ? '/menu'
-      : typeof state?.recipeCatalogReturn === 'string' ? '/recipes' : null
+      : state?.savedRecipeReturn === true ? '/saved' : typeof state?.recipeCatalogReturn === 'string' ? '/recipes' : null
     : null;
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -548,6 +562,7 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
         {navItems.map(item => <NavLink key={item.to} to={item.to} end className={recipeSection === item.to ? 'nav-current-section' : undefined}><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
         <button type="button" onClick={event => { setProfileTrigger(event.currentTarget); setProfileOpen(true); }} aria-haspopup="dialog"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></button>
         <NavLink to="/recipes" className={recipeSection === '/recipes' ? 'nav-current-section' : undefined}><NavIcon path="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>Рецепты</span></NavLink>
+        <NavLink to="/saved" className={recipeSection === '/saved' ? 'nav-current-section' : undefined}><NavIcon path="M6 4h12v17l-6-4-6 4z" /><span>Моё</span></NavLink>
       </nav>
     </>}
     <main id="main" tabIndex={-1}>{children}</main>

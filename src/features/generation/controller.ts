@@ -323,7 +323,10 @@ export function createGenerationController({ generation, activePlan, pantryInven
     if (result.status === 'saved') {
       revision++; writeAllowed = true;
       storagePlan = result.bundle.plan;
-      const active = result.bundle.shoppingEpoch === undefined ? candidate : Object.freeze({ ...candidate, shoppingEpoch: result.bundle.shoppingEpoch });
+      const active = result.bundle.shoppingEpoch === undefined && !result.bundle.historySaveFailed ? candidate : Object.freeze({
+        ...candidate, shoppingEpoch: result.bundle.shoppingEpoch,
+        ...(result.bundle.historySaveFailed && { historySaveFailed: true as const }),
+      });
       publish({ status: 'succeeded', active, candidate: null, lastApplied: candidate.plan.inputs.appliedSettings,
         loadStatus: 'loaded', presence: { status: 'valid', planId: candidate.plan.activeVariantId }, saveError: null,
         ...(op.intent === 'replace' && stockCurrent(op.stockAttempt) ? { changedPantryToken: null } : {}),

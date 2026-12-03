@@ -476,3 +476,36 @@ it('stores a new shopping identity atomically and rejects the stale confirmed pl
   expect(await currentTab.save(plan, current)).toMatchObject({ status: 'saved', bundle: { shoppingEpoch: 1 } });
   expect(await currentTab.save(plan, { ...current, newShoppingScope: true })).toMatchObject({ status: 'saved', bundle: { shoppingEpoch: 2 } });
 });
+
+describe('guest menu history', () => {
+  it('archives the previous selection when a new set replaces it', async () => {
+    const plan = fixture();
+    const store = storage();
+    const registry = createTrustedCatalogRegistry([plan.inputs.catalog]);
+    const adapter = createActivePlanAdapter(() => store, registry);
+    expect(await adapter.load()).toEqual({ status: 'missing' });
+    expect((await adapter.save(plan, current)).status).toBe('saved');
+    expect((await adapter.save(plan, { isCurrent: () => false, newShoppingScope: true })).status).toBe('cancelled');
+    expect(store.getItem('mealplan:guest:menu-history:v1')).toBeNull();
+    expect((await adapter.save(plan, current)).status).toBe('saved');
+    expect(store.getItem('mealplan:guest:menu-history:v1')).toBeNull();
+    expect((await adapter.save(plan, { ...current, newShoppingScope: true })).status).toBe('saved');
+    expect(JSON.parse(store.getItem('mealplan:guest:menu-history:v1') ?? '[]')).toMatchObject([
+      { start: '2026-10-28', purchaseKopecks: '40000', meals: [{ name: 'test' }, { name: 'test' }, { name: 'test' }, { name: 'test' }] },
+    ]);
+  });
+});
+
+it('keeps new menus usable and reports a corrupted history without overwriting it', async () => {
+  const plan = fixture();
+  const store = storage();
+  const registry = createTrustedCatalogRegistry([plan.inputs.catalog]);
+  const adapter = createActivePlanAdapter(() => store, registry);
+  store.map.set('mealplan:guest:menu-history:v1', 'broken');
+  expect(await adapter.load()).toEqual({ status: 'missing' });
+  expect((await adapter.save(plan, current)).status).toBe('saved');
+  expect(await adapter.save(plan, { ...current, newShoppingScope: true })).toMatchObject({
+    status: 'saved', bundle: { historySaveFailed: true, shoppingEpoch: 1 },
+  });
+  expect(store.getItem('mealplan:guest:menu-history:v1')).toBe('broken');
+});

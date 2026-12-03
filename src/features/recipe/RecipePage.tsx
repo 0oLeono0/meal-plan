@@ -1,3 +1,4 @@
+import type { useFavorites } from '../saved/useFavorites';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RecipeImage } from '../../shared/RecipeImage';
 import { CalculationNote } from '../../shared/CalculationNote';
@@ -52,9 +53,10 @@ function NutritionValues({ fact }: { fact: NutritionFact }) {
   const values = fact.status === 'known' ? formatNutrition(fact.value) : null;
   return <>{(['calories', 'protein', 'fat', 'carbohydrates'] as const).map((key, index) => <div key={key} className="min-w-0"><dt>{['Калории', 'Белки', 'Жиры', 'Углеводы'][index]}</dt><dd className="tabular-nums">{values ? `${values[key]} ${key === 'calories' ? 'ккал' : 'г'}` : 'Нет подтверждённых данных'}</dd></div>)}</>;
 }
-export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRetrySave, requestAlternatives, onReplaceMeal }: {
+export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePortions, onRetrySave, requestAlternatives, onReplaceMeal }: {
   snapshot: GenerationSnapshot;
   catalog: CatalogLoadResult | null;
+  favorites: ReturnType<typeof useFavorites>;
   onRetry(source: 'plan' | 'catalog'): Promise<unknown>;
   onChangePortions(target: MealEditTarget, multiplier: MealPortionMultiplier, expectedPlan: ActivePlanEnvelope, returnRoute: string, expectedRevision?: number): void;
   onRetrySave(): void;
@@ -68,6 +70,7 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   const catalogReturn = typeof location.state?.recipeCatalogReturn === 'string'
     && /^\/recipes(?:\?[^#]*)?$/.test(location.state.recipeCatalogReturn)
     ? location.state.recipeCatalogReturn as string : null;
+  const savedReturn = location.state?.savedRecipeReturn === true;
   const navigate = useNavigate();
   const [retrying, setRetrying] = useState(false);
   const [choice, setChoice] = useState<{ location: typeof location; target: MealEditTarget; recipeName: string; trigger: HTMLElement } | null>(null);
@@ -111,13 +114,17 @@ export function RecipePage({ snapshot, catalog, onRetry, onChangePortions, onRet
   const editingHere = snapshot.intent === 'edit' && (portionEdit || sourceVisit || (snapshot.status === 'succeeded' && replacementSavedHere)
     || snapshot.status === 'saving' || snapshot.status === 'memory-only');
   return <section className="plan-read-model [overflow-wrap:anywhere] max-w-[960px] mx-auto" data-instance-id={view.instance?.id}>
-    <Link className="recipe-back" to={catalogReturn ?? view.returnTo}><span aria-hidden="true">← </span>{catalogReturn ? 'К каталогу' : 'К меню'}</Link>
+    <Link className="recipe-back" to={savedReturn ? '/saved' : catalogReturn ?? view.returnTo}><span aria-hidden="true">← </span>{savedReturn ? 'К избранному' : catalogReturn ? 'К каталогу' : 'К меню'}</Link>
     <div className="recipe-hero">
     <header className="recipe-heading screen-heading">
       <h1 id="recipe-title" ref={heading} tabIndex={-1}>{view.recipe.name}</h1>
       {view.instance && <p>{formatDateOnly(view.instance.date)} · {slotNames[view.instance.slot]}</p>}
       <p>Время приготовления: {view.recipe.cookingMinutes} мин</p>
-      <Link className="primary action-link recipe-start-cooking" to={pathname.replace(/\/$/, '') + '/cook' + search + hash} state={{ ...location.state, cookingFromRecipe: route + hash }}>Начать готовить</Link>
+      <div className="flex flex-wrap gap-2 recipe-start-cooking">
+      <Link className="primary action-link" to={pathname.replace(/\/$/, '') + '/cook' + search + hash} state={{ ...location.state, cookingFromRecipe: route + hash }}>Начать готовить</Link>
+      <Button aria-pressed={favorites.ids.includes(view.recipe.id)} onClick={() => favorites.toggle(view.recipe.id)}>В избранное</Button>
+      </div>
+      {favorites.error && <p role="alert">Не удалось загрузить или изменить избранное. Попробуйте ещё раз.</p>}
     </header>
     <RecipeImage catalogVersion={view.catalogVersion} recipeId={view.recipe.id} name={view.recipe.name} priority />
     <div className="recipe-meta">

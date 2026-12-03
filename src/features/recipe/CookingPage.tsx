@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, ConfirmDialog } from '../../shared/ui';
 
 type Timer = { remaining: number; endsAt: number | null };
-const storageKey = 'mealplan:guest:cooked:v1';
+import { recordCooking } from '../../adapters/savedMeals';
 
 function stepDuration(step: string) {
   const durations = [...step.matchAll(/(?:^|[^\d,.])(\d+(?:\s*[–—-]\s*\d+)?)\s+(минут(?:у|ы)?|секунд(?:у|ы)?)(?![\p{L}])/gu)];
@@ -123,10 +123,7 @@ export function CookingPage({ name, recipeId, instanceId, steps, portionNote, on
 
   function complete() {
     try {
-      const current: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-      if (!Array.isArray(current)) throw new Error('Invalid cooking history');
-      const record = { recipeId, instanceId, completedAt: new Date().toISOString() };
-      localStorage.setItem(storageKey, JSON.stringify([...current.slice(-499), record]));
+      recordCooking(window.localStorage, { recipeId, instanceId, completedAt: new Date().toISOString() });
       onExit();
     } catch {
       setSaveError(true);

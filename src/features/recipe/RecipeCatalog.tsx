@@ -70,7 +70,10 @@ export function RecipeCatalog({ result, reload }: {
   }
 
   return <section className="recipe-catalog mx-auto grid max-w-[1080px] gap-4">
-    <h1 tabIndex={-1}>Каталог рецептов</h1>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h1 tabIndex={-1}>Каталог рецептов</h1>
+      <Link to="/saved" className="action-link">Избранное</Link>
+    </div>
     <section className="card grid gap-3" aria-label="Поиск и фильтры">
       <label className="grid gap-1">
         Поиск по названию

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test('guest favorites survive reload and can be removed from a recipe', async ({ page }) => {
   await page.goto('/recipe/familiar-syrniki');
-  const favorite = page.getByRole('button', { name: 'В избранное', exact: true });
+  const favorite = page.getByRole('button', { name: 'Избранное', exact: true });
   await expect(favorite).toHaveAttribute('aria-pressed', 'false');
   await favorite.click();
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
@@ -67,4 +67,35 @@ test('previous menu survives replacement, restores settings and can be deleted',
   await page.reload();
   await expect(current).toHaveCount(1);
   await expect(archived).toHaveCount(0);
+});
+
+test('direct recipes lead to the catalog and mobile navigation labels stay on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/recipe/familiar-syrniki');
+  await expect(page.getByRole('heading', { level: 1, name: /Сырники/ })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Основные разделы' });
+  await expect(nav.getByRole('link', { name: 'Рецепты', exact: true })).toHaveClass(/nav-current-section/);
+  const wrapped = () => nav.locator('a > span, button > span').evaluateAll(labels => labels.filter(label => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length > 1;
+  }).map(label => label.textContent));
+  expect(await wrapped()).toEqual([]);
+  await page.getByRole('link', { name: 'К каталогу' }).click();
+  await expect(page).toHaveURL('/recipes');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await nav.getByRole('link', { name: 'Покупки' }).click();
+  await expect(page).toHaveURL('/shopping');
+  expect(await wrapped()).toEqual([]);
+});
+
+test('favorite card keeps the name and cooking time next to its photo on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('mealplan:guest:favorites:v1', '["familiar-syrniki"]'));
+  await page.goto('/saved');
+  const recipe = page.getByRole('main').getByRole('link', { name: /Сырники/ });
+  await expect(recipe).toBeVisible();
+  const photo = await recipe.locator('figure').boundingBox();
+  const duration = await recipe.getByText(/^\d+ мин$/).boundingBox();
+  expect(duration!.x).toBeGreaterThan(photo!.x + photo!.width);
 });

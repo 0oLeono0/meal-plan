@@ -533,7 +533,7 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   const { pathname, search, state } = useLocation();
   const recipeSection = pathname.startsWith('/recipe/')
     ? new URLSearchParams(search).has('instance') ? '/menu'
-      : state?.savedRecipeReturn === true ? '/saved' : typeof state?.recipeCatalogReturn === 'string' ? '/recipes' : null
+      : state?.savedRecipeReturn === true ? '/saved' : '/recipes'
     : null;
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);

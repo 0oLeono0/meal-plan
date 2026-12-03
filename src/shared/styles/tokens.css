@@ -454,16 +454,23 @@ body { margin: 0; min-width: 0; }
 .catalog-grid { margin: 0; padding: 0; list-style: none; }
 .catalog-recipe-link img { display: block; height: auto; }
 .app-shell .catalog-recipe-link:hover .font-semibold { text-decoration: underline; }
-.app-shell .recipe-heading .recipe-start-cooking { width: fit-content; max-width: 100%; margin-top: var(--space-sm); }
+.recipe-start-cooking { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-sm); margin-top: var(--space-sm); }
+.app-shell .recipe-favorite { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); }
+.recipe-favorite svg { flex: 0 0 auto; }
+.app-shell .recipe-favorite[aria-pressed=true] { border-color: var(--color-accent); color: var(--color-accent); }
+.recipe-favorite[aria-pressed=true] svg { fill: currentColor; }
+.app-shell .catalog-saved-link { min-height: var(--target-size); border: 1px solid var(--color-border); background: var(--color-surface); }
+.app-shell .catalog-saved-link:hover { background: var(--color-selected); }
 @media (max-width: 639px) {
   .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-filters label:last-child { grid-column: span 2; }
   .catalog-recipe-link { grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr); overflow-wrap: anywhere; }
 }
 @media (max-width: 479px) {
-  .app-nav { gap: var(--space-xs); }
-  .app-shell .app-nav :is(a, button) { padding-inline: 2px; font-size: .8125rem; }
+  .app-nav { column-gap: 0; }
+  .app-shell .app-nav :is(a, button) { padding-inline: 1px; font-size: .75rem; }
 }
+.app-shell .recipe-hero ~ :is(section, details) dd { margin-inline-start: 0; font-weight: 600; }
 
 .app-shell .cooking-mode :is(h1, .card) { margin: 0; }
 .app-shell .cooking-mode .card > p:last-child { margin-bottom: 0; }
@@ -475,6 +482,24 @@ body { margin: 0; min-width: 0; }
 .app-shell .cooking-mode article p { line-height: 1.45; }
 .app-shell .cooking-mode .cooking-timer p { margin: 0; }
 
-.app-shell .saved-page :is(h1, h2, p, .card, figure) { margin: 0; }
-.app-shell .saved-navigation .primary, .app-shell .recipe-start-cooking .primary { width: auto; }
-.app-shell .saved-page summary { min-height: var(--target-size); align-content: center; cursor: pointer; }
+.app-shell .saved-page > :is(h1, p, .card),
+.app-shell .saved-page :is(.card > h2, .card > p, .catalog-grid > .card, .catalog-recipe-link figure, .catalog-recipe-link .hint) { margin: 0; }
+.app-shell :is(.saved-navigation .primary, .saved-action, .recipe-start-cooking .primary) { width: auto; }
+.app-shell .saved-navigation a:not([aria-current]) { border: 1px solid var(--color-border); }
+.app-shell .saved-navigation a:not([aria-current]):hover { background: var(--color-selected); }
+.history-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: var(--space-sm); margin: 0; }
+.history-facts > div { min-width: 0; padding: var(--space-sm); border-radius: var(--radius-field); background: var(--color-canvas); }
+.history-facts dt { color: var(--color-muted); font-size: var(--text-label); }
+.history-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.history-meals { border-block: 1px solid var(--color-divider); }
+.app-shell .history-meals summary { min-height: var(--target-size); padding-block: var(--space-sm); cursor: pointer; font-weight: 600; }
+.history-day { padding-bottom: var(--space-sm); }
+.history-day h3 { margin: 0; font-size: var(--text-label); }
+.history-day ul { display: grid; gap: var(--space-xs); padding: 0; margin: var(--space-xs) 0; list-style: none; }
+.history-day li { display: grid; grid-template-columns: minmax(0, 5rem) minmax(0, 1fr); gap: var(--space-sm); }
+.app-shell .history-day .hint { margin: 0; }
+.history-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+@media (max-width: 479px) {
+  .history-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-shell .history-actions :is(a, button) { padding-inline: var(--space-xs); }
+}

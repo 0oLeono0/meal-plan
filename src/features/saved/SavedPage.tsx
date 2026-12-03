@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { ActiveBundle } from '../../adapters/activePlan';
 import { COOKED_KEY, HISTORY_LIMIT, MENU_HISTORY_KEY, cookedCount, historyEntry, readMenuHistory, removeMenuHistory, type MenuHistoryEntry } from '../../adapters/savedMeals';
 import type { CatalogLoadResult } from '../../domain/catalog';
+import { calendarDates } from '../../domain/plan';
 import { formatCurrency, formatDateOnly } from '../../domain/presentation';
 import { RecipeImage } from '../../shared/RecipeImage';
 import { Button, ConfirmDialog } from '../../shared/ui';
@@ -54,15 +55,17 @@ function Favorites({ catalog, favorites, reloadCatalog }: {
     </div>}
     {catalog.status === 'invalid' ? <div role="alert" className="notice">
       <p>Не удалось загрузить каталог рецептов.</p>
-      <Button disabled={loading} onClick={() => { setLoading(true); void reloadCatalog().finally(() => setLoading(false)); }}>Повторить загрузку каталога</Button>
+      <Button disabled={loading} onClick={() => { setLoading(true); void reloadCatalog().finally(() => setLoading(false)); }}>{loading ? 'Загружаем каталог…' : 'Повторить загрузку каталога'}</Button>
     </div> : favorites.ids.length > 0 ? <ul className="catalog-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {favorites.ids.map(id => {
         const recipe = catalog.catalog.recipes.find(item => item.id === id);
         return <li key={id} className="card min-w-0">
           {recipe ? <Link to={'/recipe/' + encodeURIComponent(id)} state={{ savedRecipeReturn: true }} className="catalog-recipe-link grid gap-2 no-underline">
             <RecipeImage catalogVersion={catalog.catalog.version} recipeId={id} name={recipe.name} decorative />
-            <span className="font-semibold">{recipe.name}</span>
-            <span className="hint">{recipe.cookingMinutes} мин</span>
+            <div className="grid min-w-0 content-center gap-1">
+              <span className="font-semibold">{recipe.name}</span>
+              <span className="hint">{recipe.cookingMinutes} мин</span>
+            </div>
           </Link> : <div className="grid gap-2">
             <p>Рецепт недоступен в текущем каталоге.</p><Button onClick={() => favorites.toggle(id)}>Убрать из избранного</Button>
           </div>}
@@ -70,7 +73,7 @@ function Favorites({ catalog, favorites, reloadCatalog }: {
       })}
     </ul> : !favorites.error && <div className="card grid gap-2 justify-items-start">
       <p>В избранном пока нет рецептов</p>
-      <Link className="action-link" to="/recipes">Открыть каталог</Link>
+      <Link className="action-link primary saved-action" to="/recipes">Открыть каталог</Link>
     </div>}
   </>;
 }
@@ -111,23 +114,32 @@ function MenuHistory({ active, onRepeat }: { active: ActiveBundle | null; onRepe
       {archive === null && <Button onClick={() => setArchive(loadHistory())}>Повторить загрузку истории</Button>}
     </div>}
     {!current && archive?.length === 0 && <div className="card grid gap-2 justify-items-start">
-      <p>История меню пока пуста</p><Link className="action-link" to="/plan/new">Составить меню</Link>
+      <p>История меню пока пуста</p><Link className="action-link primary saved-action" to="/plan/new">Составить меню</Link>
     </div>}
     {[...(current ? [current] : []), ...older].map(entry => <article key={entry.id} className="card grid gap-3">
       <h2>{entry.id === current?.id ? 'Текущее меню' : range(entry)}</h2>
       {entry.id === current?.id && <p className="hint">{range(entry)}</p>}
-      <p>Покупки ≈ {formatCurrency(BigInt(entry.purchaseKopecks))} · {entry.calories} ккал на человека в день</p>
+      <dl className="history-facts">
+        <div><dt>Покупки</dt><dd>≈ {formatCurrency(BigInt(entry.purchaseKopecks))}</dd></div>
+        <div><dt>На человека в день</dt><dd>{entry.calories} ккал</dd></div>
+      </dl>
       {entry.meals.length > 0
-        ? <details><summary>Блюда меню</summary>
-          <ul className="grid gap-1">
-            {entry.meals.map(meal => <li key={meal.id}>
-              {formatDateOnly(meal.date)} · {slotLabels[meal.slot]} · {meal.name}
-            </li>)}
-          </ul>
+        ? <details className="history-meals"><summary>Блюда меню</summary>
+          {calendarDates(entry.start, Number(entry.settings.days)).map(date => {
+            const meals = entry.meals.filter(meal => meal.date === date);
+            return meals.length > 0 && <div key={date} className="history-day">
+              {entry.start !== entry.end && <h3>{formatDateOnly(date)}</h3>}
+              <ul>
+                {meals.map(meal => <li key={meal.id}>
+                  <span className="hint">{slotLabels[meal.slot]}</span><span>{meal.name}</span>
+                </li>)}
+              </ul>
+            </div>;
+          })}
         </details>
         : <p>В меню нет блюд.</p>}
-      <div className="flex flex-wrap gap-2">
-        {entry.id === current?.id && <Link className="action-link" to="/menu">Открыть меню</Link>}
+      <div className="history-actions">
+        {entry.id === current?.id && <Link className="action-link primary saved-action" to="/menu">Открыть меню</Link>}
         <Button onClick={event => setAction({ kind: 'repeat', entry, trigger: event.currentTarget })}>Повторить настройки</Button>
         {entry.id !== current?.id && <Button onClick={event => setAction({ kind: 'remove', entry, trigger: event.currentTarget })}>Удалить из истории</Button>}
       </div>

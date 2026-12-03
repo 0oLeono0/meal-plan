@@ -1,0 +1,101 @@
+import { generateRealPlan } from './plan-fixtures';
+import { expect, test } from '@playwright/test';
+
+test('guest favorites survive reload and can be removed from a recipe', async ({ page }) => {
+  await page.goto('/recipe/familiar-syrniki');
+  const favorite = page.getByRole('button', { name: 'Избранное', exact: true });
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Моё', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Избранные рецепты' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: /Сырники/ }).click();
+  await page.getByRole('link', { name: 'К избранному' }).click();
+  await page.getByRole('main').getByRole('link', { name: /Сырники/ }).click();
+  await favorite.click();
+  await page.getByRole('link', { name: 'К избранному' }).click();
+  await expect(page.getByText('В избранном пока нет рецептов')).toBeVisible();
+});
+
+test('saved views fit mobile and desktop and read existing cooking marks', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mealplan:guest:cooked:v1',
+    JSON.stringify([{ recipeId: 'familiar-syrniki', completedAt: '2026-12-02T10:00:00.000Z' }])));
+  await page.goto('/saved?view=history');
+  await expect(page.getByRole('heading', { name: 'История меню' })).toBeVisible();
+  await expect(page.getByText('Приготовлено блюд: 1')).toBeVisible();
+  await expect(page.getByText('История меню пока пуста')).toBeVisible();
+  for (const width of [360, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test('previous menu survives replacement, restores settings and can be deleted', async ({ page }) => {
+  test.setTimeout(95_000);
+  await generateRealPlan(page, 1);
+  await page.getByRole('link', { name: 'Новое меню' }).click();
+  await page.getByLabel('Число дней', { exact: true }).fill('2');
+  for (let step = 2; step <= 4; step++) {
+    await page.getByRole('button', { name: 'Далее', exact: true }).click();
+    await expect(page.getByText('Шаг ' + step + ' из 4')).toBeVisible();
+    if (step === 2) await page.getByLabel('Бюджет на 2 дня').fill('5000');
+    if (step < 4) await page.waitForTimeout(270);
+  }
+  await page.getByRole('button', { name: 'Составить меню', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Составить меню с новыми настройками?' })
+    .getByRole('button', { name: /^Составить/ }).click();
+  await expect(page.getByRole('heading', { name: 'Меню на 2 дня', exact: true })).toBeVisible({ timeout: 35_000 });
+  await page.goto('/saved?view=history');
+  const current = page.getByRole('article').filter({ hasText: 'Текущее меню' });
+  const archived = page.getByRole('article').filter({ hasNotText: 'Текущее меню' });
+  await expect(current).toHaveCount(1);
+  await expect(archived).toHaveCount(1);
+  await archived.getByText('Блюда меню').click();
+  await expect(archived.getByRole('listitem')).toHaveCount(4);
+  await archived.getByRole('button', { name: 'Повторить настройки' }).click();
+  await page.getByRole('button', { name: 'Открыть мастер' }).click();
+  await expect(page.getByLabel('Число дней', { exact: true })).toHaveValue('1');
+  await page.goto('/saved?view=history');
+  await archived.getByRole('button', { name: 'Удалить из истории' }).click();
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(archived).toHaveCount(1);
+  await archived.getByRole('button', { name: 'Удалить из истории' }).click();
+  await page.getByRole('button', { name: 'Удалить меню', exact: true }).click();
+  await expect(archived).toHaveCount(0);
+  await page.reload();
+  await expect(current).toHaveCount(1);
+  await expect(archived).toHaveCount(0);
+});
+
+test('direct recipes lead to the catalog and mobile navigation labels stay on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/recipe/familiar-syrniki');
+  await expect(page.getByRole('heading', { level: 1, name: /Сырники/ })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Основные разделы' });
+  await expect(nav.getByRole('link', { name: 'Рецепты', exact: true })).toHaveClass(/nav-current-section/);
+  const wrapped = () => nav.locator('a > span, button > span').evaluateAll(labels => labels.filter(label => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length > 1;
+  }).map(label => label.textContent));
+  expect(await wrapped()).toEqual([]);
+  await page.getByRole('link', { name: 'К каталогу' }).click();
+  await expect(page).toHaveURL('/recipes');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await nav.getByRole('link', { name: 'Покупки' }).click();
+  await expect(page).toHaveURL('/shopping');
+  expect(await wrapped()).toEqual([]);
+});
+
+test('favorite card keeps the name and cooking time next to its photo on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('mealplan:guest:favorites:v1', '["familiar-syrniki"]'));
+  await page.goto('/saved');
+  const recipe = page.getByRole('main').getByRole('link', { name: /Сырники/ });
+  await expect(recipe).toBeVisible();
+  const photo = await recipe.locator('figure').boundingBox();
+  const duration = await recipe.getByText(/^\d+ мин$/).boundingBox();
+  expect(duration!.x).toBeGreaterThan(photo!.x + photo!.width);
+});

@@ -1,3 +1,4 @@
+import { archiveMenu } from './savedMeals';
 import { encodePlanEnvelope, validateActivePlanEnvelope } from '../domain/plan';
 import type { ActivePlanEnvelope } from '../domain/plan';
 import { projectPlan } from '../domain/planProjection';
@@ -21,6 +22,7 @@ interface ActivePlanMetadata {
 }
 export interface ActiveBundle extends ActivePlanMetadata {
   readonly shoppingEpoch?: number;
+  readonly historySaveFailed?: true;
   readonly plan: ActivePlanEnvelope;
   readonly projections: readonly PlanProjection[];
 }
@@ -113,6 +115,7 @@ export function validateActiveBundle(input: unknown, registry: TrustedCatalogReg
 export function createActivePlanAdapter(getStorage: () => PlanStorage = () => window.localStorage, registry: TrustedCatalogRegistry = trustedCatalogs): ActivePlanPort {
   let writable = false, inspectedRaw: string | null = null;
   let shoppingEpoch: number | undefined;
+  let inspectedBundle: ActiveBundle | undefined;
   const revisions = new WeakMap<ActivePlanEnvelope, string>();
   return {
     isCurrent(plan) {
@@ -123,6 +126,7 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
     async load() {
       writable = false;
       shoppingEpoch = undefined;
+      inspectedBundle = undefined;
       let raw: string | null;
       try { raw = getStorage().getItem(ACTIVE_PLAN_KEY); } catch { return { status: 'error' }; }
       inspectedRaw = raw;
@@ -149,6 +153,7 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
         writable = true;
         revisions.set(checked.bundle.plan, raw);
         const bundle = shoppingEpoch === undefined ? checked.bundle : Object.freeze({ ...checked.bundle, shoppingEpoch });
+        inspectedBundle = bundle;
         return { status: 'loaded', bundle };
       } catch { return { status: 'corrupt' }; }
     },
@@ -170,12 +175,18 @@ export function createActivePlanAdapter(getStorage: () => PlanStorage = () => wi
         if (storage.getItem(ACTIVE_PLAN_KEY) !== inspectedRaw) { writable = false; return { status: 'blocked' }; }
         if (!writable) return { status: 'blocked' };
         if (!isCurrent()) return { status: 'cancelled' };
+        let historySaveFailed: true | undefined;
+        if (newShoppingScope && inspectedBundle) {
+          try { archiveMenu(storage, inspectedBundle); }
+          catch { historySaveFailed = true; }
+        }
         storage.setItem(ACTIVE_PLAN_KEY, raw);
         inspectedRaw = raw;
         shoppingEpoch = nextEpoch;
         revisions.set(checked.bundle.plan, raw);
         const bundle = shoppingEpoch === undefined ? checked.bundle : Object.freeze({ ...checked.bundle, shoppingEpoch });
-        return { status: 'saved', bundle };
+        inspectedBundle = bundle;
+        return { status: 'saved', bundle: historySaveFailed ? Object.freeze({ ...bundle, historySaveFailed }) : bundle };
       } catch { return { status: 'error' }; }
     },
   };

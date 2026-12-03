@@ -136,15 +136,19 @@ for (const navigateAway of [true, false]) test(`catalog adapter failure retries 
 test('real Tab Enter and Space open composition and return focus to the exact day card', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSyntheticPlan(page, { days: 3 });
-  const link = page.locator('[data-instance-id="synthetic-2026-10-01-breakfast"]').getByRole('link');
+  const link = page.locator('article[data-instance-id="synthetic-2026-10-01-breakfast"]').getByRole('link');
   for (let n = 0; n < 40 && !await link.evaluate(node => node === document.activeElement); n++) await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  const recipeActions = [/^×0,5/, /^×1 /, /^×2 /, /^Заменить в меню$/];
-  for (const name of recipeActions) {
+  const recipeActions = [
+    page.getByRole('link', { name: 'Начать готовить' }),
+    page.getByRole('button', { name: 'Избранное', exact: true }),
+    ...[/^×0,5/, /^×1 /, /^×2 /, /^Заменить в меню$/].map(name => page.getByRole('button', { name })),
+  ];
+  for (const action of recipeActions) {
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name })).toBeFocused();
+    await expect(action).toBeFocused();
   }
   const calculation = page.getByText('Как считаем', { exact: true });
   await page.keyboard.press('Tab');
@@ -165,9 +169,9 @@ test('real Tab Enter and Space open composition and return focus to the exact da
   await expect(summary).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(calculation).toBeFocused();
-  for (const name of [...recipeActions].reverse()) {
+  for (const action of [...recipeActions].reverse()) {
     await page.keyboard.press('Shift+Tab');
-    await expect(page.getByRole('button', { name })).toBeFocused();
+    await expect(action).toBeFocused();
   }
   await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('link', { name: 'К меню', exact: true })).toBeFocused();

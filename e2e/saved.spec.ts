@@ -33,6 +33,52 @@ test('saved views fit mobile and desktop and read existing cooking marks', async
   }
 });
 
+test('favorite weeks survive history deletion and can restore settings or be removed', async ({ page }) => {
+  const entry = {
+    id: 'favorite-week-example', start: '2026-12-03', end: '2026-12-04',
+    purchaseKopecks: '50000', calories: '1535',
+    meals: [{ id: 'meal-1', recipeId: 'familiar-syrniki', date: '2026-12-03', slot: 'breakfast', name: 'Сырники' }],
+    settings: {
+      step: 4, people: '2', days: '2', goal: 'maintain', budget: '3000',
+      cookingTime: '30', variety: 'medium', restrictions: [], exclusionIds: [], home: [],
+      manualNutrition: { calories: '', protein: '', fat: '', carbohydrates: '' },
+      targetSource: { kind: 'manual' },
+    } satisfies SettingsDraft,
+  };
+  await page.goto('/saved?view=weeks');
+  await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
+  await page.evaluate(entry => localStorage.setItem('mealplan:guest:menu-history:v1', JSON.stringify([entry])), entry);
+  await page.getByRole('link', { name: 'Открыть историю' }).click();
+  const favorite = page.getByRole('button', { name: 'Избранная неделя' });
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Удалить из истории' }).click();
+  await page.getByRole('button', { name: 'Удалить меню', exact: true }).click();
+  await expect(page.getByText('История меню пока пуста')).toBeVisible();
+  await page.getByRole('link', { name: 'Недели', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Избранные недели' })).toBeVisible();
+  await expect(page.getByRole('article')).toContainText('Сырники');
+  await expect(page.getByRole('article')).toContainText('1535 ккал');
+  for (const width of [360, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByRole('button', { name: 'Повторить настройки' }).click();
+  await page.getByRole('button', { name: 'Открыть мастер' }).click();
+  await expect(page.getByLabel('Число дней', { exact: true })).toHaveValue('2');
+  await page.goto('/saved?view=weeks');
+  await page.getByRole('button', { name: 'Убрать из избранного' }).click();
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Убрать из избранного' }).click();
+  await page.getByRole('button', { name: 'Убрать неделю', exact: true }).click();
+  await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
+});
+
 test('previous menu survives replacement, restores settings and can be deleted', async ({ page }) => {
   test.setTimeout(95_000);
   await generateRealPlan(page, 1);
@@ -53,6 +99,9 @@ test('previous menu survives replacement, restores settings and can be deleted',
   const archived = page.getByRole('article').filter({ hasNotText: 'Текущее меню' });
   await expect(current).toHaveCount(1);
   await expect(archived).toHaveCount(1);
+  const favoriteCurrent = current.getByRole('button', { name: 'Избранная неделя' });
+  await favoriteCurrent.click();
+  await expect(favoriteCurrent).toHaveAttribute('aria-pressed', 'true');
   await archived.getByText('Блюда меню').click();
   await expect(archived.getByRole('listitem')).toHaveCount(4);
   await archived.getByRole('button', { name: 'Повторить настройки' }).click();

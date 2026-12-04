@@ -7,9 +7,12 @@ import { roundHalfUp } from '../domain/quantities';
 import type { SettingsDraft } from '../domain/settings';
 
 export const FAVORITES_KEY = 'mealplan:guest:favorites:v1';
+export const FAVORITE_WEEKS_KEY = 'mealplan:guest:favorite-weeks:v1';
 export const MENU_HISTORY_KEY = 'mealplan:guest:menu-history:v1';
 export const COOKED_KEY = 'mealplan:guest:cooked:v1';
 export const HISTORY_LIMIT = 30;
+const FAVORITE_WEEKS_LIMIT = 30;
+const MAX_SNAPSHOT_LIST_LENGTH = 1_000_000;
 
 type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
 const text = (value: unknown, limit: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= limit;
@@ -108,6 +111,26 @@ export function historyEntry(bundle: ActiveBundle): MenuHistoryEntry | undefined
 export function readMenuHistory(storage: StoragePort): MenuHistoryEntry[] {
   const entries = readList(storage, MENU_HISTORY_KEY, HISTORY_LIMIT + 1, 1_000_000);
   if (!entries.every(isHistoryEntry) || new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Error('Invalid menu history');
+  return entries;
+}
+
+export function readFavoriteWeeks(storage: StoragePort): MenuHistoryEntry[] {
+  const entries = readList(storage, FAVORITE_WEEKS_KEY, FAVORITE_WEEKS_LIMIT, MAX_SNAPSHOT_LIST_LENGTH);
+  if (!entries.every(isHistoryEntry) || new Set(entries.map(entry => entry.id)).size !== entries.length) {
+    throw new Error('Invalid favorite weeks');
+  }
+  return entries;
+}
+
+export function setFavoriteWeek(storage: StoragePort, entry: MenuHistoryEntry, selected: boolean): MenuHistoryEntry[] {
+  const entries = readFavoriteWeeks(storage).filter(item => item.id !== entry.id);
+  if (selected) {
+    if (!isHistoryEntry(entry) || entries.length >= FAVORITE_WEEKS_LIMIT) throw new Error('Cannot add favorite week');
+    entries.unshift(entry);
+  }
+  const raw = JSON.stringify(entries);
+  if (raw.length > MAX_SNAPSHOT_LIST_LENGTH) throw new Error('Favorite weeks exceed their size limit');
+  storage.setItem(FAVORITE_WEEKS_KEY, raw);
   return entries;
 }
 

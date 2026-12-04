@@ -1,14 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 test('profile persists and fills a new wizard at mobile and desktop widths', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/saved');
-  await page.getByRole('navigation', { name: 'Сохранённое' }).getByRole('link', { name: 'Профиль', exact: true }).click();
+  const sections = page.getByRole('navigation', { name: 'Сохранённое' });
+  await expect(sections.getByRole('link')).toHaveCount(4);
+  const widths = await sections.getByRole('link').evaluateAll(links => links.map(link => Math.round(link.getBoundingClientRect().width)));
+  expect(new Set(widths).size).toBe(1);
+  await sections.getByRole('link', { name: 'Профиль', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Сохранить профиль' })).toBeDisabled();
   await page.getByLabel('Количество человек').fill('11');
-  await page.getByRole('button', { name: 'Сохранить профиль' }).click();
+  const save = page.getByRole('button', { name: 'Сохранить профиль' });
+  const primaryNavigation = page.getByRole('navigation', { name: 'Основные разделы' });
+  await expect.poll(async () => {
+    const { y, height } = (await save.boundingBox())!;
+    return y >= 0 && y + height <= (await primaryNavigation.boundingBox())!.y;
+  }).toBe(true);
+  await save.click();
   await expect(page.getByText('Укажите от 1 до 10 человек')).toBeVisible();
   await expect(page.getByLabel('Количество человек')).toBeFocused();
   await page.getByLabel('Количество человек').fill('4');
@@ -24,6 +34,12 @@ test('profile persists and fills a new wizard at mobile and desktop widths', asy
   for (const width of [360, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const group = page.getByRole('group', { name: 'Ограничения питания' });
+    const checkbox = group.getByRole('checkbox', { name: 'Без рыбы' });
+    const bounds = (await group.boundingBox())!;
+    const control = (await checkbox.boundingBox())!;
+    expect(control.x).toBeGreaterThanOrEqual(bounds.x);
+    expect(control.x + control.width).toBeLessThanOrEqual(bounds.x + bounds.width);
   }
   await page.goto('/plan/new');
   await expect(page.getByLabel('Число людей', { exact: true })).toHaveValue('4');

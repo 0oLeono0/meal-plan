@@ -104,9 +104,9 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
       void onReset().then(success => { if (active.current) { setResetPending(false); if (success) { touched.current = false; setResetOpen(false); setErrors({}); } } });
     }} />}
     <h1 id="wizard-title" tabIndex={-1}>{titles[draft.step - 1]}</h1>
-    {draft.step === 1 && onApplyProfile && <Button onClick={event => setProfileTrigger(event.currentTarget)}>Загрузить настройки профиля</Button>}
+    {draft.step === 1 && onApplyProfile && <Button className="wizard-profile-action" onClick={event => setProfileTrigger(event.currentTarget)}>Загрузить настройки профиля</Button>}
     {profileTrigger && <ConfirmDialog returnFocus={profileTrigger} title="Загрузить настройки профиля?"
-      description="В черновик будут скопированы количество человек, бюджет, время готовки, диеты и исключения."
+      description="Возьмём из профиля число людей, бюджет, время готовки, диеты и исключённые продукты."
       cancelLabel="Отмена" confirmLabel="Загрузить из профиля" onCancel={() => setProfileTrigger(null)} onConfirm={() => {
         touched.current = true;
         onApplyProfile?.();

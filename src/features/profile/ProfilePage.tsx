@@ -49,7 +49,11 @@ export function ProfilePage({ initial, onChangeProfile }: {
     setSubmitted(true);
     const invalid = Object.keys(validateProfile(preferences))[0];
     if (invalid) {
-      requestAnimationFrame(() => (document.getElementById('profile-' + invalid) ?? document.getElementById(invalid))?.focus());
+      requestAnimationFrame(() => {
+        const field = document.getElementById('profile-' + invalid) ?? document.getElementById(invalid);
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: 'center' });
+      });
       return;
     }
     if (stored.status === 'corrupt') {
@@ -60,7 +64,7 @@ export function ProfilePage({ initial, onChangeProfile }: {
   }
 
   return <section className="profile-page mx-auto grid max-w-[720px] gap-4">
-    <Link className="back" to="/saved">К разделу «Моё»</Link>
+    <Link className="back profile-back" to="/saved"><span aria-hidden="true">←</span> К разделу «Моё»</Link>
     <div className="profile-intro grid gap-2">
       <h1 id="profile-title" tabIndex={-1}>Профиль</h1>
       <p className="hint">Настройки для новых меню сохраняются в этом браузере.</p>
@@ -76,28 +80,32 @@ export function ProfilePage({ initial, onChangeProfile }: {
         setSubmitted(false);
       }}>Повторить чтение</Button>
     </div>}
-    {stored.status !== 'error' && <form className="grid gap-4 min-w-0" onSubmit={save} noValidate>
+    {stored.status !== 'error' && <form className="profile-form grid gap-4 min-w-0" data-pinned={dirty || status !== 'idle' || undefined} onSubmit={save} noValidate>
       <div className="card profile-defaults grid gap-3 min-w-0">
         <h2>Параметры меню</h2>
         {identity.map(({ field, label, hint }) => {
           const id = 'profile-' + field;
           return <Field key={field} id={id} label={label} hint={hint} error={errors[field]}>
-            <input id={id} inputMode="numeric" value={draft[field]} onChange={event => change({ type: 'set', field, value: event.target.value })}
+            <input id={id} name={field} autoComplete="off" inputMode="numeric" value={draft[field]} onChange={event => change({ type: 'set', field, value: event.target.value })}
               aria-invalid={Boolean(errors[field])} aria-describedby={id + '-hint' + (errors[field] ? ' ' + id + '-error' : '')} />
           </Field>;
         })}
         <Field id="profile-cooking-time" label="Время приготовления">
-          <select id="profile-cooking-time" className="w-full px-3" value={draft.cookingTime}
+          <select id="profile-cooking-time" name="cookingTime" className="w-full px-3" value={draft.cookingTime}
             onChange={event => change({ type: 'cookingTime', value: event.target.value as SettingsDraft['cookingTime'] })}>
             <option value="15">До 15 минут</option><option value="30">До 30 минут</option>
             <option value="60">До 60 минут</option><option value="any">Любое</option>
           </select>
         </Field>
       </div>
-      <ExclusionsStep draft={draft} onChange={change} errors={errors} />
-      {status === 'error' && <p className="notice" role="alert">Не удалось сохранить профиль. Проверьте доступ к хранилищу и повторите.</p>}
-      {status === 'saved' && <p className="notice" role="status">Профиль сохранён</p>}
-      <Button id="profile-save" type="submit" variant="primary" className="justify-self-start" disabled={!dirty && stored.status !== 'corrupt'}>Сохранить профиль</Button>
+      <div className="profile-preferences">
+        <ExclusionsStep draft={draft} onChange={change} errors={errors} compact />
+      </div>
+      <div className="profile-actions">
+        {status === 'error' && <p className="profile-feedback field-error" role="alert">Не удалось сохранить профиль. Попробуйте ещё раз.</p>}
+        {status === 'saved' && <p className="profile-feedback profile-success" role="status">Профиль сохранён</p>}
+        <Button id="profile-save" type="submit" variant="primary" disabled={!dirty && stored.status !== 'corrupt'}>Сохранить профиль</Button>
+      </div>
     </form>}
     {replaceTrigger && <ConfirmDialog returnFocus={replaceTrigger} title="Заменить сохранённый профиль?"
       description="В этом браузере будут сохранены введённые настройки профиля."

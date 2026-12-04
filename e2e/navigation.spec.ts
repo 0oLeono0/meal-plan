@@ -122,6 +122,13 @@ test('shared type scale lets navigation labels grow with the user text size', as
   await page.addStyleTag({ content: ':root { font-size: 32px; }' });
   const after = await label.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   expect(after).toBe(before * 2);
+  const wrappedLabels = await page.getByRole('navigation', { name: 'Основные разделы' }).locator('a span').evaluateAll(labels =>
+    labels.filter(label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length > 1;
+    }).map(label => label.textContent));
+  expect(wrappedLabels).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.3
-milestone_name: История питания
+milestone: v1.4
+milestone_name: Локальный профиль
 status: Awaiting next milestone
-last_updated: "2026-12-04T09:26:58.892Z"
+last_updated: "2026-12-04T10:01:40.659Z"
 last_activity: 2026-12-04
-last_activity_desc: Milestone v1.3 completed and archived
-state_head: ded3dffe9e2ce981e1ee8ee84d743c833d1c5912
+last_activity_desc: Milestone v1.4 completed and archived
+state_head: 7ee2a52a5f2831abb2d7bfe56b400849e6cc5949
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 13
+current_phase: 14
 ---
 
 # Project State
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: Milestone v1.3 complete
+Phase: Milestone v1.4 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.3 completed and archived
+Last activity: 2026-12-04 — Milestone v1.4 completed and archived
 
 ## Performance Metrics
 
@@ -176,8 +176,8 @@ Last activity: 2026-12-04 — Milestone v1.3 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.3.
-Архив: .planning/milestones/v1.3-phases/.
+Текущая версия: v1.4.
+Архив: .planning/milestones/v1.4-phases/.
 
 ## Operator Next Steps
 

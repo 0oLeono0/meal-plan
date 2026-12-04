@@ -5,8 +5,7 @@ import { generateRealPlan, syntheticEnvelope } from './plan-fixtures';
 test('all guest sections are reachable without a plan and preserve browser history', async ({ page }) => {
   await page.goto('/menu');
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
-  await expect(nav.getByRole('link')).toHaveText(['Меню', 'Покупки', 'Дома', 'Рецепты', 'Моё']);
-  await expect(nav.getByRole('button', { name: 'Профиль' })).toBeVisible();
+  await expect(nav.getByRole('link')).toHaveText(['Меню', 'Покупки', 'Дома', 'Профиль', 'Рецепты', 'Моё']);
   await nav.getByRole('link', { name: 'Покупки' }).click();
   await expect(page.getByRole('heading', { name: 'Сначала составьте меню' })).toBeVisible();
   await nav.getByRole('link', { name: 'Дома' }).click();
@@ -54,28 +53,18 @@ test('CSS owns the exact 1199 to 1200 navigation boundary and fullscreen routes'
   await expect(nav).toHaveCount(0);
 });
 
-test('profile is one accessible dialog with keyboard trap, Escape and menu return across resize', async ({ page }) => {
+test('navigation opens the profile page and focuses its heading across resize', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/shopping');
-  const trigger = page.getByRole('button', { name: 'Профиль', exact: true });
-  await trigger.click();
-  const dialog = page.getByRole('dialog', { name: 'Гостевой профиль' });
-  await expect(dialog).toHaveCount(1);
-  await expect(dialog.getByRole('button', { name: 'Закрыть пояснение' })).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('button', { name: 'Вернуться к меню' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(dialog.getByRole('button', { name: 'Закрыть пояснение' })).toBeFocused();
+  const trigger = page.getByRole('navigation', { name: 'Основные разделы' }).getByRole('link', { name: 'Профиль', exact: true });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/profile');
+  await expect(page.getByRole('heading', { name: 'Профиль' })).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(dialog).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await dialog.getByRole('button', { name: 'Вернуться к меню' }).click();
-  await expect(page).toHaveURL('/menu');
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Меню пока нет' })).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page).toHaveURL('/shopping');
 });
 
 test('navigation does not clear the saved draft or create a plan', async ({ page }) => {
@@ -133,6 +122,13 @@ test('shared type scale lets navigation labels grow with the user text size', as
   await page.addStyleTag({ content: ':root { font-size: 32px; }' });
   const after = await label.evaluate(element => parseFloat(getComputedStyle(element).fontSize));
   expect(after).toBe(before * 2);
+  const wrappedLabels = await page.getByRole('navigation', { name: 'Основные разделы' }).locator('a span').evaluateAll(labels =>
+    labels.filter(label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length > 1;
+    }).map(label => label.textContent));
+  expect(wrappedLabels).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

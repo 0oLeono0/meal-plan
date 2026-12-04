@@ -42,10 +42,11 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
   const viewFavorites = !viewHistory && !viewNutrition;
   return <section className="saved-page mx-auto grid max-w-[960px] gap-4 [overflow-wrap:anywhere]">
     <h1 id="saved-history-heading" tabIndex={-1}>{viewNutrition ? 'История питания' : viewHistory ? 'История меню' : 'Избранные рецепты'}</h1>
-    <nav className="saved-navigation flex flex-wrap gap-2" aria-label="Сохранённое">
+    <nav className="saved-navigation" aria-label="Сохранённое">
       <Link to="/saved" className={'action-link' + (viewFavorites ? ' primary' : '')} aria-current={viewFavorites ? 'page' : undefined}>Избранное</Link>
       <Link to="/saved?view=history" className={'action-link' + (viewHistory ? ' primary' : '')} aria-current={viewHistory ? 'page' : undefined}>История</Link>
       <Link to="/saved?view=nutrition" className={'action-link' + (viewNutrition ? ' primary' : '')} aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
+      <Link to="/profile" className="action-link">Профиль</Link>
     </nav>
     {viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
       : <MenuHistory active={active} onRepeat={onRepeat} viewNutrition={viewNutrition}

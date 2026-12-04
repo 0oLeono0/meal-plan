@@ -46,6 +46,7 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
       <Link to="/saved" className={'action-link' + (viewFavorites ? ' primary' : '')} aria-current={viewFavorites ? 'page' : undefined}>Избранное</Link>
       <Link to="/saved?view=history" className={'action-link' + (viewHistory ? ' primary' : '')} aria-current={viewHistory ? 'page' : undefined}>История</Link>
       <Link to="/saved?view=nutrition" className={'action-link' + (viewNutrition ? ' primary' : '')} aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
+      <Link to="/profile" className="action-link">Профиль</Link>
     </nav>
     {viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
       : <MenuHistory active={active} onRepeat={onRepeat} viewNutrition={viewNutrition}

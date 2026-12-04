@@ -4,6 +4,9 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, use
 import { createDraft, draftReducer, type DraftAction, type SettingsDraft } from '../domain/settings';
 import { createGuestDraftAdapter, type GuestDraftPort } from '../adapters/guestDraft';
 import { Wizard } from '../features/wizard/Wizard';
+import { ProfilePage } from '../features/profile/ProfilePage';
+import { applyProfile } from '../domain/profile';
+import { readBrowserProfile, type ProfileLoadResult } from '../adapters/profile';
 import { Button, ConfirmDialog, Status } from '../shared/ui';
 import { createGenerationController, mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapshot, type GenerationOrigin, type PantryInventoryState } from '../features/generation/controller';
 import { createActivePlanAdapter, type ActivePlanPort } from '../adapters/activePlan';
@@ -87,6 +90,7 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [catalog, setCatalog] = useState<CatalogLoadResult | null>(null);
   const [draft, setDraft] = useState(createDraft);
+  const [profile, setProfile] = useState(readBrowserProfile);
   const currentDraft = useRef(draft);
   const memoryEdited = useRef(false);
   const homeEdited = useRef(false);
@@ -126,9 +130,11 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
         const result = await draftPort.load();
         if (!active) return;
         if (result.status === 'loaded' || result.status === 'missing') {
-          currentDraft.current = result.draft;
+          const savedProfile = result.status === 'missing' ? readBrowserProfile() : undefined;
+          const next = savedProfile?.status === 'loaded' ? applyProfile(result.draft, savedProfile.profile) : result.draft;
+          currentDraft.current = next;
           homeEdited.current = result.status === 'loaded' && (result.homeEdited ?? true);
-          setDraft(result.draft);
+          setDraft(next);
           setLoadState('ready');
           if (result.status === 'loaded') setSaveState('saved');
         } else setLoadState(result.status);
@@ -197,6 +203,15 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
     persist(currentDraft.current);
   }
 
+  function updateProfile(result: ProfileLoadResult) {
+    setProfile(result);
+    if (result.status === 'loaded' && loadState === 'ready' && saveState === 'idle' && !memoryEdited.current) {
+      const next = applyProfile(currentDraft.current, result.profile);
+      currentDraft.current = next;
+      setDraft(next);
+    }
+  }
+
   async function resetDraft() {
     resetting.current = true;
     revision.current++;
@@ -207,7 +222,8 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
       const result = await draftPort.reset();
       if (!mounted.current) return false;
       if (result.status !== 'saved') { setSaveState('error'); return false; }
-      const next = createDraft();
+      const base = createDraft();
+      const next = profile.status === 'loaded' ? applyProfile(base, profile.profile) : base;
       currentDraft.current = next;
       memoryEdited.current = false;
       homeEdited.current = false;
@@ -231,7 +247,9 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
           <button type="button" disabled={saveState === 'saving'} onClick={() => void retry()}>Повторить сохранение</button>
         </div>}
         {actualPresence.status === 'error' && (planPresencePort ? <PresenceNotice everywhere /> : loadState !== 'corrupt' && <PresenceNotice />)}
-        <ApplicationRoutes brand={brand} draft={draft} homeEdited={homeEdited.current} change={change} repeatSettings={entry => updateDraft(repeatMenuDraft(entry, currentDraft.current.home))} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
+        <ApplicationRoutes brand={brand} profile={profile} onUpdateProfile={updateProfile}
+          onApplyProfile={profile.status === 'loaded' && loadState === 'ready'
+            ? () => updateDraft(applyProfile(currentDraft.current, profile.profile)) : undefined} draft={draft} homeEdited={homeEdited.current} change={change} repeatSettings={entry => updateDraft(repeatMenuDraft(entry, currentDraft.current.home))} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
       </>}
     </AppLayout>
   </BrowserRouter>;
@@ -267,8 +285,8 @@ interface LaunchRequest {
   readonly confirmedMenuRevision?: number;
 }
 
-function ApplicationRoutes({ brand, draft, homeEdited, change, repeatSettings, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
-  brand: string; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; repeatSettings(entry: MenuHistoryEntry): void; controller: ReturnType<typeof createGenerationController>;
+function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, draft, homeEdited, change, repeatSettings, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
+  brand: string; profile: ProfileLoadResult; onUpdateProfile(value: ProfileLoadResult): void; onApplyProfile?(): void; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; repeatSettings(entry: MenuHistoryEntry): void; controller: ReturnType<typeof createGenerationController>;
   shoppingListPort: ShoppingListPort; catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
 }) {
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -488,7 +506,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, repeatSettings, c
     {(launchPantryIssue === 'changed' || launchPantryIssue === 'unavailable') && <Button disabled={pantry?.status === 'pending'} onClick={() => void retryLaunchPantry()}>Повторить загрузку запасов</Button>}
   </div>}<Routes>
     <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} />} />
-    <Route path="/plan/new" element={<Wizard draft={wizardDraft} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
+    <Route path="/plan/new" element={<Wizard draft={wizardDraft} onApplyProfile={onApplyProfile} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
     <Route path="/plan/generating" element={<GenerationPage snapshot={operation} requestedSettings={launch.current?.settings} mode={launch.current?.mode} fromPantry={launch.current?.origin.returnRoute === '/pantry'} catalog={catalog} catalogError={catalogError} draftSaved={saved} onCancel={cancel} onRetry={() => void retryGeneration()} onSettings={settings} onRetrySave={() => void controller.retrySave()} onRetryLoad={() => void controller.retryLoad()} />} />
     <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
       const origin = { returnRoute: '/menu', focusAnchor: 'menu-title' };
@@ -504,6 +522,7 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, repeatSettings, c
       onStartLeftovers={startLeftovers}
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
+    <Route path="/profile" element={<ProfilePage initial={profile} onChangeProfile={onUpdateProfile} />} />
     <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog}
       menuLoadState={operation.loadStatus === 'unloaded' || operation.loadStatus === 'pending' ? 'loading'
         : operation.loadStatus === 'corrupt' || operation.loadStatus === 'error' ? 'unavailable' : 'settled'}
@@ -538,9 +557,6 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
     ? new URLSearchParams(search).has('instance') ? '/menu'
       : state?.savedRecipeReturn === true ? '/saved' : '/recipes'
     : null;
-  const navigate = useNavigate();
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [profileTrigger, setProfileTrigger] = useState<HTMLElement | null>(null);
   const shell = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
   const fullscreen = pathname === '/plan/new' || pathname === '/plan/generating' || /^\/recipe\/[^/]+\/cook\/?$/.test(pathname);
@@ -563,17 +579,12 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
       {pathname !== '/' && <header className="app-header"><Link className="brand brand-link" to="/" translate="no">{brand}</Link><Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>}
       <nav className="app-nav" aria-label="Основные разделы" ref={nav}>
         {navItems.map(item => <NavLink key={item.to} to={item.to} end className={recipeSection === item.to ? 'nav-current-section' : undefined}><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
-        <button type="button" onClick={event => { setProfileTrigger(event.currentTarget); setProfileOpen(true); }} aria-haspopup="dialog"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></button>
+        <NavLink to="/profile"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></NavLink>
         <NavLink to="/recipes" className={recipeSection === '/recipes' ? 'nav-current-section' : undefined}><NavIcon path="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" /><span>Рецепты</span></NavLink>
         <NavLink to="/saved" className={recipeSection === '/saved' ? 'nav-current-section' : undefined}><NavIcon path="M6 4h12v17l-6-4-6 4z" /><span>Моё</span></NavLink>
       </nav>
     </>}
     <main id="main" tabIndex={-1}>{children}</main>
-    {profileOpen && <ConfirmDialog returnFocus={profileTrigger} title="Гостевой профиль" description="Вы пользуетесь гостевым режимом. Профиль появится позже" cancelLabel="Закрыть пояснение" confirmLabel="Вернуться к меню" onCancel={() => setProfileOpen(false)} onConfirm={() => {
-      setProfileOpen(false);
-      navigate('/menu');
-      requestAnimationFrame(() => shell.current?.querySelector<HTMLElement>('h1')?.focus());
-    }} />}
   </div>;
 }
 

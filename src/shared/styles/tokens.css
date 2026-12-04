@@ -528,3 +528,15 @@ body { margin: 0; min-width: 0; }
   .history-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-shell .history-actions :is(a, button) { padding-inline: var(--space-xs); }
 }
+
+.app-shell .profile-page .profile-intro > *,
+.app-shell .profile-page form > :is(.card, p) { margin: 0; }
+.app-shell .profile-page .profile-defaults h2 { margin: 0; }
+.app-shell .profile-page .field > label { margin-bottom: var(--space-xs); }
+.app-shell .profile-page .field > .hint { margin-top: var(--space-xs); }
+.app-shell .profile-page .field input { text-align: left; }
+@media (min-width: 768px) {
+  .profile-defaults { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-defaults h2 { grid-column: 1 / -1; }
+  .app-shell .profile-page #profile-save { width: auto; }
+}

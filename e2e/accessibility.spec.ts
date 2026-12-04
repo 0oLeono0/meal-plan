@@ -20,16 +20,21 @@ test('accessibility smoke keyboard modal trap cancel restoration and first wizar
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/shopping');
   await expect(page.getByRole('heading', { name: 'Сначала составьте меню', exact: true })).toBeFocused();
-  const profile = page.getByRole('button', { name: 'Профиль', exact: true });
+  await page.getByRole('link', { name: 'Профиль', exact: true }).click();
+  await page.getByLabel('Количество человек').fill('3');
+  await page.getByRole('button', { name: 'Сохранить профиль' }).click();
+  await page.getByRole('link', { name: 'Новое меню', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  const profile = page.getByRole('button', { name: 'Загрузить настройки профиля' });
   await profile.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Гостевой профиль' });
+  const dialog = page.getByRole('dialog', { name: 'Загрузить настройки профиля?' });
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(dialog).toHaveAttribute('aria-describedby', /.+/);
-  const cancel = dialog.getByRole('button', { name: 'Закрыть пояснение' });
+  const cancel = dialog.getByRole('button', { name: 'Отмена' });
   await expect(cancel).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('button', { name: 'Вернуться к меню' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Загрузить из профиля' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(cancel).toBeFocused();
   // Focus containment must also handle scripted focus outside the dialog.
@@ -38,8 +43,6 @@ test('accessibility smoke keyboard modal trap cancel restoration and first wizar
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(profile).toBeFocused();
-  await page.getByRole('link', { name: 'Новое меню', exact: true }).focus();
-  await page.keyboard.press('Enter');
   const people = page.getByLabel('Число людей', { exact: true });
   await people.fill('');
   await page.getByRole('button', { name: 'Далее', exact: true }).focus();

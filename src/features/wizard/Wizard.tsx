@@ -7,12 +7,13 @@ import { BudgetStep } from './BudgetStep';
 import { ExclusionsStep } from './ExclusionsStep';
 import { HomeProductsStep, type WizardHomeSource } from './HomeProductsStep';
 
-export function Wizard({ draft, onChange, recovery = false, saved = false, onReset, onStart, launchErrors, editingNext = false, homeSource }: {
+export function Wizard({ draft, onChange, recovery = false, saved = false, onReset, onStart, launchErrors, editingNext = false, homeSource, onApplyProfile }: {
   draft: SettingsDraft; onChange(action: DraftAction): void; recovery?: boolean; saved?: boolean; onReset?(): Promise<boolean>;
-  onStart?(focusAnchor?: string): void; launchErrors?: StepErrors; editingNext?: boolean; homeSource?: WizardHomeSource;
+  onApplyProfile?(): void; onStart?(focusAnchor?: string): void; launchErrors?: StepErrors; editingNext?: boolean; homeSource?: WizardHomeSource;
 }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetPending, setResetPending] = useState(false);
+  const [profileTrigger, setProfileTrigger] = useState<HTMLButtonElement | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
   const [dialogTrigger, setDialogTrigger] = useState<HTMLElement | null>(null);
   const [errors, setErrors] = useState<StepErrors>({});
@@ -103,6 +104,15 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
       void onReset().then(success => { if (active.current) { setResetPending(false); if (success) { touched.current = false; setResetOpen(false); setErrors({}); } } });
     }} />}
     <h1 id="wizard-title" tabIndex={-1}>{titles[draft.step - 1]}</h1>
+    {draft.step === 1 && onApplyProfile && <Button onClick={event => setProfileTrigger(event.currentTarget)}>Загрузить настройки профиля</Button>}
+    {profileTrigger && <ConfirmDialog returnFocus={profileTrigger} title="Загрузить настройки профиля?"
+      description="В черновик будут скопированы количество человек, бюджет, время готовки, диеты и исключения."
+      cancelLabel="Отмена" confirmLabel="Загрузить из профиля" onCancel={() => setProfileTrigger(null)} onConfirm={() => {
+        touched.current = true;
+        onApplyProfile?.();
+        setErrors({});
+        setProfileTrigger(null);
+      }} />}
     {editingNext && <p className="notice">Редактируются настройки следующего меню</p>}
     <div ref={content} className="has-sticky-actions">
       {draft.step === 1 && <PeopleStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}

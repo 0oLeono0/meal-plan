@@ -24,10 +24,12 @@ export function NutritionHistory({ entries, currentId }: { entries: MenuHistoryE
   const max = Math.max(1, goal ?? 0, ...(days ?? []).map(day => day[metric]));
   const unit = metric === 'calories' ? 'ккал' : 'г';
 
-  return <section className="card grid gap-3" aria-labelledby="nutrition-chart-title">
-    <h2 id="nutrition-chart-title">КБЖУ по дням</h2>
-    <p className="hint">Расчётные значения меню на одного человека.</p>
-    <div className="nutrition-history-controls">
+  return <section className="card nutrition-history" aria-labelledby="nutrition-chart-title">
+    <header>
+      <h2 id="nutrition-chart-title">{days ? 'КБЖУ по дням' : 'Среднее за период'}</h2>
+      {days && <p className="hint">Расчёт меню на одного человека</p>}
+    </header>
+    <div className="nutrition-history-controls" data-daily={days !== undefined || undefined}>
       <Field id="nutrition-menu" label="Меню">
         <select id="nutrition-menu" value={entry.id} onChange={event => setSelectedId(event.target.value)}>
           {entries.map((item, index) => {
@@ -47,7 +49,7 @@ export function NutritionHistory({ entries, currentId }: { entries: MenuHistoryE
         </select>
       </Field>}
     </div>
-    {days ? <div className="grid gap-3" aria-live="polite">
+    {days ? <div className="nutrition-history-results" aria-live="polite">
       {goal !== null && <p className="nutrition-history-goal">
         <span aria-hidden="true" />Норма из настроек меню · {norm.format(goal)} {unit}
       </p>}
@@ -63,9 +65,9 @@ export function NutritionHistory({ entries, currentId }: { entries: MenuHistoryE
           </div>
         </li>)}
       </ul>
-    </div> : <div role="status">
-      <p>В этой записи сохранилось только среднее за период.</p>
-      <p className="hint">В среднем на человека в день: {entry.calories} ккал</p>
+    </div> : <div className="nutrition-history-average" role="status">
+      <p>В среднем на человека в день: <strong>{entry.calories} ккал</strong></p>
+      <p className="hint">В этой записи сохранилось только среднее за период.</p>
     </div>}
   </section>;
 }

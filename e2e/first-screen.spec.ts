@@ -34,3 +34,13 @@ for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and sh
   await filter.selectOption('Овощи и фрукты');
   await expect(page.getByRole('region', {name:'Овощи и фрукты', exact:true})).toBeVisible();
 });
+
+test('a short desktop menu keeps its first meal details next to the photo', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSyntheticPlan(page);
+  const firstMeal = page.locator('.meal-card-link').first();
+  const photo = (await firstMeal.locator('figure').boundingBox())!;
+  const description = (await firstMeal.locator('.meal-card-content').boundingBox())!;
+  expect(description.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+  await expect(firstMeal.locator('.meal-card-name')).toBeInViewport();
+});

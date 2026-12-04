@@ -153,14 +153,14 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
     </div>
     <div className="menu-calendar-frame">
     <div className="menu-desktop-controls">
-      <p>Вся неделя <span>· {days[calendarWindow.first]?.date}{calendarWindow.last !== calendarWindow.first && days[calendarWindow.last] ? ` — ${days[calendarWindow.last].date}` : ''}</span></p>
+      <p>{days.length === 1 ? 'День меню' : days.length === 7 ? 'Вся неделя' : 'Все дни'} <span>· {days[calendarWindow.first]?.date}{calendarWindow.last !== calendarWindow.first && days[calendarWindow.last] ? ` — ${days[calendarWindow.last].date}` : ''}</span></p>
       {(!calendarWindow.start || !calendarWindow.end) && <div role="group" aria-label="Прокрутка календаря">
         <Button aria-label="Предыдущие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.start} onClick={() => { if (!calendarWindow.start) scrollCalendar(-1); }}>←</Button>
         <Button aria-label="Следующие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.end} onClick={() => { if (!calendarWindow.end) scrollCalendar(1); }}>→</Button>
       </div>}
     </div>
     <div className="menu-days" id="menu-calendar" ref={grid} role={desktop ? 'region' : undefined} aria-label={desktop ? 'Календарь меню' : undefined}
-      tabIndex={desktop ? 0 : undefined} style={{ '--day-count': days.length } as CSSProperties}>
+      data-short-plan={days.length <= 2 || undefined} tabIndex={desktop ? 0 : undefined} style={{ '--day-count': days.length } as CSSProperties}>
       {days.map(day => <section className="card menu-day items-start" key={day.dateOnly} id={`day-panel-${day.dateOnly}`} data-date={day.dateOnly} hidden={dayMode && selected.day !== day.dateOnly} role={dayMode ? 'tabpanel' : undefined} aria-labelledby={dayMode ? `day-tab-${day.dateOnly}` : `day-title-${day.dateOnly}`} tabIndex={dayMode && selected.day === day.dateOnly ? 0 : undefined} onFocus={event => {
         if (pointerFocus.current) return;
         // Firefox native focus scrolling can ignore the reserved sticky area.
@@ -249,7 +249,7 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">
     <header className="screen-heading">
       <h1 id="menu-title" tabIndex={-1}>{view.days.length === 7 ? 'Меню на неделю' : `Меню на ${view.period}`}</h1>
-      <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
+      <p>{formatDateOnly(plan.inputs.dates[0])}{view.days.length > 1 && ` — ${formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])}`} · На {view.people}</p>
     </header>
     <section id="variants" tabIndex={-1} className="card menu-variants" aria-label="Варианты меню" aria-busy={busy}>
       <div className="menu-variant-heading">

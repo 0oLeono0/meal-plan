@@ -1,36 +1,36 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.2
-milestone_name: Избранное и история меню
+milestone: v1.3
+milestone_name: История питания
 status: Awaiting next milestone
-last_updated: "2026-12-03T09:15:58.881Z"
-last_activity: 2026-12-03
-last_activity_desc: Milestone v1.2 completed and archived
-state_head: 17b32231159f84aa3ed622d97719a1f661b78b08
+last_updated: "2026-12-04T09:26:58.892Z"
+last_activity: 2026-12-04
+last_activity_desc: Milestone v1.3 completed and archived
+state_head: ded3dffe9e2ce981e1ee8ee84d743c833d1c5912
 progress:
-  total_phases: 2
-  completed_phases: 2
-  total_plans: 2
-  completed_plans: 2
+  total_phases: 1
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
   percent: 100
-current_phase: 12
+current_phase: 13
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
 **Current focus:** Выбор объёма следующей версии
 
 ## Current Position
 
-Phase: Milestone v1.2 complete
+Phase: Milestone v1.3 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-03 — Milestone v1.2 completed and archived
+Last activity: 2026-12-04 — Milestone v1.3 completed and archived
 
 ## Performance Metrics
 
@@ -176,8 +176,8 @@ Last activity: 2026-12-03 — Milestone v1.2 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.2.
-Архив: .planning/milestones/v1.2-phases/.
+Текущая версия: v1.3.
+Архив: .planning/milestones/v1.3-phases/.
 
 ## Operator Next Steps
 

@@ -505,6 +505,9 @@ function ApplicationRoutes({ brand, draft, homeEdited, change, repeatSettings, c
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
     <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog}
+      menuLoadState={operation.loadStatus === 'unloaded' || operation.loadStatus === 'pending' ? 'loading'
+        : operation.loadStatus === 'corrupt' || operation.loadStatus === 'error' ? 'unavailable' : 'settled'}
+      reloadMenu={() => void controller.retryLoad()}
       onRepeat={entry => { repeatSettings(entry); navigate('/plan/new'); }} />} />
     <Route path="/recipes" element={<RecipeCatalog result={catalog} reload={reloadCatalog} />} />
     <Route path="/recipe/:id?" element={recipePage} />

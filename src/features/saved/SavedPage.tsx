@@ -7,6 +7,7 @@ import { calendarDates } from '../../domain/plan';
 import { formatCurrency, formatDateOnly } from '../../domain/presentation';
 import { RecipeImage } from '../../shared/RecipeImage';
 import { Button, ConfirmDialog } from '../../shared/ui';
+import { NutritionHistory } from './NutritionHistory';
 import type { useFavorites } from './useFavorites';
 
 const slotLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
@@ -23,22 +24,32 @@ function loadCookedCount() {
   catch { return null; }
 }
 
-export function SavedPage({ catalog, favorites, active, onRepeat, reloadCatalog }: {
+type MenuLoadState = 'loading' | 'unavailable' | 'settled';
+
+export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMenu, onRepeat, reloadCatalog }: {
   catalog: CatalogLoadResult;
   favorites: ReturnType<typeof useFavorites>;
   active: ActiveBundle | null;
+  menuLoadState: MenuLoadState;
+  reloadMenu(): void;
   onRepeat(entry: MenuHistoryEntry): void;
   reloadCatalog(): Promise<CatalogLoadResult>;
 }) {
   const [params] = useSearchParams();
-  const viewHistory = params.get('view') === 'history';
+  const view = params.get('view');
+  const viewHistory = view === 'history';
+  const viewNutrition = view === 'nutrition';
+  const viewFavorites = !viewHistory && !viewNutrition;
   return <section className="saved-page mx-auto grid max-w-[960px] gap-4 [overflow-wrap:anywhere]">
-    <h1 id="saved-history-heading" tabIndex={-1}>{viewHistory ? 'История меню' : 'Избранные рецепты'}</h1>
+    <h1 id="saved-history-heading" tabIndex={-1}>{viewNutrition ? 'История питания' : viewHistory ? 'История меню' : 'Избранные рецепты'}</h1>
     <nav className="saved-navigation flex flex-wrap gap-2" aria-label="Сохранённое">
-      <Link to="/saved" className={'action-link' + (viewHistory ? '' : ' primary')} aria-current={viewHistory ? undefined : 'page'}>Избранное</Link>
+      <Link to="/saved" className={'action-link' + (viewFavorites ? ' primary' : '')} aria-current={viewFavorites ? 'page' : undefined}>Избранное</Link>
       <Link to="/saved?view=history" className={'action-link' + (viewHistory ? ' primary' : '')} aria-current={viewHistory ? 'page' : undefined}>История</Link>
+      <Link to="/saved?view=nutrition" className={'action-link' + (viewNutrition ? ' primary' : '')} aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
     </nav>
-    {viewHistory ? <MenuHistory active={active} onRepeat={onRepeat} /> : <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />}
+    {viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
+      : <MenuHistory active={active} onRepeat={onRepeat} viewNutrition={viewNutrition}
+        menuLoadState={menuLoadState} reloadMenu={reloadMenu} />}
   </section>;
 }
 
@@ -78,13 +89,17 @@ function Favorites({ catalog, favorites, reloadCatalog }: {
   </>;
 }
 
-function MenuHistory({ active, onRepeat }: { active: ActiveBundle | null; onRepeat(entry: MenuHistoryEntry): void }) {
+function MenuHistory({ active, onRepeat, viewNutrition, menuLoadState, reloadMenu }: {
+  active: ActiveBundle | null; onRepeat(entry: MenuHistoryEntry): void; viewNutrition: boolean;
+  menuLoadState: MenuLoadState; reloadMenu(): void;
+}) {
   const current = useMemo(() => active ? historyEntry(active) : undefined, [active]);
   const [archive, setArchive] = useState(loadHistory);
   const [cooked, setCooked] = useState(loadCookedCount);
   const [writeError, setWriteError] = useState(false);
   const [action, setAction] = useState<{ kind: 'remove' | 'repeat'; entry: MenuHistoryEntry; trigger: HTMLElement } | null>(null);
   const older = archive?.filter(entry => entry.id !== current?.id).slice(0, HISTORY_LIMIT) ?? [];
+  const entries = current ? [current, ...older] : older;
 
   useEffect(() => {
     function sync(event: StorageEvent) {
@@ -108,15 +123,20 @@ function MenuHistory({ active, onRepeat }: { active: ActiveBundle | null; onRepe
   }
 
   return <>
-    <p className="hint">{cooked === null ? 'Не удалось прочитать отметки о готовке.' : 'Приготовлено блюд: ' + cooked}</p>
-    {(archive === null || writeError) && <div role="alert" className="notice">
-      <p>{writeError ? 'Не удалось удалить запись. Попробуйте ещё раз.' : 'Не удалось прочитать историю меню.'}</p>
+    {viewNutrition && menuLoadState === 'loading' && <p role="status">Загружаем текущее меню…</p>}
+    {viewNutrition && menuLoadState === 'unavailable' && <div role="alert" className="notice">
+      <p>Не удалось прочитать текущее меню.</p>
+      <Button onClick={reloadMenu}>Повторить загрузку меню</Button>
+    </div>}
+    {!viewNutrition && <p className="hint">{cooked === null ? 'Не удалось прочитать отметки о готовке.' : 'Приготовлено блюд: ' + cooked}</p>}
+    {(archive === null || (!viewNutrition && writeError)) && <div role="alert" className="notice">
+      <p>{!viewNutrition && writeError ? 'Не удалось удалить запись. Попробуйте ещё раз.' : 'Не удалось прочитать историю меню.'}</p>
       {archive === null && <Button onClick={() => setArchive(loadHistory())}>Повторить загрузку истории</Button>}
     </div>}
-    {!current && archive?.length === 0 && <div className="card grid gap-2 justify-items-start">
-      <p>История меню пока пуста</p><Link className="action-link primary saved-action" to="/plan/new">Составить меню</Link>
+    {!current && archive?.length === 0 && (!viewNutrition || menuLoadState === 'settled') && <div className="card grid gap-2 justify-items-start">
+      <p>{viewNutrition ? 'История питания пока пуста' : 'История меню пока пуста'}</p><Link className="action-link primary saved-action" to="/plan/new">Составить меню</Link>
     </div>}
-    {[...(current ? [current] : []), ...older].map(entry => <article key={entry.id} className="card grid gap-3">
+    {viewNutrition ? <NutritionHistory entries={entries} currentId={current?.id} /> : entries.map(entry => <article key={entry.id} className="card grid gap-3">
       <h2>{entry.id === current?.id ? 'Текущее меню' : range(entry)}</h2>
       {entry.id === current?.id && <p className="hint">{range(entry)}</p>}
       <dl className="history-facts">

@@ -1,7 +1,9 @@
 import type { ActiveBundle } from './activePlan';
 import { buildAppliedSettings, type DeepReadonly } from '../domain/appliedSettings';
+import { nutrientKeys, type NutrientKey } from '../domain/catalog';
 import { calendarDates, mealSlots } from '../domain/plan';
 import { formatNutrition } from '../domain/presentation';
+import { roundHalfUp } from '../domain/quantities';
 import type { SettingsDraft } from '../domain/settings';
 
 export const FAVORITES_KEY = 'mealplan:guest:favorites:v1';
@@ -39,12 +41,14 @@ export function setFavorite(storage: StoragePort, id: string, selected: boolean)
 }
 
 type HistoricalMeal = { id: string; recipeId: string; date: string; slot: typeof mealSlots[number]; name: string };
+type HistoricalNutritionDay = { date: string } & Record<NutrientKey, number>;
 export interface MenuHistoryEntry {
   id: string;
   start: string;
   end: string;
   purchaseKopecks: string;
   calories: string;
+  nutritionDays?: HistoricalNutritionDay[];
   meals: HistoricalMeal[];
   settings: DeepReadonly<SettingsDraft>;
 }
@@ -62,8 +66,17 @@ function isHistoryEntry(value: unknown): value is MenuHistoryEntry {
   if (settings.status !== 'applied') return false;
   const dates = calendarDates(value.start, settings.settings.days);
   return value.end === dates[dates.length - 1]
+    && (value.nutritionDays === undefined || validNutritionDays(value.nutritionDays, dates))
     && value.meals.every(meal => dates.includes(meal.date))
     && value.meals.length === new Set(value.meals.map(meal => meal.id)).size;
+}
+
+function validNutritionDays(value: unknown, dates: readonly string[]): boolean {
+  return Array.isArray(value) && value.length === dates.length && value.every((day: unknown, index) =>
+    record(day) && day.date === dates[index] && nutrientKeys.every(key => {
+      const amount = day[key];
+      return typeof amount === 'number' && Number.isFinite(amount) && amount >= 0;
+    }));
 }
 
 export function historyEntry(bundle: ActiveBundle): MenuHistoryEntry | undefined {
@@ -78,6 +91,13 @@ export function historyEntry(bundle: ActiveBundle): MenuHistoryEntry | undefined
     end: dates[dates.length - 1],
     purchaseKopecks: projection.costs.kopecks.purchase.toString(),
     calories: formatNutrition(projection.averagePersonDayNutrition).calories,
+    nutritionDays: projection.days.map(({ date, personNutrition }) => ({
+      date,
+      calories: Number(roundHalfUp(personNutrition.calories, 0)),
+      protein: Number(roundHalfUp(personNutrition.protein, 1)) / 10,
+      fat: Number(roundHalfUp(personNutrition.fat, 1)) / 10,
+      carbohydrates: Number(roundHalfUp(personNutrition.carbohydrates, 1)) / 10,
+    })),
     meals: variant.instances.map(meal => ({
       id: meal.id, recipeId: meal.recipeId, date: meal.date, slot: meal.slot, name: meal.recipeSnapshot.name,
     })),

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.4
-milestone_name: Локальный профиль
+milestone: v1.5
+milestone_name: Избранные недели
 status: Awaiting next milestone
-last_updated: "2026-12-04T10:01:40.659Z"
+last_updated: "2026-12-04T10:32:09.618Z"
 last_activity: 2026-12-04
-last_activity_desc: Milestone v1.4 completed and archived
-state_head: 7ee2a52a5f2831abb2d7bfe56b400849e6cc5949
+last_activity_desc: Milestone v1.5 completed and archived
+state_head: 0f2a0ec133848fe23eb4e522af4c2f1b11617c26
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 14
+current_phase: 15
 ---
 
 # Project State
@@ -27,15 +27,15 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 ## Current Position
 
-Phase: Milestone v1.4 complete
+Phase: Milestone v1.5 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.4 completed and archived
+Last activity: 2026-12-04 — Milestone v1.5 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total execution plans completed: 49
+- Total execution plans completed: 62
 - Historical active durations for first 7 plans: 76 min (10.9 min/plan).
 - Plan 01-08 recorded wall window: 877 min, including overnight usage-limit interruption; exact active duration unknown and excluded from active-time averages.
 
@@ -176,8 +176,8 @@ Last activity: 2026-12-04 — Milestone v1.4 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.4.
-Архив: .planning/milestones/v1.4-phases/.
+Текущая версия: v1.5.
+Архив: .planning/milestones/v1.5-phases/.
 
 ## Operator Next Steps
 

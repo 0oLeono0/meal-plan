@@ -59,8 +59,22 @@ test('favorite weeks survive history deletion and can restore settings or be rem
   await page.getByRole('link', { name: 'Недели', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Избранные недели' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '3–4 декабря 2026 г.' })).toBeVisible();
   await expect(page.getByRole('article')).toContainText('Сырники');
   await expect(page.getByRole('article')).toContainText('1535 ккал');
+  await page.setViewportSize({ width: 360, height: 640 });
+  const sections = page.getByRole('navigation', { name: 'Сохранённое' });
+  await expect(sections.getByRole('link', { name: 'Недели' })).toHaveAttribute('aria-current', 'page');
+  const tabs = await sections.getByRole('link').evaluateAll(links => links.map(link => {
+    const rect = link.getBoundingClientRect();
+    return { top: rect.top, height: rect.height };
+  }));
+  expect(new Set(tabs.map(tab => tab.top)).size).toBe(2);
+  expect(tabs.every(tab => tab.height >= 44)).toBe(true);
+  const repeat = page.getByRole('button', { name: 'Повторить настройки' });
+  const repeatBox = await repeat.boundingBox();
+  const navigationBox = await page.getByRole('navigation', { name: 'Основные разделы' }).boundingBox();
+  expect(repeatBox!.y + repeatBox!.height).toBeLessThan(navigationBox!.y);
   for (const width of [360, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 760 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -76,6 +90,12 @@ test('favorite weeks survive history deletion and can restore settings or be rem
   await page.getByRole('button', { name: 'Убрать неделю', exact: true }).click();
   await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
   await page.reload();
+  await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('mealplan:guest:favorite-weeks:v1', '{}'));
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Не удалось прочитать избранные недели.');
+  await page.evaluate(() => localStorage.removeItem('mealplan:guest:favorite-weeks:v1'));
+  await page.getByRole('button', { name: 'Повторить загрузку недель' }).click();
   await expect(page.getByText('Избранных недель пока нет.')).toBeVisible();
 });
 

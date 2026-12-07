@@ -486,13 +486,44 @@ body { margin: 0; min-width: 0; }
 .app-shell .saved-page > :is(h1, p, .card),
 .app-shell .saved-page :is(.card > h2, .card > p, .catalog-grid > .card, .catalog-recipe-link figure, .catalog-recipe-link .hint) { margin: 0; }
 .app-shell :is(.saved-action, .recipe-start-cooking .primary) { width: auto; }
-.saved-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
-.app-shell .saved-navigation .action-link { width: auto; min-width: 0; padding-inline: var(--space-sm); border: 1px solid var(--color-border); }
-.app-shell .saved-navigation a:not([aria-current]) { background: var(--color-surface); }
-.app-shell .saved-navigation a:not([aria-current]):hover { background: var(--color-selected); }
-@media (min-width: 640px) {
-  .saved-navigation { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.app-shell .saved-page > h1 { font-size: clamp(1.75rem, 1.5rem + 2vw, var(--text-display)); text-wrap: balance; }
+.saved-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
 }
+.app-shell .saved-navigation a {
+  display: grid;
+  flex: 1 1 max(4.75rem, 26%);
+  place-items: center;
+  min-width: 0;
+  min-height: var(--target-size);
+  padding: var(--space-xs);
+  border-radius: calc(var(--radius-field) - var(--space-xs));
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.app-shell .saved-navigation a:hover { background: var(--color-canvas); }
+.app-shell .saved-navigation a[aria-current] { background: var(--color-accent); color: var(--color-surface); }
+@media (min-width: 36rem) {
+  .app-shell .saved-navigation a { flex-basis: 4.875rem; }
+}
+.saved-menu-list { display: grid; gap: var(--space-md); align-items: start; }
+.saved-week-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.app-shell .saved-menu-list .card { margin: 0; }
+.app-shell .saved-menu-list h2 { font-size: 1.25rem; text-wrap: balance; }
+.history-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-xs) var(--space-lg); margin: 0; padding-inline-start: var(--space-md); font-size: var(--text-label); }
+.history-preview li::marker { color: var(--color-accent); }
+.app-shell .history-actions .saved-repeat { background: var(--color-selected); border-color: var(--color-accent); color: var(--color-accent); }
+.app-shell .history-actions .saved-repeat:hover { color: var(--color-surface); background: var(--color-accent); }
+.app-shell .history-actions .saved-remove { color: var(--color-muted); border-color: transparent; }
+.app-shell .history-actions .saved-remove:hover { color: var(--color-danger); background: var(--color-canvas); }
 .app-shell .history-actions button[aria-pressed=true] { background: var(--color-selected); border-color: var(--color-accent); }
 .history-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: var(--space-sm); margin: 0; }
 .history-facts > div { min-width: 0; padding: var(--space-sm); border-radius: var(--radius-field); background: var(--color-canvas); }
@@ -527,8 +558,10 @@ body { margin: 0; min-width: 0; }
 .history-day li { display: grid; grid-template-columns: minmax(0, 5rem) minmax(0, 1fr); gap: var(--space-sm); }
 .app-shell .history-day .hint { margin: 0; }
 .history-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.saved-week-list .history-actions { display: grid; width: min(100%, 26rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.app-shell .saved-week-list .history-actions button { padding-inline: var(--space-sm); }
 @media (max-width: 479px) {
-  .history-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
   .app-shell .history-actions :is(a, button) { padding-inline: var(--space-xs); }
 }
 

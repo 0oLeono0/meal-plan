@@ -11,8 +11,17 @@ import { NutritionHistory } from './NutritionHistory';
 import type { useFavorites } from './useFavorites';
 
 const slotLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
-const range = (entry: MenuHistoryEntry) => entry.start === entry.end
-  ? formatDateOnly(entry.start) : formatDateOnly(entry.start) + ' — ' + formatDateOnly(entry.end);
+const dayOfMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', timeZone: 'UTC' });
+const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+function range({ start, end }: MenuHistoryEntry) {
+  const endLabel = formatDateOnly(end);
+  if (start === end) return endLabel;
+  const startDate = new Date(`${start}T00:00:00Z`);
+  if (start.slice(0, 7) === end.slice(0, 7)) return `${dayOfMonth.format(startDate)}–${endLabel}`;
+  const startLabel = start.slice(0, 4) === end.slice(0, 4) ? dayAndMonth.format(startDate) : formatDateOnly(start);
+  return `${startLabel} — ${endLabel}`;
+}
 
 function loadHistory() {
   try { return readMenuHistory(window.localStorage); }
@@ -50,11 +59,11 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
   return <section className="saved-page mx-auto grid max-w-[960px] gap-4 [overflow-wrap:anywhere]">
     <h1 id="saved-history-heading" tabIndex={-1}>{heading}</h1>
     <nav className="saved-navigation" aria-label="Сохранённое">
-      <Link to="/saved" className={'action-link' + (viewFavorites ? ' primary' : '')} aria-current={viewFavorites ? 'page' : undefined}>Избранное</Link>
-      <Link to="/saved?view=weeks" className={'action-link' + (viewWeeks ? ' primary' : '')} aria-current={viewWeeks ? 'page' : undefined}>Недели</Link>
-      <Link to="/saved?view=history" className={'action-link' + (viewHistory ? ' primary' : '')} aria-current={viewHistory ? 'page' : undefined}>История</Link>
-      <Link to="/saved?view=nutrition" className={'action-link' + (viewNutrition ? ' primary' : '')} aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
-      <Link to="/profile" className="action-link">Профиль</Link>
+      <Link to="/saved" aria-current={viewFavorites ? 'page' : undefined}>Рецепты</Link>
+      <Link to="/saved?view=weeks" aria-current={viewWeeks ? 'page' : undefined}>Недели</Link>
+      <Link to="/saved?view=history" aria-current={viewHistory ? 'page' : undefined}>История</Link>
+      <Link to="/saved?view=nutrition" aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
+      <Link to="/profile">Профиль</Link>
     </nav>
     {viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
       : <MenuHistory key={view} active={active} onRepeat={onRepeat} viewNutrition={viewNutrition} viewWeeks={viewWeeks}
@@ -165,43 +174,48 @@ function MenuHistory({ active, onRepeat, viewNutrition, viewWeeks, menuLoadState
     {!viewWeeks && !current && archive?.length === 0 && (!viewNutrition || menuLoadState === 'settled') && <div className="card grid gap-2 justify-items-start">
       <p>{viewNutrition ? 'История питания пока пуста' : 'История меню пока пуста'}</p><Link className="action-link primary saved-action" to="/plan/new">Составить меню</Link>
     </div>}
-    {viewNutrition ? <NutritionHistory entries={entries} currentId={current?.id} /> : entries.map(entry => {
-      const isCurrent = !viewWeeks && entry.id === current?.id;
-      const isFavorite = weeks?.some(week => week.id === entry.id) ?? false;
-      return <article key={entry.id} className="card grid gap-3">
-        <h2>{isCurrent ? 'Текущее меню' : range(entry)}</h2>
-        {isCurrent && <p className="hint">{range(entry)}</p>}
-        <dl className="history-facts">
-          <div><dt>Покупки</dt><dd>≈ {formatCurrency(BigInt(entry.purchaseKopecks))}</dd></div>
-          <div><dt>На человека в день</dt><dd>{entry.calories} ккал</dd></div>
-        </dl>
-        {viewWeeks && entry.meals.length > 0 && <p className="hint">{entry.meals.slice(0, 4).map(meal => meal.name).join(' · ')}</p>}
-        {entry.meals.length > 0
-          ? <details className="history-meals"><summary>Блюда меню</summary>
-            {calendarDates(entry.start, Number(entry.settings.days)).map(date => {
-              const meals = entry.meals.filter(meal => meal.date === date);
-              return meals.length > 0 && <div key={date} className="history-day">
-                {entry.start !== entry.end && <h3>{formatDateOnly(date)}</h3>}
-                <ul>
-                  {meals.map(meal => <li key={meal.id}>
-                    <span className="hint">{slotLabels[meal.slot]}</span><span>{meal.name}</span>
-                  </li>)}
-                </ul>
-              </div>;
-            })}
-          </details>
-          : <p>В меню нет блюд.</p>}
-        <div className="history-actions">
-          {isCurrent && <Link className="action-link primary saved-action" to="/menu">Открыть меню</Link>}
-          <Button onClick={event => setAction({ kind: 'repeat', entry, trigger: event.currentTarget })}>Повторить настройки</Button>
-          {weeks !== null && <Button aria-pressed={viewWeeks ? undefined : isFavorite} onClick={event => {
-            if (isFavorite) setAction({ kind: 'unfavorite', entry, trigger: event.currentTarget });
-            else saveFavorite(entry, true);
-          }}>{viewWeeks ? 'Убрать из избранного' : 'Избранная неделя'}</Button>}
-          {!viewWeeks && !isCurrent && <Button onClick={event => setAction({ kind: 'remove', entry, trigger: event.currentTarget })}>Удалить из истории</Button>}
-        </div>
-      </article>;
-    })}
+    {viewNutrition ? <NutritionHistory entries={entries} currentId={current?.id} /> : entries.length > 0 &&
+      <div className={viewWeeks ? 'saved-menu-list saved-week-list' : 'saved-menu-list'}>
+        {entries.map(entry => {
+          const isCurrent = !viewWeeks && entry.id === current?.id;
+          const isFavorite = weeks?.some(week => week.id === entry.id) ?? false;
+          return <article key={entry.id} className="card grid gap-3">
+            <h2>{isCurrent ? 'Текущее меню' : range(entry)}</h2>
+            {isCurrent && <p className="hint">{range(entry)}</p>}
+            <dl className="history-facts">
+              <div><dt>Покупки</dt><dd>≈ {formatCurrency(BigInt(entry.purchaseKopecks))}</dd></div>
+              <div><dt>На человека в день</dt><dd>{entry.calories} ккал</dd></div>
+            </dl>
+            <div className="history-actions">
+              {isCurrent && <Link className="action-link primary saved-action" to="/menu">Открыть меню</Link>}
+              <Button className={isCurrent ? undefined : 'saved-repeat'} onClick={event => setAction({ kind: 'repeat', entry, trigger: event.currentTarget })}>Повторить настройки</Button>
+              {weeks !== null && <Button aria-pressed={viewWeeks ? undefined : isFavorite} onClick={event => {
+                if (isFavorite) setAction({ kind: 'unfavorite', entry, trigger: event.currentTarget });
+                else saveFavorite(entry, true);
+              }} className={viewWeeks ? 'saved-remove' : undefined}>{viewWeeks ? 'Убрать из избранного' : 'Избранная неделя'}</Button>}
+              {!viewWeeks && !isCurrent && <Button className="saved-remove" onClick={event => setAction({ kind: 'remove', entry, trigger: event.currentTarget })}>Удалить из истории</Button>}
+            </div>
+            {viewWeeks && entry.meals.length > 0 && <ul className="history-preview">
+              {entry.meals.slice(0, 4).map(meal => <li key={meal.id}>{meal.name}</li>)}
+            </ul>}
+            {entry.meals.length > 0
+              ? <details className="history-meals"><summary>Блюда меню</summary>
+                {calendarDates(entry.start, Number(entry.settings.days)).map(date => {
+                  const meals = entry.meals.filter(meal => meal.date === date);
+                  return meals.length > 0 && <div key={date} className="history-day">
+                    {entry.start !== entry.end && <h3>{formatDateOnly(date)}</h3>}
+                    <ul>
+                      {meals.map(meal => <li key={meal.id}>
+                        <span className="hint">{slotLabels[meal.slot]}</span><span>{meal.name}</span>
+                      </li>)}
+                    </ul>
+                  </div>;
+                })}
+              </details>
+              : <p>В меню нет блюд.</p>}
+          </article>;
+        })}
+      </div>}
     {action && <ConfirmDialog returnFocus={action.trigger} fallbackFocusId="saved-history-heading"
       title={action.kind === 'remove' ? 'Удалить меню из истории?' : action.kind === 'unfavorite' ? 'Убрать неделю из избранного?' : 'Повторить настройки меню?'}
       description={action.kind === 'remove' ? 'Запись будет удалена из истории на этом устройстве.' : action.kind === 'unfavorite' ? 'Сохранённая копия будет удалена из избранного.' : 'Параметры выбранного меню заменят текущий черновик. В мастере их можно проверить перед новым расчётом.'}

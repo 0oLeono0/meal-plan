@@ -93,4 +93,7 @@ test('a keyboard edit on a real menu survives reloading and retains focus', asyn
   await expect(breakfast).toContainText('Порций для семьи: 1');
   await page.reload();
   await expect(breakfast).toContainText('Порций для семьи: 1');
+  await breakfast.getByRole('link').click();
+  await expect(page.getByRole('button', { name: /^×0,5/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#recipe-portions')).toBeInViewport({ ratio: 1 });
 });

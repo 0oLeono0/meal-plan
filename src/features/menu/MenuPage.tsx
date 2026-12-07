@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import type { CSSProperties, ReactNode } from 'react';
 import type { GenerationSnapshot } from '../generation/controller';
 import { Button, ConfirmDialog } from '../../shared/ui';
-import { formatCount, formatDateOnly, formatNutrition, selectPlanPresentation } from '../../domain/presentation';
+import { formatCount, formatDateRange, formatNutrition, selectPlanPresentation } from '../../domain/presentation';
 import type { TargetComparison } from '../../domain/presentation';
 import { localDateOnly } from '../../domain/plan';
 import type { ActivePlanEnvelope, MealCoordinate } from '../../domain/plan';
@@ -265,12 +265,12 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">
     <header className="screen-heading">
       <h1 id="menu-title" tabIndex={-1}>{view.days.length === 7 ? 'Меню на неделю' : `Меню на ${view.period}`}</h1>
-      <p>{formatDateOnly(plan.inputs.dates[0])}{view.days.length > 1 && ` — ${formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])}`} · На {view.people}</p>
+      <p>{formatDateRange(plan.inputs.dates[0], plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
     </header>
-    <section id="variants" tabIndex={-1} className="card menu-variants" aria-label="Варианты меню" aria-busy={busy}>
+    <section id="variants" tabIndex={-1} className="card menu-variants" aria-label="Варианты меню" aria-busy={busy} data-single={plan.variants.length === 1 || undefined}>
       <div className="menu-variant-heading">
         <h2>Вариант {activeIndex + 1} из {plan.variants.length}</h2>
-        <div className="flex gap-2">
+        <div className="menu-variant-arrows flex gap-2">
           <Button aria-label="Предыдущий вариант" disabled={editingDisabled || activeIndex === 0} onClick={() => onSelectVariant?.(plan.variants[activeIndex - 1].id)}><span aria-hidden="true">←</span></Button>
           <Button aria-label="Следующий вариант" disabled={editingDisabled || activeIndex === plan.variants.length - 1} onClick={() => onSelectVariant?.(plan.variants[activeIndex + 1].id)}><span aria-hidden="true">→</span></Button>
         </div>

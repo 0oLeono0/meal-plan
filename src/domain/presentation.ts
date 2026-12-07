@@ -32,10 +32,21 @@ export function formatCount(count: number, kind: keyof typeof forms): string {
   return `${integers.format(count)} ${forms[kind][form]}`;
 }
 const dates = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const daysOfMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', timeZone: 'UTC' });
+const daysAndMonths = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 /** UTC only formats an already-local calendar date; the user's instant is never reinterpreted. */
 export function formatDateOnly(date: string): string {
   calendarDates(date, 1);
   return dates.format(new Date(`${date}T00:00:00Z`));
+}
+export function formatDateRange(start: string, end: string): string {
+  const endLabel = formatDateOnly(end);
+  if (start === end) return endLabel;
+  calendarDates(start, 1);
+  const startDate = new Date(`${start}T00:00:00Z`);
+  if (start.slice(0, 7) === end.slice(0, 7)) return `${daysOfMonth.format(startDate)}–${endLabel}`;
+  const startLabel = start.slice(0, 4) === end.slice(0, 4) ? daysAndMonths.format(startDate) : dates.format(startDate);
+  return `${startLabel} — ${endLabel}`;
 }
 export interface TargetMetric {
   readonly actual: Rational; readonly target: Rational; readonly delta: Rational; readonly ratio: Rational | null;

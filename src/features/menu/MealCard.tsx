@@ -31,18 +31,20 @@ export function MealCard({ row, catalogVersion, variantId, view, priority, actio
           <p>≈ {price} за порцию</p>
           {!onChangePortions && <p>Порций для семьи: {servings}</p>}
         </div>
-        {showPantry !== false && usesPantry && <p className="stock-badge">Использует запасы</p>}
-        <p className="hint meal-nutrition">На порцию: <span className="sr-only">{nutrition.calories} ккал · </span>Б {nutrition.protein} г · Ж {nutrition.fat} г · У {nutrition.carbohydrates} г<span className="sr-only"> · ≈ {price}</span></p>
       </div>
     </Link>
-    {onChangePortions && <div className="meal-portions" role="group" aria-label={`Порции для семьи · ${label}`}>
-      <Button aria-label="Уменьшить число порций" aria-disabled={editingDisabled || !decrease}
-        onClick={() => { if (!editingDisabled && decrease) onChangePortions(decrease); }}>−</Button>
-      <span aria-live="polite" aria-atomic="true">Порций для семьи: <strong>{servings}</strong></span>
-      <Button aria-label="Увеличить число порций" aria-disabled={editingDisabled || !increase}
-        onClick={() => { if (!editingDisabled && increase) onChangePortions(increase); }}>+</Button>
-    </div>}
+    <div className="meal-card-controls">
+      {onChangePortions && <div className="meal-portions" role="group" aria-label={`Порции для семьи · ${label}`}>
+        <Button aria-label="Уменьшить число порций" aria-disabled={editingDisabled || !decrease}
+          onClick={() => { if (!editingDisabled && decrease) onChangePortions(decrease); }}>−</Button>
+        <span className="meal-portions-count" aria-live="polite" aria-atomic="true"><span className="meal-portions-label">Порций для семьи: </span><strong>{servings}</strong></span>
+        <Button aria-label="Увеличить число порций" aria-disabled={editingDisabled || !increase}
+          onClick={() => { if (!editingDisabled && increase) onChangePortions(increase); }}>+</Button>
+      </div>}
+      {actions}
+    </div>
     {portionError}
-    {actions}
+    {showPantry !== false && usesPantry && <p className="stock-badge">Использует запасы</p>}
+    <p className="hint meal-nutrition">На порцию: <span className="sr-only">{nutrition.calories} ккал · </span>Б {nutrition.protein} г · Ж {nutrition.fat} г · У {nutrition.carbohydrates} г<span className="sr-only"> · ≈ {price}</span></p>
   </article>;
 }

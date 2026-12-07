@@ -25,6 +25,14 @@ function projected(price = '0.005', budget = '500', secondPrice = price) {
   return result.projection;
 }
 describe('canonical Russian plan presentation', () => {
+  it.each([
+    ['2026-12-07', '2026-12-07', '7 декабря 2026 г.'],
+    ['2026-12-07', '2026-12-13', '7–13 декабря 2026 г.'],
+    ['2026-11-28', '2026-12-04', '28 ноября — 4 декабря 2026 г.'],
+    ['2026-12-29', '2027-01-04', '29 декабря 2026 г. — 4 января 2027 г.'],
+  ])('formats the calendar range %s to %s', (start, end, label) => {
+    expect(presentation.formatDateRange(start, end)).toBe(label);
+  });
   it('formats Russian variants and servings without throwing for supported cardinalities', () => {
     // New public count kinds: buildable RED against the previous union, runtime assertions stay real.
     expect(() => presentation.formatCount(1, 'variant' as 'day')).not.toThrow();

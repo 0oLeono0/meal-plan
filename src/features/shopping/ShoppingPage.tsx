@@ -5,7 +5,7 @@ import { mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapsh
 import { SHOPPING_LIST_KEY, type ShoppingListLoad, type ShoppingListPort } from '../../adapters/shoppingList';
 import { ACTIVE_PLAN_KEY } from '../../adapters/activePlan';
 import { Button, ConfirmDialog, Field } from '../../shared/ui';
-import { formatCount, formatCurrency, formatDateOnly, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
+import { formatCount, formatCurrency, formatDateRange, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
 import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../../domain/quantities';
 import type { Unit } from '../../domain/settings';
 import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList,
@@ -278,7 +278,7 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
   }}>
     <header className="screen-heading">
       <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
-      <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
+      <p>{formatDateRange(plan.inputs.dates[0], plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
     </header>
     <div className="card shopping-overview">
       <div aria-label="Оценка списка покупок" role="region">

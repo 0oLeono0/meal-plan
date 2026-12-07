@@ -16,7 +16,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and sh
   if (height === 640) {
     const firstCard = page.locator('.meal-card:visible').first();
     const navTop = (await nav.boundingBox())!.y;
-    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: /^Действия для блюда/ })]) {
+    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: /^Действия для блюда/ }), firstCard.getByRole('button', { name: 'Увеличить число порций' })]) {
       const bounds = (await control.boundingBox())!;
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(navTop);
     }

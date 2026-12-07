@@ -4,24 +4,13 @@ import type { ActiveBundle } from '../../adapters/activePlan';
 import { COOKED_KEY, FAVORITE_WEEKS_KEY, HISTORY_LIMIT, MENU_HISTORY_KEY, cookedCount, historyEntry, readFavoriteWeeks, readMenuHistory, removeMenuHistory, setFavoriteWeek, type MenuHistoryEntry } from '../../adapters/savedMeals';
 import type { CatalogLoadResult } from '../../domain/catalog';
 import { calendarDates } from '../../domain/plan';
-import { formatCurrency, formatDateOnly } from '../../domain/presentation';
+import { formatCurrency, formatDateOnly, formatDateRange } from '../../domain/presentation';
 import { RecipeImage } from '../../shared/RecipeImage';
 import { Button, ConfirmDialog } from '../../shared/ui';
 import { NutritionHistory } from './NutritionHistory';
 import type { useFavorites } from './useFavorites';
 
 const slotLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
-const dayOfMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', timeZone: 'UTC' });
-const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-
-function range({ start, end }: MenuHistoryEntry) {
-  const endLabel = formatDateOnly(end);
-  if (start === end) return endLabel;
-  const startDate = new Date(`${start}T00:00:00Z`);
-  if (start.slice(0, 7) === end.slice(0, 7)) return `${dayOfMonth.format(startDate)}–${endLabel}`;
-  const startLabel = start.slice(0, 4) === end.slice(0, 4) ? dayAndMonth.format(startDate) : formatDateOnly(start);
-  return `${startLabel} — ${endLabel}`;
-}
 
 function loadHistory() {
   try { return readMenuHistory(window.localStorage); }
@@ -180,8 +169,8 @@ function MenuHistory({ active, onRepeat, viewNutrition, viewWeeks, menuLoadState
           const isCurrent = !viewWeeks && entry.id === current?.id;
           const isFavorite = weeks?.some(week => week.id === entry.id) ?? false;
           return <article key={entry.id} className="card grid gap-3">
-            <h2>{isCurrent ? 'Текущее меню' : range(entry)}</h2>
-            {isCurrent && <p className="hint">{range(entry)}</p>}
+            <h2>{isCurrent ? 'Текущее меню' : formatDateRange(entry.start, entry.end)}</h2>
+            {isCurrent && <p className="hint">{formatDateRange(entry.start, entry.end)}</p>}
             <dl className="history-facts">
               <div><dt>Покупки</dt><dd>≈ {formatCurrency(BigInt(entry.purchaseKopecks))}</dd></div>
               <div><dt>На человека в день</dt><dd>{entry.calories} ккал</dd></div>

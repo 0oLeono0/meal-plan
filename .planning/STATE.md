@@ -1,36 +1,36 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.5
-milestone_name: Избранные недели
+milestone: v1.6
+milestone_name: Порции в меню
 status: Awaiting next milestone
-last_updated: "2026-12-04T10:32:09.618Z"
-last_activity: 2026-12-04
-last_activity_desc: Milestone v1.5 completed and archived
-state_head: 0f2a0ec133848fe23eb4e522af4c2f1b11617c26
+last_updated: "2026-12-07T16:25:37.098Z"
+last_activity: 2026-12-07
+last_activity_desc: Milestone v1.6 completed and archived
+state_head: 9bf2fcec47340ae1e0e842d9eed1bb8b3be41b8c
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 15
+current_phase: 16
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-07)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Выбор объёма следующей версии
+**Current focus:** Выбор объёма следующей версии P1
 
 ## Current Position
 
-Phase: Milestone v1.5 complete
+Phase: Milestone v1.6 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.5 completed and archived
+Last activity: 2026-12-07 — Milestone v1.6 completed and archived
 
 ## Performance Metrics
 
@@ -54,6 +54,7 @@ Last activity: 2026-12-04 — Milestone v1.5 completed and archived
 | 10 | 1 | - | - |
 | 08 | 1 | - | - |
 | 09 | 1 | - | - |
+| 16 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -176,8 +177,8 @@ Last activity: 2026-12-04 — Milestone v1.5 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.5.
-Архив: .planning/milestones/v1.5-phases/.
+Текущая версия: v1.6.
+Архив: .planning/milestones/v1.6-phases/.
 
 ## Operator Next Steps
 

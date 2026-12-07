@@ -17,6 +17,7 @@ export interface GenerationOrigin {
   readonly returnRoute: string;
   readonly focusAnchor: string;
   readonly firstErroneousStep?: number;
+  readonly menuPortionTarget?: MealEditTarget;
   readonly recipeReplacement?: { readonly locationKey: string; readonly target: MealEditTarget; readonly recipeId: string };
 }
 export interface GenerationSnapshot {

@@ -460,6 +460,13 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   const noPantryCalculation = pantryCalculationUnavailable(visible);
   const stalePantry = pantryReadStatus === 'corrupt' || pantryReadStatus === 'error' || visible.pantry?.writeStatus === 'conflict';
   const editFeedback = operation.intent === 'edit' && planOverview;
+  const menuPortionTarget = pathname === '/menu' ? operation.origin?.menuPortionTarget : undefined;
+  const editError = editFeedback && (operation.status === 'memory-only' || operation.status === 'error') ? <div role="alert" className="notice">
+    {operation.status === 'error' ? <p>{operation.error?.message}</p>
+      : operation.saveError === 'blocked'
+        ? <><p>Меню изменилось. Обновите его перед новой правкой</p><Button onClick={() => void controller.retryLoad()}>Обновить меню</Button></>
+        : <><p>Не удалось сохранить изменения. Восстановлено прежнее меню</p><Button onClick={() => void controller.retrySave()}>Повторить сохранение</Button></>}
+  </div> : null;
   const retainedAfterRead = planOverview && operation.active && ['missing', 'corrupt', 'error'].includes(operation.loadStatus);
   const offerBudgetRecalculation = mealEditingUnavailable(visible) ? undefined : requestRecalculation;
   const confirmedInventory = pantry?.confirmed;
@@ -488,11 +495,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   </div>}{editFeedback && <div className="plan-read-model" aria-label="Изменение меню">
     {operation.status === 'saving' && <Status>Сохраняем изменения меню…</Status>}
     {operation.status === 'succeeded' && <Status>Изменения сохранены</Status>}
-    {operation.status === 'memory-only' && <div role="alert" className="notice">
-      {operation.saveError === 'blocked' ? <><p>Меню изменилось. Обновите его перед новой правкой</p><Button onClick={() => void controller.retryLoad()}>Обновить меню</Button></>
-        : <><p>Не удалось сохранить изменения. Восстановлено прежнее меню</p><Button onClick={() => void controller.retrySave()}>Повторить сохранение</Button></>}
-    </div>}
-    {operation.status === 'error' && <div role="alert" className="notice"><p>{operation.error?.message}</p></div>}
+    {!menuPortionTarget && editError}
   </div>}{launchPantryIssue && (pathname === '/' || pathname === '/plan/new' || pathname === '/pantry' || planOverview) && <div className="notice" role="alert">
     <p>{launchPantryIssue === 'menu-changed' ? 'Текущее меню изменилось. Запустите подбор снова'
       : launchPantryIssue === 'menu-unavailable' ? 'Не удалось проверить сохранённое меню перед подбором'
@@ -514,6 +517,9 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
       else void controller.editMeal(target, recipeId, revision, origin);
     } }}
       onRemove={(target, expectedPlan, expectedRevision) => void controller.removeMeal(target, expectedPlan, { returnRoute: '/menu', focusAnchor: 'menu-title' }, expectedRevision)}
+      onChangePortions={(target, multiplier, expectedPlan, expectedRevision) =>
+        void controller.changePortions(target, multiplier, expectedPlan, { returnRoute: '/menu', focusAnchor: 'menu-title', menuPortionTarget: target }, expectedRevision)}
+      portionError={menuPortionTarget && editError ? { target: menuPortionTarget, content: editError } : undefined}
       onRetryLoad={() => void controller.retryLoad()} onSelectVariant={id => void controller.selectVariant(id, { returnRoute: '/menu', focusAnchor: 'variants' })} onRetrySave={() => void controller.retrySave()} onCancel={controller.cancel} onAppend={() => void controller.appendVariant({ returnRoute: '/menu', focusAnchor: 'append-variant' })} onRetryGeneration={() => void controller.retryGeneration()} onRecreate={focusAnchor => void controller.recreateSet({ returnRoute: '/menu', focusAnchor })} />} />
     <Route path="/shopping" element={<ShoppingPage brand={brand} snapshot={visible} shopping={shopping} onRecalculate={offerBudgetRecalculation} onRetryLoad={() => void controller.retryLoad()} />} />
     <Route path="/pantry" element={pantry && <PantryPage state={pantry} rows={pantryRows}

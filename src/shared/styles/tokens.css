@@ -248,6 +248,9 @@ body { margin: 0; min-width: 0; }
 .app-shell .meal-card-meta p { margin: 0; }
 .app-shell .meal-nutrition { border-top: 1px solid var(--color-divider); padding-top: var(--space-sm); font-size: .8125rem; }
 .meal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); margin-top: var(--space-sm); }
+.meal-portions { display: grid; grid-template-columns: var(--target-size) minmax(0, 1fr) var(--target-size); align-items: center; gap: var(--space-xs); margin-top: var(--space-xs); text-align: center; font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.app-shell .meal-portions button { width: var(--target-size); padding: 0; font-size: var(--text-heading); }
+.app-shell .meal-portions button[aria-disabled=true] { color: var(--color-muted); background: var(--color-disabled); cursor: default; }
 .meal-action-options:not([hidden]) { display: grid; gap: var(--space-sm); width: 100%; }
 .app-shell .meal-action-options button { text-align: left; font-size: var(--text-label); }
 .meal-slot { display: inline-block; border-radius: var(--radius-pill); padding: var(--space-xs) var(--space-sm); background: var(--color-sand); }

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildAppliedSettings } from './appliedSettings';
 import type { Catalog, FoodProfile, Recipe } from './catalog';
-import { addMeal, changeMealServings, freeMealId, listMealAlternatives, removeMeal, replaceMeal } from './mealEdits';
+import { addMeal, adjacentPortionMultipliers, changeMealServings, freeMealId, listMealAlternatives, removeMeal, replaceMeal } from './mealEdits';
 import type { EmptyMealTarget, MealEditTarget } from './mealEdits';
 import { variantFingerprint } from './generatePlan';
 import { buildActivePlanEnvelope, createPlanInputs, createRecipeInstances, mealSlots } from './plan';
@@ -26,6 +26,17 @@ const over = recipe('over', '325.001');
 const swap = recipe('swap', '25', 'oats');
 const defaultAlternatives = [exact, over, swap, recipe('late', '25', 'rice', { cookingMinutes: 35 }),
   recipe('snack-only', '25', 'rice', { slots: ['snack'] }), recipe('excluded', '25', 'milk'), recipe('unverified', '25', 'unknown')];
+
+it.each([
+  ['1', undefined, '0.5'],
+  ['1.5', undefined, '1'],
+  ['2', '0.5', '1'],
+  ['3', '0.5', '2'],
+  ['6', '1', undefined],
+  ['7', '2', undefined],
+])('finds the adjacent supported portions around %s servings for three people', (servings, decrease, increase) => {
+  expect(adjacentPortionMultipliers(3, decimal(servings))).toEqual({ decrease, increase });
+});
 
 function fixture(alternatives: readonly Recipe[] = defaultAlternatives, options: { stock?: string; splitRounding?: boolean; people?: string } = {}) {
   const twoRoundedRows = { ...recipe('baseline', '90.001'), ingredients: [

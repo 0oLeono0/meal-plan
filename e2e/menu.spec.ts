@@ -24,7 +24,7 @@ test('real saved catalog menu has dated ordered slots and truthful provenance', 
 test('synthetic independent nutrition costs and family basis stay distinct without norm', async ({ page }) => {
   await openSyntheticPlan(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Меню на 1 день');
-  await expect(page.getByText('1 октября 2026 г. — 1 октября 2026 г. · На 2 человека')).toBeVisible();
+  await expect(page.getByText('1 октября 2026 г. · На 2 человека', { exact: true })).toBeVisible();
   const summary = page.getByRole('region', { name: 'Бюджет меню' });
   await expect(summary.locator('dd')).toHaveText(['50,00 ₽', '20,00 ₽', '30,00 ₽']);
   await expect(summary).toContainText('Осталось 2 970,00 ₽');

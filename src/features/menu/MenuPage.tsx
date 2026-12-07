@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { GenerationSnapshot } from '../generation/controller';
 import { Button, ConfirmDialog } from '../../shared/ui';
 import { formatCount, formatDateOnly, formatNutrition, selectPlanPresentation } from '../../domain/presentation';
@@ -8,7 +8,7 @@ import type { TargetComparison } from '../../domain/presentation';
 import { localDateOnly } from '../../domain/plan';
 import type { ActivePlanEnvelope, MealCoordinate } from '../../domain/plan';
 import type { Nutrition } from '../../domain/catalog';
-import type { EmptyMealTarget, MealEditTarget, MealSelectionTarget } from '../../domain/mealEdits';
+import type { EmptyMealTarget, MealEditTarget, MealPortionMultiplier, MealSelectionTarget } from '../../domain/mealEdits';
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
 import { menuDaySlots, menuSearch, resolveMenuView } from '../../domain/menuView';
@@ -29,6 +29,7 @@ const subscribeDesktop = (notify: () => void) => {
 // Ephemeral local navigation origin only; no saved menu data or totals are copied.
 let recipeOrigin: { variantId: string; instanceId: string } | null = null;
 const emptySlotId = ({ date, slot }: MealCoordinate) => `empty-slot-${date}-${slot}`;
+type PortionError = { target: MealEditTarget; content: ReactNode };
 
 function ShoppingAction({ label }: { label?: string }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -51,9 +52,11 @@ function ShoppingAction({ label }: { label?: string }) {
   return <div ref={bar} className="menu-shopping"><Link className="primary action-link" to="/shopping">Список покупок{label && ` · ${label}`}</Link></div>;
 }
 
-function MenuDays({ projection, catalogVersion, selected, onChange, days, today, editingDisabled, showPantry, onReplace, onRemove, onAdd }: {
+function MenuDays({ projection, catalogVersion, selected, onChange, days, today, people, editingDisabled, showPantry, onReplace, onRemove, onAdd, onChangePortions, portionError }: {
   projection: PlanProjection; catalogVersion: string; selected: MenuView; onChange(value: MenuView): void;
-  days: ReturnType<typeof selectPlanPresentation>['days']; today: string; editingDisabled: boolean; showPantry: boolean;
+  days: ReturnType<typeof selectPlanPresentation>['days']; today: string; people: number; editingDisabled: boolean; showPantry: boolean;
+  onChangePortions?: (target: MealEditTarget, multiplier: MealPortionMultiplier) => void;
+  portionError?: PortionError;
   onReplace?: (target: MealEditTarget, recipeName: string, trigger: HTMLElement) => void;
   onRemove?: (target: MealEditTarget, trigger: HTMLElement) => void;
   onAdd?: (target: EmptyMealTarget, trigger: HTMLElement) => void;
@@ -66,6 +69,9 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
   const [openActions, setOpenActions] = useState<string | null>(null);
   const [calendarWindow, setCalendarWindow] = useState({ start: true, end: true, first: 0, last: 0 });
   const dayMode = !desktop && selected.mode === 'day';
+  const errorTarget = portionError?.target;
+  const errorCardId = errorTarget?.variantId === projection.variantId && (!dayMode || selected.day === errorTarget.date)
+    ? projection.instances.find(row => row.instance.id === errorTarget.instanceId)?.instance.id : undefined;
   useEffect(() => {
     // Safari can focus the containing tabpanel on pointerdown. Scrolling it
     // then moves the card before pointerup and cancels the native link click.
@@ -138,6 +144,7 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
     if (host && day) host.scrollBy({ left: direction * Math.max(day.offsetWidth, host.clientWidth - day.offsetWidth) });
   }
   return <>
+    {!errorCardId && portionError?.content}
     <div className="menu-mobile-controls">
       <div role="group" aria-label="Вид меню" className="menu-mode"><Button aria-pressed={selected.mode === 'day'} onClick={() => onChange({ ...selected, mode: 'day' })}>Текущий день</Button><Button aria-pressed={selected.mode === 'week'} onClick={() => onChange({ ...selected, mode: 'week' })}>Вся неделя</Button></div>
       {dayMode && <div ref={tabs} className="menu-day-tabs" role="tablist" aria-label="Дни меню" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedDay(null); }} onKeyDown={event => {
@@ -187,7 +194,10 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
               {onRemove && <Button className="!px-2 text-[var(--color-danger)]" onClick={event => onRemove(target, event.currentTarget)}>Убрать из меню</Button>}
             </div>
           </div>;
-          return <MealCard key={slot} row={row} catalogVersion={catalogVersion} variantId={projection.variantId} view={selected} priority={index === 0 && (desktop ? day.dateOnly === days[0]?.dateOnly : day.dateOnly === selected.day)} actions={actions} showPantry={showPantry} onOpen={() => { recipeOrigin = { variantId: projection.variantId, instanceId: instance.id }; }} />;
+          return <MealCard key={slot} row={row} catalogVersion={catalogVersion} variantId={projection.variantId} view={selected} priority={index === 0 && (desktop ? day.dateOnly === days[0]?.dateOnly : day.dateOnly === selected.day)} actions={actions} showPantry={showPantry}
+            people={people} editingDisabled={editingDisabled} onChangePortions={onChangePortions ? multiplier => onChangePortions(target, multiplier) : undefined}
+            portionError={errorCardId === instance.id ? portionError?.content : undefined}
+            onOpen={() => { recipeOrigin = { variantId: projection.variantId, instanceId: instance.id }; }} />;
         })}
         <div className="menu-day-totals"><h3>На человека за день</h3><NutritionSummary values={day.personNutrition} target={day.targetComparison} /><p>{day.costBasis}: {day.ingredientCost}</p><details><summary className="min-h-[44px] py-2">КБЖУ семьи за день</summary><NutritionSummary values={day.familyNutrition} /></details></div>
       </section>)}
@@ -205,7 +215,13 @@ function NutritionSummary({ values, target }: { values: ReturnType<typeof format
     </dd></div>;
   })}</dl>;
 }
-export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove }: { snapshot: GenerationSnapshot; shoppingState?: ShoppingListState | null; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void; onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void; mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void }) {
+export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove, onChangePortions, portionError }: {
+  snapshot: GenerationSnapshot; shoppingState?: ShoppingListState | null; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void;
+  onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void;
+  mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void;
+  onChangePortions?(target: MealEditTarget, multiplier: MealPortionMultiplier, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void;
+  portionError?: PortionError;
+}) {
   const [replacementTrigger, setReplacementTrigger] = useState<HTMLElement | null>(null);
   const [mealChoice, setMealChoice] = useState<{ target: MealSelectionTarget; recipeName?: string; trigger: HTMLElement } | null>(null);
   const [removal, setRemoval] = useState<{ target: MealEditTarget; trigger: HTMLElement; plan: ActivePlanEnvelope; revision?: number } | null>(null);
@@ -278,7 +294,11 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
       {snapshot.status === 'error' && !editing && <div role="alert"><p>{snapshot.error?.message}. Предыдущее меню не изменено</p><Button onClick={onRetryGeneration}>Повторить</Button><Link className="action-link" to="/plan/new">Изменить настройки</Link></div>}
     </section>
     {showPantry && !view.budgetCheck.accepted && <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />}
-    <MenuDays projection={projection} catalogVersion={plan.inputs.catalogVersion} selected={selected} onChange={next => setParams(menuSearch(next))} days={view.days} today={today} editingDisabled={editingDisabled} showPantry={showPantry} onReplace={mealAlternatives ? (target, recipeName, trigger) => setMealChoice({ target, recipeName, trigger }) : undefined} onRemove={onRemove ? (target, trigger) => setRemoval({ target, trigger, plan, revision: snapshot.editRevision }) : undefined} onAdd={mealAlternatives ? (target, trigger) => setMealChoice({ target, trigger }) : undefined} />
+    <MenuDays projection={projection} catalogVersion={plan.inputs.catalogVersion} selected={selected} onChange={next => setParams(menuSearch(next))} days={view.days} today={today} people={settings.people} editingDisabled={editingDisabled} showPantry={showPantry} portionError={portionError}
+      onChangePortions={onChangePortions ? (target, multiplier) => onChangePortions(target, multiplier, plan, snapshot.editRevision) : undefined}
+      onReplace={mealAlternatives ? (target, recipeName, trigger) => setMealChoice({ target, recipeName, trigger }) : undefined}
+      onRemove={onRemove ? (target, trigger) => setRemoval({ target, trigger, plan, revision: snapshot.editRevision }) : undefined}
+      onAdd={mealAlternatives ? (target, trigger) => setMealChoice({ target, trigger }) : undefined} />
     <ShoppingAction label={showPantry ? shoppingCount : undefined} />
     {showPantry && view.budgetCheck.accepted && <PlanSummary bundle={bundle} projection={projection} onRecalculate={onRecalculate} />}
     <section className="card"><h2>Среднее на человека в день</h2><NutritionSummary values={view.averagePersonDayNutrition} target={view.targetComparison} />

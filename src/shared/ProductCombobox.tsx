@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { localProductCatalog, type ProductCatalogPort, type ProductName } from '../adapters/products';
 import { Button } from './ui';
 
-export function ProductCombobox({ label, onSelect, onQueryChange, port = localProductCatalog, id, disabled = false }: {
-  label: string; onSelect(product: ProductName): void; onQueryChange?(): void; port?: ProductCatalogPort; id?: string; disabled?: boolean;
+export function ProductCombobox({ label, onSelect, onQueryChange, onCreate, port = localProductCatalog, id, disabled = false }: {
+  label: string; onSelect(product: ProductName): void; onQueryChange?(): void; onCreate?(name: string): void; port?: ProductCatalogPort; id?: string; disabled?: boolean;
 }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -13,9 +13,9 @@ export function ProductCombobox({ label, onSelect, onQueryChange, port = localPr
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const request = useRef(0);
-  const [response, setResponse] = useState<{ query: string; retry: number; items: readonly ProductName[]; error: boolean } | null>(null);
+  const [response, setResponse] = useState<{ query: string; port: ProductCatalogPort; retry: number; items: readonly ProductName[]; error: boolean } | null>(null);
   const term = query.trim();
-  const current = response?.query === query && response.retry === retry ? response : null;
+  const current = response?.query === query && response.retry === retry && response.port === port ? response : null;
   const pending = !!term && !current;
   const expanded = open && !!term;
   const items = current?.items ?? [];
@@ -24,9 +24,9 @@ export function ProductCombobox({ label, onSelect, onQueryChange, port = localPr
     if (!term) return;
     let active = true;
     void Promise.resolve().then(() => port.search(query)).then(items => {
-      if (active && token === request.current) setResponse({ query, retry, items, error: false });
+      if (active && token === request.current) setResponse({ query, port, retry, items, error: false });
     }).catch(() => {
-      if (active && token === request.current) setResponse({ query, retry, items: [], error: true });
+      if (active && token === request.current) setResponse({ query, port, retry, items: [], error: true });
     });
     return () => { active = false; };
   }, [query, retry, port, term]);
@@ -69,7 +69,10 @@ export function ProductCombobox({ label, onSelect, onQueryChange, port = localPr
         className={`min-h-[44px] p-4 cursor-pointer [overflow-wrap:anywhere] ${highlight === index ? 'bg-[var(--color-selected)]' : 'bg-[var(--color-surface)]'}`}
         onMouseDown={event => event.preventDefault()} onMouseMove={() => setHighlight(index)} onClick={() => select(product)}>{product.name}</li>)}
     </ul>}
-    <p id={`${inputId}-status`} role="status" className="hint">{!term ? 'Начните вводить название продукта' : pending ? 'Ищем продукты…' : !current?.error && !items.length ? 'Ничего не найдено. Попробуйте другое название' : ''}</p>
+    <p id={`${inputId}-status`} role="status" className="hint">{!term ? 'Начните вводить название продукта' : pending ? 'Ищем продукты…' : !current?.error && !items.length ? onCreate ? 'Продукт не найден' : 'Ничего не найдено. Попробуйте другое название' : ''}</p>
+    {expanded && current && !current.error && items.length === 0 && onCreate && <Button disabled={disabled}
+      onMouseDown={event => event.preventDefault()}
+      onClick={() => { setOpen(false); onCreate(term); }}>Добавить свой продукт</Button>}
     {current?.error && <div><p role="alert">Не удалось загрузить продукты</p><Button disabled={disabled} onClick={() => { request.current++; setRetry(old => old + 1); setOpen(true); }}>Повторить поиск</Button></div>}
   </div>;
 }

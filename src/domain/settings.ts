@@ -1,6 +1,7 @@
 import { parseManualTarget } from './nutritionTarget';
 import { parseBudget } from './budget';
-import { pantryProductNames, productNames } from '../adapters/products';
+import { pantryProductUnits, productNames } from '../adapters/products';
+import { isCustomProductId } from './customProducts';
 
 export type Step = 1 | 2 | 3 | 4;
 export type Goal = 'maintain' | 'lose' | 'gain';
@@ -109,11 +110,13 @@ export function parseHomeQuantity(raw: string): { status: 'unknown' } | { status
   return /^\d+(?:[.,]\d+)?$/.test(text) && Number.isFinite(value) && value > 0 ? { status: 'known', value } : { status: 'invalid' };
 }
 export function validateHomeRow(row: HomeDraftRow): StepErrors {
-  const product = pantryProductNames.find(product => product.id === row.productId);
-  if (!product) return { [`quantity-${row.productId}`]: 'Продукт отсутствует в справочнике. Удалите строку и выберите продукт заново' };
+  const units = pantryProductUnits(row.productId);
+  if (!units) return { [`quantity-${row.productId}`]: 'Продукт отсутствует в справочнике. Удалите строку и выберите продукт заново' };
   const quantity = parseHomeQuantity(row.quantity);
   if (quantity.status === 'invalid') return { [`quantity-${row.productId}`]: 'Введите количество больше 0 или оставьте поле пустым' };
-  if (quantity.status === 'known' && (!row.unit || !product.allowedUnits.includes(row.unit))) return { [`unit-${row.productId}`]: 'Выберите подходящую единицу количества' };
+  if ((quantity.status === 'known' || (row.unit && isCustomProductId(row.productId))) && (!row.unit || !units.includes(row.unit))) {
+    return { [`unit-${row.productId}`]: 'Выберите подходящую единицу количества' };
+  }
   return {};
 }
 

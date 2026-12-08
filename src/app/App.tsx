@@ -353,7 +353,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
     setLaunchPantryIssue(null);
     const origin = { returnRoute: pathname, focusAnchor: quick ? 'quick-start' : focusAnchor };
     const authored = !quick && homeEdited;
-    const pantrySnapshot = authored ? undefined : pantry?.confirmed
+    const pantrySnapshot = authored ? undefined : pantry?.confirmed?.token != null
       ? inventoryPantrySnapshot(pantry.confirmed.rows) : quick ? operation.active?.plan.inputs.pantrySnapshot : undefined;
     const request: LaunchRequest = { settings: applied.settings, origin, pantry, pantrySnapshot,
       ...(authored ? { wizardPantryToken: pantry?.confirmed?.token ?? null } : {}) };
@@ -471,7 +471,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   const offerBudgetRecalculation = mealEditingUnavailable(visible) ? undefined : requestRecalculation;
   const confirmedInventory = pantry?.confirmed;
   const active = operation.active;
-  const recalculationKey = pathname === '/pantry' && active && confirmedInventory && pantry?.status === 'loaded'
+  const recalculationKey = pathname === '/pantry' && active && confirmedInventory?.token != null && pantry?.status === 'loaded'
       && active.wizardPantryToken !== confirmedInventory.token
       && (operation.changedPantryToken === confirmedInventory.token
         || !sameSnapshot(active.plan.inputs.pantrySnapshot, inventoryPantrySnapshot(confirmedInventory.rows)))

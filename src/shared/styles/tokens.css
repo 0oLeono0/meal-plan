@@ -406,6 +406,9 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 .app-shell .pantry-editor-actions button { flex: 1 1 11rem; width: auto; font-size: var(--text-label); }
 .app-shell .pantry-item label.inline-flex { display: inline-flex; align-items: center; gap: var(--space-sm); margin: 0; }
 .app-shell .pantry-recalculate h2 { font-size: var(--text-body); margin-bottom: var(--space-xs); }
+.app-shell .pantry-recipes :is(h2, h3, p, .card) { margin: 0; }
+.app-shell .pantry-recipes .card { display: grid; align-content: start; gap: var(--space-xs); }
+.app-shell .pantry-recipes .card .hint { margin-bottom: var(--space-xs); }
 
 .pdf-dialog { max-width: 42rem; min-width: 0; padding-block: 0; padding-inline: clamp(16px, 4vw, 24px); scroll-padding-block: 9rem 6rem; }
 .pdf-dialog-header, .pdf-dialog-footer { position: sticky; z-index: 1; background: var(--color-surface); padding-block: var(--space-md); }

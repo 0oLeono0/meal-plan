@@ -2,7 +2,7 @@ import { immutableSnapshot, sameSnapshot } from './appliedSettings';
 import { evaluateIngredient, nutrientKeys } from './catalog';
 import type { CatalogDiagnostic, FoodProfile, MealSlot, Nutrition, PriceProfile } from './catalog';
 import { mealSlots, validatePlanInputs } from './plan';
-import { matchesPantryFood } from './pantry';
+import { createPantryAllocator, type PantryIssue } from './pantry';
 import type { PlanInputs, PlanVariant, RecipeInstance } from './plan';
 import { add, compare, convertQuantity, decimal, divide, multiply, normalizeQuantity, rational, roundHalfUp, subtract } from './quantities';
 import type { Quantity, Rational } from './quantities';
@@ -23,7 +23,7 @@ export interface InstanceProjection {
   readonly ingredientCost: Rational;
   readonly ingredients: readonly IngredientAllocation[];
 }
-export type PantryIssue = 'UNKNOWN_PANTRY_QUANTITY' | 'INCOMPATIBLE_PANTRY_UNIT';
+export type { PantryIssue } from './pantry';
 export interface IngredientAllocation {
   readonly index: number; readonly productId: string; readonly profileId: string;
   readonly required: Quantity; readonly covered: Quantity; readonly purchase: Quantity;
@@ -76,7 +76,7 @@ export function projectPlan(rawInputs: PlanInputs, variant: PlanVariant): Projec
     const ids = new Set<string>(), slots = new Set<string>();
     const aggregates = new Map<string, { food: FoodProfile; quantity: Quantity; coveredAmount: Rational; sources: Contribution[] }>();
     // The only stock remainder in this projection. Alternatives start from their own snapshot.
-    const stock = new Map(inputs.pantrySnapshot.filter(row => row.quantity.status === 'known').map(row => [row.productId, row.quantity.status === 'known' ? row.quantity.value : fail('INVALID_PANTRY')]));
+    const allocateStock = createPantryAllocator(inputs.pantrySnapshot);
     const pantryIssues: PlanProjection['pantryIssues'][number][] = [];
     const issueKeys = new Set<string>();
     const instanceRows: InstanceProjection[] = [];
@@ -104,32 +104,14 @@ export function projectPlan(rawInputs: PlanInputs, variant: PlanVariant): Projec
         ingredientCost = add(ingredientCost, evaluated.price.amount);
         // A food's verified nutrient basis provides a single compatible row, including evidenced cross-unit conversions.
         const quantity = normalizeQuantity(convertQuantity(ingredient.quantity, food.nutrition.reference.unit, food, food.conversions));
-        let coveredAmount = zero(), issue: PantryIssue | null = null;
-        for (const pantry of inputs.pantrySnapshot.filter(row => matchesPantryFood(row.productId, food))) {
-          const remainder = stock.get(pantry.productId);
-          if (!remainder) {
-            issue ??= 'UNKNOWN_PANTRY_QUANTITY';
-            continue;
-          }
-          try {
-            const available = convertQuantity(remainder, quantity.unit, food, food.conversions);
-            const needed = subtract(quantity.amount, coveredAmount);
-            const fromRow = compare(available.amount, needed) > 0 ? needed : available.amount;
-            const consumed = convertQuantity({ amount: fromRow, unit: quantity.unit }, remainder.unit, food, food.conversions);
-            stock.set(pantry.productId, { ...remainder, amount: subtract(remainder.amount, consumed.amount) });
-            coveredAmount = add(coveredAmount, fromRow);
-          } catch (error) {
-            if (!(error instanceof Error) || error.message !== 'INCOMPATIBLE_DIMENSION') throw error;
-            issue ??= 'INCOMPATIBLE_PANTRY_UNIT';
-          }
-        }
-        if (coveredAmount.numerator > 0n) issue = null;
+        const { covered, purchase, issue } = allocateStock(food, quantity);
+        const coveredAmount = covered.amount;
         if (issue) {
           const issueKey = JSON.stringify([food.productId, food.profileId, issue]);
           if (!issueKeys.has(issueKey)) { issueKeys.add(issueKey); pantryIssues.push({ productId: food.productId, profileId: food.profileId, code: issue }); }
         }
         ingredients.push({ index, productId: food.productId, profileId: food.profileId, required: quantity,
-          covered: { ...quantity, amount: coveredAmount }, purchase: { ...quantity, amount: subtract(quantity.amount, coveredAmount) }, issue,
+          covered, purchase, issue,
           familyNutrition: evaluated.nutrition, perPortionNutrition: divideNutrition(evaluated.nutrition, servings), ingredientCost: evaluated.price.amount });
         const key = JSON.stringify([food.productId, food.profileId, quantity.unit]);
         const contribution: Contribution = { instanceId: instance.id, recipeId: recipe.id, date: instance.date, slot: instance.slot, quantity };

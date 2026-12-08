@@ -1,36 +1,35 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.6
-milestone_name: Порции в меню
-status: Awaiting next milestone
-last_updated: "2026-12-07T16:25:37.098Z"
-last_activity: 2026-12-07
-last_activity_desc: Milestone v1.6 completed and archived
-state_head: 9bf2fcec47340ae1e0e842d9eed1bb8b3be41b8c
+milestone: v1.7
+milestone_name: Можно приготовить
+status: Milestone ready for archival
+last_updated: "2026-12-08"
+last_activity: 2026-12-08
+last_activity_desc: Рекомендации по домашним запасам реализованы и проверены
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 16
+current_phase: 17
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-07)
+See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Выбор объёма следующей версии P1
+**Current focus:** Рецепты из домашних запасов
 
 ## Current Position
 
-Phase: Milestone v1.6 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-07 — Milestone v1.6 completed and archived
+Phase: 17 — Рецепты из домашних запасов
+Plan: 17-01
+Status: Milestone ready for archival
+Last activity: 2026-12-08 — проверка фазы 17 завершена
 
 ## Performance Metrics
 
@@ -177,9 +176,9 @@ Last activity: 2026-12-07 — Milestone v1.6 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.6.
-Архив: .planning/milestones/v1.6-phases/.
+Текущая версия: v1.7.
+Активная фаза: .planning/phases/17-retsepty-iz-zapasov/.
 
 ## Operator Next Steps
 
-- Start the next milestone with $gsd-new-milestone
+- Архивировать v1.7 через $gsd-complete-milestone.

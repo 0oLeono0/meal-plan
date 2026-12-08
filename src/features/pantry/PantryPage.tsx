@@ -6,15 +6,19 @@ import type { ProductName } from '../../adapters/products';
 import { ediblePantryProducts, needsPantryWeightConfirmation } from '../../domain/pantry';
 import { validateInventoryRows } from '../../adapters/pantryInventory';
 import type { Unit } from '../../domain/settings';
+import type { CatalogLoadResult } from '../../domain/catalog';
 import { ProductCombobox } from '../../shared/ProductCombobox';
 import { Button, ConfirmDialog, Field, Status } from '../../shared/ui';
 import type { PantryInventoryState } from '../generation/controller';
+import { PantryRecipes } from './PantryRecipes';
 
 const unitNames: Record<Unit, string> = { g: 'г', kg: 'кг', ml: 'мл', l: 'л', pcs: 'шт.' };
 
-export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRetrySave, onDiscardSave, onStartLeftovers, onRecalculate, onPostponeRecalculation }: {
+export function PantryPage({ state, rows, catalog, reloadCatalog, savingMenu, onSave, onRetryLoad, onRetrySave, onDiscardSave, onStartLeftovers, onRecalculate, onPostponeRecalculation }: {
   state: PantryInventoryState;
   rows: readonly PantryInventoryRow[];
+  catalog: CatalogLoadResult;
+  reloadCatalog(): Promise<CatalogLoadResult>;
   savingMenu: boolean;
   onSave(rows: readonly PantryInventoryRow[], expected: PantryInventoryState): Promise<boolean>;
   onRetryLoad(): void;
@@ -231,6 +235,8 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
         {state.status === 'loaded' && <p>Холодильник пуст. Можно составить меню и получить полный список покупок.</p>}
         <Link className="action-link" to="/plan/new">Составить меню</Link>
       </>}
+    {(state.status === 'loaded' || state.status === 'missing') &&
+      <PantryRecipes rows={state.confirmed?.rows} catalog={catalog} reload={reloadCatalog} />}
     {removal && <ConfirmDialog destructive title="Удалить продукт из запасов?" description={`«${removal.name}» перестанет учитываться в списке покупок.`}
       cancelLabel="Оставить продукт" confirmLabel="Удалить продукт" returnFocus={removal.trigger} fallbackFocusId="pantry-search"
       onCancel={() => setRemoval(null)} onConfirm={confirmRemoval} />}

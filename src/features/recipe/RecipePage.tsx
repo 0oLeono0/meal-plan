@@ -71,6 +71,7 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
     && /^\/recipes(?:\?[^#]*)?$/.test(location.state.recipeCatalogReturn)
     ? location.state.recipeCatalogReturn as string : null;
   const savedReturn = location.state?.savedRecipeReturn === true;
+  const pantryReturn = location.state?.pantryRecipeReturn === true;
   const navigate = useNavigate();
   const [retrying, setRetrying] = useState(false);
   const [choice, setChoice] = useState<{ location: typeof location; target: MealEditTarget; recipeName: string; trigger: HTMLElement } | null>(null);
@@ -94,7 +95,7 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
     return <section className="route-state">
       <h1 ref={heading} tabIndex={-1}>{notices[view.status][0]}</h1><p>{notices[view.status][1]}</p>
       {canRetry && <Button variant="primary" disabled={retrying} onClick={() => { setRetrying(true); void onRetry(view.retry ?? 'catalog').catch(() => undefined).finally(() => setRetrying(false)); }}>Повторить загрузку</Button>}
-      <Link className={canRetry ? 'action-link' : 'primary action-link'} to={view.status === 'stale' ? '/menu' : view.returnTo}>{view.status === 'stale' ? 'К актуальному меню' : 'К меню'}</Link>
+      <Link className={canRetry ? 'action-link' : 'primary action-link'} to={view.status === 'stale' ? '/menu' : pantryReturn ? '/pantry' : view.returnTo}>{view.status === 'stale' ? 'К актуальному меню' : pantryReturn ? 'К запасам' : 'К меню'}</Link>
     </section>;
   }
   const scaled = compare(view.servings, view.recipe.baseServings) !== 0;
@@ -110,8 +111,8 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
     }} />;
   const plan = snapshot.active?.plan;
   const context = view.instance;
-  const backTo = savedReturn ? '/saved' : context ? view.returnTo : catalogReturn ?? '/recipes';
-  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : 'К каталогу';
+  const backTo = savedReturn ? '/saved' : context ? view.returnTo : pantryReturn ? '/pantry' : catalogReturn ?? '/recipes';
+  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : pantryReturn ? 'К запасам' : 'К каталогу';
   const busy = mealEditingUnavailable(snapshot);
   const portionEdit = snapshot.intent === 'edit' && snapshot.origin?.focusAnchor === 'recipe-portions' && snapshot.origin.returnRoute === route;
   const replacementSavedHere = replacement && replacement.target.variantId === plan?.activeVariantId

@@ -522,7 +522,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
       portionError={menuPortionTarget && editError ? { target: menuPortionTarget, content: editError } : undefined}
       onRetryLoad={() => void controller.retryLoad()} onSelectVariant={id => void controller.selectVariant(id, { returnRoute: '/menu', focusAnchor: 'variants' })} onRetrySave={() => void controller.retrySave()} onCancel={controller.cancel} onAppend={() => void controller.appendVariant({ returnRoute: '/menu', focusAnchor: 'append-variant' })} onRetryGeneration={() => void controller.retryGeneration()} onRecreate={focusAnchor => void controller.recreateSet({ returnRoute: '/menu', focusAnchor })} />} />
     <Route path="/shopping" element={<ShoppingPage brand={brand} snapshot={visible} shopping={shopping} onRecalculate={offerBudgetRecalculation} onRetryLoad={() => void controller.retryLoad()} />} />
-    <Route path="/pantry" element={pantry && <PantryPage state={pantry} rows={pantryRows}
+    <Route path="/pantry" element={pantry && <PantryPage state={pantry} rows={pantryRows} catalog={catalog} reloadCatalog={reloadCatalog}
       savingMenu={operation.status === 'saving' || operation.status === 'pending'} onSave={controller.savePantry}
       onRetryLoad={() => void controller.loadPantry()} onRetrySave={controller.retryPantrySave} onDiscardSave={controller.discardPantrySave}
       onStartLeftovers={startLeftovers}
@@ -561,7 +561,7 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   const { pathname, search, state } = useLocation();
   const recipeSection = pathname.startsWith('/recipe/')
     ? new URLSearchParams(search).has('instance') ? '/menu'
-      : state?.savedRecipeReturn === true ? '/saved' : '/recipes'
+      : state?.savedRecipeReturn === true ? '/saved' : state?.pantryRecipeReturn === true ? '/pantry' : '/recipes'
     : null;
   const shell = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);

@@ -492,6 +492,11 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
   .app-shell .shopping-group .shopping-progress p { display: none; }
   .app-shell .app-nav :is(a, button) { padding-block: var(--space-xs); }
 }
+@media (max-width: 375px) and (max-height: 700px) {
+  .app-shell .menu-heading-with-reminder > p { font-size: .8125rem; }
+  .app-shell .menu-variants { margin-block: var(--space-xs); padding-block: 2px; }
+  .app-shell .menu-days .menu-day { margin-top: var(--space-xs); }
+}
 @media (max-height: 500px) {
   .pdf-dialog-header { position: static; }
 }

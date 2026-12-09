@@ -2,15 +2,16 @@
 gsd_state_version: "1.0"
 milestone: v1.8
 milestone_name: Свои продукты
-status: planning
-last_updated: "2026-12-08T10:16:44.236Z"
-last_activity: 2026-12-08
+status: Milestone ready for archival
+last_updated: "2026-12-09"
+last_activity: 2026-12-09
+last_activity_desc: Свои продукты реализованы и проверены
 progress:
   total_phases: 1
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
+  percent: 100
 current_phase: 18
 ---
 
@@ -18,7 +19,7 @@ current_phase: 18
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-08)
+See: .planning/PROJECT.md (updated 2026-12-09)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
 **Current focus:** Свои продукты в домашних запасах
@@ -26,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 18 — Свои продукты в запасах
-Plan: —
-Status: Требования определены, план фазы предстоит составить
-Last activity: 2026-12-08 — открыта версия v1.8
+Plan: 18-01
+Status: Milestone ready for archival
+Last activity: 2026-12-09 — проверка фазы 18 завершена
 
 ## Performance Metrics
 
@@ -54,6 +55,7 @@ Last activity: 2026-12-08 — открыта версия v1.8
 | 09 | 1 | - | - |
 | 16 | 1 | - | - |
 | 17 | 1 | - | - |
+| 18 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -181,4 +183,4 @@ Last activity: 2026-12-08 — открыта версия v1.8
 
 ## Operator Next Steps
 
-- Продолжить фазу 18 через `$gsd-progress --next`.
+- Архивировать v1.8 через `$gsd-complete-milestone`.

@@ -35,6 +35,8 @@ import type { MenuHistoryEntry } from '../adapters/savedMeals';
 import { PlanLoading } from '../features/plan/PlanLoading';
 import { PantryPage } from '../features/pantry/PantryPage';
 import { MealSearchPage } from '../features/search/MealSearchPage';
+import { accountConfig } from '../adapters/accountConfig';
+import { AccountPage } from '../features/account/AccountPage';
 import { createGenerationSeed } from './generationSeed';
 import '../shared/styles/tokens.css';
 
@@ -566,7 +568,8 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
       onStartLeftovers={startLeftovers}
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
-    <Route path="/profile" element={<ProfilePage initial={profile} onChangeProfile={onUpdateProfile} />} />
+    <Route path="/profile" element={<ProfilePage initial={profile} onChangeProfile={onUpdateProfile} accountAvailable={!!accountConfig} />} />
+    <Route path="/account" element={<AccountPage config={accountConfig} />} />
     <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog} people={draft.people} onUseTemplate={openTemplate}
       menuLoadState={operation.loadStatus === 'unloaded' || operation.loadStatus === 'pending' ? 'loading'
         : operation.loadStatus === 'corrupt' || operation.loadStatus === 'error' ? 'unavailable' : 'settled'}

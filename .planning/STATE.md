@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.12
-milestone_name: Калькулятор КБЖУ
-status: Awaiting next milestone
-last_updated: "2026-12-09T17:24:33.768Z"
+milestone: v1.13
+milestone_name: Вход в учётную запись
+current_phase: 23
+status: completed
+last_updated: "2026-12-09T17:41:50.664Z"
 last_activity: 2026-12-09
-last_activity_desc: Milestone v1.12 completed and archived
-state_head: c26ef736bdee93b7381aa209d7a49bda6ca0e7e0
+last_activity_desc: Phase 23 complete
+state_head: f6dc21eec15328af2ebd7982e65c87aecb021c03
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 22
 ---
 
 # Project State
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-09)
 
 ## Current Position
 
-Phase: Milestone v1.12 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-09 — Milestone v1.12 completed and archived
+Phase: 23
+Plan: Not started
+Status: All phases complete
+Last activity: 2026-12-09 — Phase 23 complete
 
 ## Performance Metrics
 
@@ -61,6 +61,7 @@ Last activity: 2026-12-09 — Milestone v1.12 completed and archived
 | 20 | 1 | - | - |
 | 21 | 1 | - | - |
 | 22 | 1 | - | - |
+| 23 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.

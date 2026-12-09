@@ -663,6 +663,9 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 .app-shell .profile-page :is(.profile-intro > *, .profile-form .card, .profile-defaults h2, .profile-feedback) { margin: 0; }
 .app-shell .profile-page .profile-back { margin: 0; justify-self: start; gap: var(--space-sm); color: var(--color-accent); font-weight: 600; }
 .app-shell .profile-page .profile-back:hover { color: var(--color-hover); }
+.app-shell .account-card :is(h2, p, label) { margin: 0; }
+.app-shell .account-card label { margin-bottom: var(--space-xs); }
+.app-shell .account-card input { text-align: left; }
 .app-shell .profile-page .field > label { margin-bottom: var(--space-xs); }
 .app-shell .profile-page .field > .hint { margin-top: var(--space-xs); }
 .app-shell .profile-page .field input { text-align: left; }

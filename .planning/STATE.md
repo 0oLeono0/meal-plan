@@ -1,19 +1,18 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.8
-milestone_name: Свои продукты
-status: Awaiting next milestone
-last_updated: "2026-12-09T08:58:41.951Z"
+milestone: v1.9
+milestone_name: Шаблоны меню
+status: planning
+last_updated: "2026-12-09T09:02:46.736Z"
 last_activity: 2026-12-09
-last_activity_desc: Milestone v1.8 completed and archived
-state_head: 3a259b9e34bfc31bd662948a616f4a1ae3f1c481
+last_activity_desc: Открыта версия v1.9 «Шаблоны меню»
 progress:
   total_phases: 1
-  completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
-  percent: 100
-current_phase: 18
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+current_phase: 19
 ---
 
 # Project State
@@ -23,14 +22,14 @@ current_phase: 18
 See: .planning/PROJECT.md (updated 2026-12-09)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Выбор объёма следующей версии P1
+**Current focus:** Шаблоны меню в мастере
 
 ## Current Position
 
-Phase: Milestone v1.8 complete
+Phase: 19 — Шаблоны меню в мастере
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-09 — Milestone v1.8 completed and archived
+Status: Требования определены, план фазы предстоит составить
+Last activity: 2026-12-09 — открыта версия v1.9
 
 ## Performance Metrics
 
@@ -179,9 +178,9 @@ Last activity: 2026-12-09 — Milestone v1.8 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.8.
-Архив: .planning/milestones/v1.8-phases/.
+Текущая версия: v1.9.
+Архив предыдущей версии: .planning/milestones/v1.8-phases/.
 
 ## Operator Next Steps
 
-- Открыть следующую версию через `$gsd-new-milestone` после выбора объёма P1.
+- Продолжить фазу 19 через `$gsd-progress --next`.

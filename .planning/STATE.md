@@ -2,16 +2,16 @@
 gsd_state_version: "1.0"
 milestone: v1.9
 milestone_name: Шаблоны меню
-status: planning
+status: Milestone ready for archival
 last_updated: "2026-12-09T09:02:46.736Z"
 last_activity: 2026-12-09
-last_activity_desc: Открыта версия v1.9 «Шаблоны меню»
+last_activity_desc: Шаблоны меню реализованы и проверены
 progress:
   total_phases: 1
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 1
+  total_plans: 1
+  completed_plans: 1
+  percent: 100
 current_phase: 19
 ---
 
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-12-09)
 ## Current Position
 
 Phase: 19 — Шаблоны меню в мастере
-Plan: —
-Status: Требования определены, план фазы предстоит составить
-Last activity: 2026-12-09 — открыта версия v1.9
+Plan: 19-01
+Status: Milestone ready for archival
+Last activity: 2026-12-09 — проверка фазы 19 завершена
 
 ## Performance Metrics
 
@@ -56,6 +56,7 @@ Last activity: 2026-12-09 — открыта версия v1.9
 | 16 | 1 | - | - |
 | 17 | 1 | - | - |
 | 18 | 1 | - | - |
+| 19 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.

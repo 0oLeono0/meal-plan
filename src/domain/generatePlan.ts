@@ -11,6 +11,7 @@ import type { Quantity, Rational } from './quantities';
 import { recipeDiversityFor } from '../data/recipeDiversity';
 import type { RecipeDiversityMap } from '../data/recipeDiversity';
 import { createRecipeEligibility } from './recipeEligibility';
+import { isMaintenanceEstimate } from './nutritionCalculator';
 
 export interface SearchOptions extends GenerationSelectionOptions {
   readonly mode?: GenerationMode;
@@ -63,7 +64,8 @@ function expiringFraction(stock: PantrySnapshotRow, uses: readonly { food: FoodP
  * seeded hash then recipe-ID sequence.
  * Each expiring product contributes at most1: min(early use/known stock,1).
  * Unknown quantity contributes presence once (no monetary coverage); incompatible stock0.
- * Targets use sum |average person-day - target| / max(target,1), including literal zero.
+ * Ranking targets use sum |average person-day - target| / max(target,1), including literal zero.
+ * The adult maintenance estimate is for display comparisons only.
  */
 function score(inputs: PlanInputs, projection: PlanProjection, ids: readonly string[], diversity?: RecipeDiversityMap): readonly Rational[] {
   let early = zero();
@@ -77,7 +79,7 @@ function score(inputs: PlanInputs, projection: PlanProjection, ids: readonly str
   }
   const values = [subtract(zero(), early)];
   const target = inputs.appliedSettings.target;
-  if (target.status === 'known') values.push(nutrientKeys.reduce((sum, key) => add(sum,
+  if (target.status === 'known' && !isMaintenanceEstimate(target.source)) values.push(nutrientKeys.reduce((sum, key) => add(sum,
     divide(absolute(subtract(projection.averagePersonDayNutrition[key], target.values[key])), compare(target.values[key], decimal('1')) < 0 ? decimal('1') : target.values[key])), zero()));
   const variety = inputs.appliedSettings.variety;
   if (diversity) {

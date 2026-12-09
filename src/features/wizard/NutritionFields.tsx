@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { isMaintenanceEstimate, maintenanceFormulaVersion, maintenanceSource } from '../../domain/nutritionCalculator';
 import { nutritionKeys, parseManualTarget } from '../../domain/nutritionTarget';
 import type { ManualNutrition } from '../../domain/settings';
 import { Button, Field } from '../../shared/ui';
 import type { PeopleStepProps } from './PeopleStep';
+import { NutritionCalculatorPanel } from './NutritionCalculator';
 
 const labels: Record<keyof ManualNutrition, string> = {
   calories: 'Калории, ккал', protein: 'Белки, г', fat: 'Жиры, г', carbohydrates: 'Углеводы, г',
@@ -29,8 +31,10 @@ export function NutritionFields({ draft, onChange, errors, disabled = false, foc
     {result.status === 'absent' && <p>Норма не задана</p>}
     {result.status === 'invalid' && !errors.manualNutrition && !nutritionKeys.some(key => errors[key]) && <p>Норма заполнена не полностью или содержит ошибку</p>}
     {result.status === 'valid' && <p>{draft.targetSource.kind === 'manual' ? 'Введено вручную' : 'Сохранённая норма из расчёта'}</p>}
+    {result.status === 'valid' && draft.goal !== 'maintain' && isMaintenanceEstimate(draft.targetSource)
+      && <p>Сохранённый ориентир рассчитан для поддержания веса.</p>}
     <div id="nutrition-fields" hidden={!open}>
-      <p>Введите свою норму. Автоматический расчёт пока недоступен.</p>
+      {draft.goal !== 'maintain' && <p>Для этой цели укажите значения вручную.</p>}
       <div className="nutrition-field-grid">
         {nutritionKeys.map(key => {
           const error = errors[key];
@@ -42,6 +46,10 @@ export function NutritionFields({ draft, onChange, errors, disabled = false, foc
       </div>
       {errors.manualNutrition && <p className="field-error" id="nutrition-error">{errors.manualNutrition}</p>}
       <Button className="nutrition-clear" disabled={disabled || result.status === 'absent'} onClick={() => onChange({ type: 'clearManualNutrition' })}>Очистить норму</Button>
+      {open && draft.goal === 'maintain' && <NutritionCalculatorPanel disabled={disabled} onApply={value => {
+        onChange({ type: 'calculatedNutrition', value, formulaVersion: maintenanceFormulaVersion, sourceRef: maintenanceSource });
+        document.getElementById('calories')?.focus();
+      }} />}
     </div>
     <p className="hint">Планирование питания не является медицинской рекомендацией</p>
   </div>;

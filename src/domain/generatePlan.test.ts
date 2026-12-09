@@ -12,6 +12,7 @@ import { createPlanSearch, variantFingerprint } from './generatePlan';
 import type { SearchOptions } from './generatePlan';
 import { bundledCatalog, historicalCatalog, sourceApprovedCatalogs } from '../data/catalog';
 import { recipeDiversityFor } from '../data/recipeDiversity';
+import { maintenanceFormulaVersion, maintenanceSource } from './nutritionCalculator';
 import sourceOracle from '../../e2e/fixtures/catalog031-oracle.json';
 
 // Synthetic arithmetic/safety oracles only. These are not production food claims.
@@ -48,6 +49,21 @@ function success(result: GenerationResult) {
 }
 function error(result: GenerationResult) { expect(result.status).toBe('error'); if (result.status !== 'error') throw new Error('Expected error'); return result.error; }
 const stock = (amount: string, unit: 'g' | 'ml' = 'g'): readonly PantrySnapshotRow[] => [{ productId: 'rice', expiresSoon: true, quantity: { status: 'known', value: { amount: decimal(amount), unit } } }];
+
+it('keeps variant ranking unchanged for a calculated maintenance estimate', () => {
+  const catalog: Catalog = { version: 'target-ranking', foods: [food('rice', '0.1')],
+    recipes: [recipe('light'), recipe('hearty', 'rice', '500')] };
+  const values = { calories: '2550', protein: '128', fat: '85', carbohydrates: '319' };
+  const baseline = success(run(fixture({}, catalog)).result).plan;
+  const manual = success(run(fixture({ manualNutrition: values }, catalog)).result).plan;
+  const advice = success(run(fixture({
+    manualNutrition: values,
+    targetSource: { kind: 'calculated', formulaVersion: maintenanceFormulaVersion, sourceRef: maintenanceSource },
+  }, catalog)).result).plan;
+  expect(manual.variants.map(variantFingerprint)).not.toEqual(baseline.variants.map(variantFingerprint));
+  expect(advice.variants.map(variantFingerprint)).toEqual(baseline.variants.map(variantFingerprint));
+  expect(advice.inputs.appliedSettings.target).toMatchObject({ status: 'known', values: { calories: decimal('2550') } });
+});
 
 describe('pantry-leftovers', () => {
   const base = (id: string) => recipe(id, 'barley');

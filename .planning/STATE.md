@@ -2,10 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v1.8
 milestone_name: Свои продукты
-status: Milestone ready for archival
-last_updated: "2026-12-09"
+status: Awaiting next milestone
+last_updated: "2026-12-09T08:58:41.951Z"
 last_activity: 2026-12-09
-last_activity_desc: Свои продукты реализованы и проверены
+last_activity_desc: Milestone v1.8 completed and archived
+state_head: 3a259b9e34bfc31bd662948a616f4a1ae3f1c481
 progress:
   total_phases: 1
   completed_phases: 1
@@ -22,14 +23,14 @@ current_phase: 18
 See: .planning/PROJECT.md (updated 2026-12-09)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Свои продукты в домашних запасах
+**Current focus:** Выбор объёма следующей версии P1
 
 ## Current Position
 
-Phase: 18 — Свои продукты в запасах
-Plan: 18-01
-Status: Milestone ready for archival
-Last activity: 2026-12-09 — проверка фазы 18 завершена
+Phase: Milestone v1.8 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-09 — Milestone v1.8 completed and archived
 
 ## Performance Metrics
 
@@ -179,8 +180,8 @@ Last activity: 2026-12-09 — проверка фазы 18 завершена
 ## Session Continuity
 
 Текущая версия: v1.8.
-Архив предыдущей версии: .planning/milestones/v1.7-phases/.
+Архив: .planning/milestones/v1.8-phases/.
 
 ## Operator Next Steps
 
-- Архивировать v1.8 через `$gsd-complete-milestone`.
+- Открыть следующую версию через `$gsd-new-milestone` после выбора объёма P1.

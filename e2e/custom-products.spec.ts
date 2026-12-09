@@ -97,6 +97,20 @@ test('после отказа записи запасов повтор сохр�
   expect(ids).toHaveLength(1);
 });
 
+test('поиск различает одинаковые названия, а быстрый старт описывает расчётные запасы', async ({ page }) => {
+  await page.goto('/pantry');
+  const form = await fillNewProduct(page, 'Сорт с грядки');
+  await form.getByLabel('Название').fill('Помидоры');
+  await form.getByRole('button', { name: 'Сохранить продукт' }).click();
+  await expect(page.getByRole('region', { name: 'Домашний продукт Помидоры' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Найти продукт' }).fill('Помидоры');
+  await expect(page.getByRole('option', { name: 'Помидоры', exact: true })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Помидоры · Свой продукт', exact: true })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Меню за 1 клик' })).toBeVisible();
+  await expect(page.getByText('Для подбора используем запасы из холодильника')).toHaveCount(0);
+});
+
 test('свои продукты сохраняют покрытие покупок из мастера', async ({ page }) => {
   const pantryKey = 'mealplan:guest:pantry:v1';
   await page.addInitScript(({ activeKey, pantryKey, savedPlanFixture }) => {

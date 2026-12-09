@@ -17,6 +17,7 @@ import { bundledCatalogPort, sourceApprovedCatalogPorts } from '../data/catalog'
 import { trustedCatalogs as defaultTrustedCatalogs, type TrustedCatalogRegistry } from '../adapters/trustedCatalogs';
 import type { Catalog, CatalogLoadResult, CatalogPort } from '../domain/catalog';
 import { buildAppliedSettings, sameSnapshot, selectQuickStartInput, type AppliedSettings } from '../domain/appliedSettings';
+import { isCustomProductId } from '../domain/customProducts';
 import { createPlanInputs, type GenerationMode, type GenerationPort, type PlanInputs } from '../domain/plan';
 import { GenerationPage } from '../features/generation/GenerationPage';
 import { MenuPage } from '../features/menu/MenuPage';
@@ -449,9 +450,16 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   }
   const basis = operation.lastApplied ? 'Используем последние применённые настройки' : sameSnapshot(draft, createDraft())
     ? '2 человека · 7 дней · 3 000 ₽ · до 30 минут · среднее разнообразие · без ограничений' : 'Используем настройки из черновика';
-  const quickStartStock = pantry?.status === 'loaded' && pantry.confirmed
-    ? pantry.confirmed.rows.length ? 'Для подбора используем запасы из холодильника' : 'Холодильник пуст. В списке покупок будут все продукты для меню'
-    : pantry?.status === 'missing' && draft.home.length ? 'Для подбора используем домашние продукты из черновика' : undefined;
+  const confirmedInventory = pantry?.confirmed;
+  let quickStartStock: string | undefined;
+  if (pantry?.status === 'loaded' && confirmedInventory?.token != null) {
+    quickStartStock = confirmedInventory.rows.some(row => !isCustomProductId(row.productId))
+      ? 'Для подбора используем запасы из холодильника'
+      : confirmedInventory.rows.length ? 'Запасов из каталога нет. В списке покупок будут все продукты для меню'
+        : 'Холодильник пуст. В списке покупок будут все продукты для меню';
+  } else if ((pantry?.status === 'missing' || confirmedInventory?.token === null) && draft.home.some(row => !isCustomProductId(row.productId))) {
+    quickStartStock = 'Для подбора используем домашние продукты из черновика';
+  }
   const visible = visiblePlanSnapshot(operation);
   const pantryRows = pantry?.confirmed?.rows ?? historicalRows ?? [];
   const planOverview = pathname === '/menu' || pathname === '/shopping';
@@ -469,7 +477,6 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   </div> : null;
   const retainedAfterRead = planOverview && operation.active && ['missing', 'corrupt', 'error'].includes(operation.loadStatus);
   const offerBudgetRecalculation = mealEditingUnavailable(visible) ? undefined : requestRecalculation;
-  const confirmedInventory = pantry?.confirmed;
   const active = operation.active;
   const recalculationKey = pathname === '/pantry' && active && confirmedInventory?.token != null && pantry?.status === 'loaded'
       && active.wizardPantryToken !== confirmedInventory.token

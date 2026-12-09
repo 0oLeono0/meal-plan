@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { localProductCatalog, type ProductCatalogPort, type ProductName } from '../adapters/products';
+import { isCustomProductId } from '../domain/customProducts';
 import { Button } from './ui';
 
 export function ProductCombobox({ label, onSelect, onQueryChange, onCreate, port = localProductCatalog, id, disabled = false }: {
@@ -67,7 +68,9 @@ export function ProductCombobox({ label, onSelect, onQueryChange, onCreate, port
     {expanded && <ul id={listId} role="listbox" aria-label={label} aria-busy={pending} className="max-h-[240px] overflow-y-auto list-none p-0 m-0 min-w-0 border border-[var(--color-border)] rounded-xl">
       {!pending && items.map((product, index) => <li key={product.id} id={`${listId}-option-${index}`} role="option" aria-selected={highlight === index}
         className={`min-h-[44px] p-4 cursor-pointer [overflow-wrap:anywhere] ${highlight === index ? 'bg-[var(--color-selected)]' : 'bg-[var(--color-surface)]'}`}
-        onMouseDown={event => event.preventDefault()} onMouseMove={() => setHighlight(index)} onClick={() => select(product)}>{product.name}</li>)}
+        onMouseDown={event => event.preventDefault()} onMouseMove={() => setHighlight(index)} onClick={() => select(product)}>
+        {product.name}{isCustomProductId(product.id) && <span className="text-[var(--color-muted)]"> · Свой продукт</span>}
+      </li>)}
     </ul>}
     <p id={`${inputId}-status`} role="status" className="hint">{!term ? 'Начните вводить название продукта' : pending ? 'Ищем продукты…' : !current?.error && !items.length ? onCreate ? 'Продукт не найден' : 'Ничего не найдено. Попробуйте другое название' : ''}</p>
     {expanded && current && !current.error && items.length === 0 && onCreate && <Button disabled={disabled}

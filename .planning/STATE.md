@@ -2,16 +2,16 @@
 gsd_state_version: "1.0"
 milestone: v1.10
 milestone_name: Напоминание о норме КБЖУ
-status: planning
+status: Milestone ready for archival
 last_updated: "2026-12-09T09:18:07.776Z"
 last_activity: 2026-12-09
-last_activity_desc: Открыта версия v1.10 «Напоминание о норме КБЖУ»
+last_activity_desc: Напоминание о норме КБЖУ реализовано и проверено
 progress:
   total_phases: 1
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 1
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 100
 current_phase: 20
 ---
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-12-09)
 
 Phase: 20 — Напоминание о норме в меню
 Plan: 20-01
-Status: Выполнение плана
-Last activity: 2026-12-09 — открыта версия v1.10
+Status: Milestone ready for archival
+Last activity: 2026-12-09 — проверка фазы 20 завершена
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Last activity: 2026-12-09 — открыта версия v1.10
 | 17 | 1 | - | - |
 | 18 | 1 | - | - |
 | 19 | 1 | - | - |
+| 20 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.

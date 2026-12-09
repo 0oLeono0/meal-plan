@@ -8,6 +8,8 @@ import { formatCurrency, formatDateOnly, formatDateRange } from '../../domain/pr
 import { RecipeImage } from '../../shared/RecipeImage';
 import { Button, ConfirmDialog } from '../../shared/ui';
 import { NutritionHistory } from './NutritionHistory';
+import { MenuTemplates } from '../wizard/MenuTemplates';
+import type { MenuTemplate } from '../../domain/menuTemplates';
 import type { useFavorites } from './useFavorites';
 
 const slotLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
@@ -29,7 +31,7 @@ function loadFavoriteWeeks() {
 
 type MenuLoadState = 'loading' | 'unavailable' | 'settled';
 
-export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMenu, onRepeat, reloadCatalog }: {
+export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMenu, onRepeat, reloadCatalog, people, onUseTemplate }: {
   catalog: CatalogLoadResult;
   favorites: ReturnType<typeof useFavorites>;
   active: ActiveBundle | null;
@@ -37,14 +39,17 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
   reloadMenu(): void;
   onRepeat(entry: MenuHistoryEntry): void;
   reloadCatalog(): Promise<CatalogLoadResult>;
+  people: string;
+  onUseTemplate(template: MenuTemplate): void;
 }) {
   const [params] = useSearchParams();
   const view = params.get('view');
   const viewHistory = view === 'history';
   const viewNutrition = view === 'nutrition';
   const viewWeeks = view === 'weeks';
-  const viewFavorites = !viewHistory && !viewNutrition && !viewWeeks;
-  const heading = viewWeeks ? 'Избранные недели' : viewNutrition ? 'История питания' : viewHistory ? 'История меню' : 'Избранные рецепты';
+  const viewTemplates = view === 'templates';
+  const viewFavorites = !viewHistory && !viewNutrition && !viewWeeks && !viewTemplates;
+  const heading = viewTemplates ? 'Шаблоны меню' : viewWeeks ? 'Избранные недели' : viewNutrition ? 'История питания' : viewHistory ? 'История меню' : 'Избранные рецепты';
   return <section className="saved-page mx-auto grid max-w-[960px] gap-4 [overflow-wrap:anywhere]">
     <h1 id="saved-history-heading" tabIndex={-1}>{heading}</h1>
     <nav className="saved-navigation" aria-label="Сохранённое">
@@ -52,9 +57,11 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
       <Link to="/saved?view=weeks" aria-current={viewWeeks ? 'page' : undefined}>Недели</Link>
       <Link to="/saved?view=history" aria-current={viewHistory ? 'page' : undefined}>История</Link>
       <Link to="/saved?view=nutrition" aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
+      <Link to="/saved?view=templates" aria-current={viewTemplates ? 'page' : undefined}>Шаблоны</Link>
       <Link to="/profile">Профиль</Link>
     </nav>
-    {viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
+    {viewTemplates ? <MenuTemplates people={people} onUse={onUseTemplate} />
+      : viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
       : <MenuHistory key={view} active={active} onRepeat={onRepeat} viewNutrition={viewNutrition} viewWeeks={viewWeeks}
         menuLoadState={menuLoadState} reloadMenu={reloadMenu} />}
   </section>;

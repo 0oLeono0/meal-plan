@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, use
 import { createDraft, draftReducer, type DraftAction, type SettingsDraft } from '../domain/settings';
 import { createGuestDraftAdapter, type GuestDraftPort } from '../adapters/guestDraft';
 import { Wizard } from '../features/wizard/Wizard';
+import { MenuTemplates } from '../features/wizard/MenuTemplates';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { applyProfile } from '../domain/profile';
 import { readBrowserProfile, type ProfileLoadResult } from '../adapters/profile';
@@ -18,6 +19,7 @@ import { trustedCatalogs as defaultTrustedCatalogs, type TrustedCatalogRegistry 
 import type { Catalog, CatalogLoadResult, CatalogPort } from '../domain/catalog';
 import { buildAppliedSettings, sameSnapshot, selectQuickStartInput, type AppliedSettings } from '../domain/appliedSettings';
 import { isCustomProductId } from '../domain/customProducts';
+import { applyMenuTemplate, type MenuTemplate } from '../domain/menuTemplates';
 import { createPlanInputs, type GenerationMode, type GenerationPort, type PlanInputs } from '../domain/plan';
 import { GenerationPage } from '../features/generation/GenerationPage';
 import { MenuPage } from '../features/menu/MenuPage';
@@ -49,10 +51,11 @@ function parsePresence(value: unknown): PlanPresence {
   return { status: 'absent' };
 }
 
-export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, quickStartBasis, quickStartStock }: {
+export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, quickStartBasis, quickStartStock, people = '2', onUseTemplate }: {
   brand?: string; onStart(): void; onQuickStart?(): void; quickStartBasis?: string; quickStartStock?: string;
+  people?: string; onUseTemplate?(template: MenuTemplate): void;
 }) {
-  return <section className="welcome" aria-labelledby="welcome-title">
+  return <><section className="welcome" aria-labelledby="welcome-title">
     <div className="welcome-intro">
       <p className="brand" translate="no">{brand}</p>
       <h1 id="welcome-title" tabIndex={-1}>Меню с учётом ваших привычек</h1>
@@ -69,7 +72,9 @@ export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, qu
       {quickStartStock && <p className="hint">{quickStartStock}</p>}
       <p className="hint">Без регистрации. Черновик хранится на этом устройстве.</p>
     </div>
-  </section>;
+  </section>
+    {onUseTemplate && <MenuTemplates people={people} onUse={onUseTemplate} />}
+  </>;
 }
 
 interface AppProps {
@@ -249,6 +254,7 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
         </div>}
         {actualPresence.status === 'error' && (planPresencePort ? <PresenceNotice everywhere /> : loadState !== 'corrupt' && <PresenceNotice />)}
         <ApplicationRoutes brand={brand} profile={profile} onUpdateProfile={updateProfile}
+          applyTemplate={template => updateDraft(applyMenuTemplate(currentDraft.current, template))}
           onApplyProfile={profile.status === 'loaded' && loadState === 'ready'
             ? () => updateDraft(applyProfile(currentDraft.current, profile.profile)) : undefined} draft={draft} homeEdited={homeEdited.current} change={change} repeatSettings={entry => updateDraft(repeatMenuDraft(entry, currentDraft.current.home))} controller={controller} shoppingListPort={shoppingListPort} catalog={catalog!} reloadCatalog={async () => { try { const value = await catalogPort.load(); setCatalog(value); return value; } catch { return { status: 'invalid', diagnostics: [] }; } }} presence={actualPresence} recovery={loadState === 'corrupt' || loadState === 'error'} saved={loadState === 'ready' && saveState === 'saved'} resetDraft={resetDraft} />
       </>}
@@ -286,9 +292,10 @@ interface LaunchRequest {
   readonly confirmedMenuRevision?: number;
 }
 
-function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, draft, homeEdited, change, repeatSettings, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
+function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, draft, homeEdited, change, repeatSettings, applyTemplate, controller, shoppingListPort, catalog, reloadCatalog, presence, recovery, saved, resetDraft }: {
   brand: string; profile: ProfileLoadResult; onUpdateProfile(value: ProfileLoadResult): void; onApplyProfile?(): void; draft: SettingsDraft; homeEdited: boolean; change(action: DraftAction): void; repeatSettings(entry: MenuHistoryEntry): void; controller: ReturnType<typeof createGenerationController>;
   shoppingListPort: ShoppingListPort; catalog: CatalogLoadResult; reloadCatalog(): Promise<CatalogLoadResult>; presence: PlanPresence; recovery: boolean; saved: boolean; resetDraft(): Promise<boolean>;
+  applyTemplate(template: MenuTemplate): void;
 }) {
   const operation = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const favorites = useFavorites();
@@ -311,6 +318,12 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   const proposedRows = homeEdited ? undefined : pantry?.status === 'loaded' ? pantry.confirmed?.rows : historicalRows;
   const wizardDraft = proposedRows ? { ...draft, home: [...proposedRows] } : draft;
   const homeSource = homeEdited ? 'draft' : proposedRows ? (historicalRows ? 'previous' : 'inventory') : undefined;
+  function openTemplate(template: MenuTemplate) {
+    applyTemplate(template);
+    setLaunchErrors(null);
+    setLaunchPantryIssue(null);
+    navigate('/plan/new');
+  }
   useEffect(() => {
     if (previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded') {
       launch.current = null;
@@ -515,7 +528,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
     }}>Обновить меню</Button>}
     {(launchPantryIssue === 'changed' || launchPantryIssue === 'unavailable') && <Button disabled={pantry?.status === 'pending'} onClick={() => void retryLaunchPantry()}>Повторить загрузку запасов</Button>}
   </div>}<Routes>
-    <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} />} />
+    <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} people={draft.people} onUseTemplate={openTemplate} />} />
     <Route path="/plan/new" element={<Wizard draft={wizardDraft} onApplyProfile={onApplyProfile} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
     <Route path="/plan/generating" element={<GenerationPage snapshot={operation} requestedSettings={launch.current?.settings} mode={launch.current?.mode} fromPantry={launch.current?.origin.returnRoute === '/pantry'} catalog={catalog} catalogError={catalogError} draftSaved={saved} onCancel={cancel} onRetry={() => void retryGeneration()} onSettings={settings} onRetrySave={() => void controller.retrySave()} onRetryLoad={() => void controller.retryLoad()} />} />
     <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
@@ -536,7 +549,7 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
       onRecalculate={recalculationKey && recalculationKey !== postponedRecalculation ? offerBudgetRecalculation : undefined}
       onPostponeRecalculation={() => setPostponedRecalculation(recalculationKey)} />} />
     <Route path="/profile" element={<ProfilePage initial={profile} onChangeProfile={onUpdateProfile} />} />
-    <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog}
+    <Route path="/saved" element={<SavedPage catalog={catalog} favorites={favorites} active={active} reloadCatalog={reloadCatalog} people={draft.people} onUseTemplate={openTemplate}
       menuLoadState={operation.loadStatus === 'unloaded' || operation.loadStatus === 'pending' ? 'loading'
         : operation.loadStatus === 'corrupt' || operation.loadStatus === 'error' ? 'unavailable' : 'settled'}
       reloadMenu={() => void controller.retryLoad()}

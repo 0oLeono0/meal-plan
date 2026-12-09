@@ -18,6 +18,7 @@ import { selectShoppingList, type ShoppingListState } from '../../domain/shoppin
 import { MealCard, mealSlotNames } from './MealCard';
 import { MealAlternatives, type MealAlternativesActions } from './MealAlternatives';
 import { mealEditingUnavailable, pantryCalculationUnavailable } from '../generation/controller';
+import { NutritionReminder } from './NutritionReminder';
 
 const labels = { calories: 'Калории', protein: 'Белки', fat: 'Жиры', carbohydrates: 'Углеводы' } as const;
 const desktopQuery = '(min-width: 1280px)';
@@ -215,12 +216,13 @@ function NutritionSummary({ values, target }: { values: ReturnType<typeof format
     </dd></div>;
   })}</dl>;
 }
-export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove, onChangePortions, portionError }: {
+export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant, onRetrySave, onCancel, onAppend, onRetryGeneration, onRecreate, onRecalculate, mealAlternatives, onRemove, onChangePortions, portionError, nutritionReminder }: {
   snapshot: GenerationSnapshot; shoppingState?: ShoppingListState | null; onRetryLoad(): void; onSelectVariant?(id: string): void; onRetrySave?(): void;
   onCancel?(): void; onAppend?(): void; onRetryGeneration?(): void; onRecreate?(focusAnchor: string): void; onRecalculate?(trigger: HTMLElement): void;
   mealAlternatives?: MealAlternativesActions; onRemove?(target: MealEditTarget, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void;
   onChangePortions?(target: MealEditTarget, multiplier: MealPortionMultiplier, expectedPlan: ActivePlanEnvelope, expectedRevision?: number): void;
   portionError?: PortionError;
+  nutritionReminder?: { onOpen(): void; onDismiss(): void };
 }) {
   const [replacementTrigger, setReplacementTrigger] = useState<HTMLElement | null>(null);
   const [mealChoice, setMealChoice] = useState<{ target: MealSelectionTarget; recipeName?: string; trigger: HTMLElement } | null>(null);
@@ -262,10 +264,12 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
     : view.itemCount;
   const today = localDateOnly(new Date());
   const selected = resolveMenuView(params.toString(), plan.inputs.dates, today);
+  const showNutritionReminder = !!nutritionReminder && settings.target.status === 'absent';
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">
-    <header className="screen-heading">
+    <header className={showNutritionReminder ? 'screen-heading menu-heading-with-reminder' : 'screen-heading'}>
       <h1 id="menu-title" tabIndex={-1}>{view.days.length === 7 ? 'Меню на неделю' : `Меню на ${view.period}`}</h1>
       <p>{formatDateRange(plan.inputs.dates[0], plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
+      {nutritionReminder && showNutritionReminder && <NutritionReminder {...nutritionReminder} />}
     </header>
     <section id="variants" tabIndex={-1} className="card menu-variants" aria-label="Варианты меню" aria-busy={busy} data-single={plan.variants.length === 1 || undefined}>
       <div className="menu-variant-heading">

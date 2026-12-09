@@ -322,6 +322,12 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 }
 .app-shell .screen-heading h1 { margin: 0 0 var(--space-sm); }
 .app-shell .screen-heading > p { margin: 0; color: var(--color-muted); font-size: var(--text-label); }
+.app-shell .nutrition-reminder { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); width: fit-content; max-width: 100%; margin-top: var(--space-xs); padding-inline: var(--space-xs); border-radius: var(--radius-field); background: var(--color-selected); }
+.app-shell .nutrition-reminder button { border-color: transparent; background: transparent; padding: 0 var(--space-sm); white-space: nowrap; }
+.app-shell .nutrition-reminder button:hover { background: var(--color-surface); }
+.app-shell .nutrition-reminder-open { flex: 0 0 auto; min-width: 44px; color: var(--color-accent); text-align: left; }
+.app-shell .nutrition-reminder-close { flex: 0 0 auto; width: 44px; min-width: 44px; font-size: 1.25rem; }
+.nutrition-reminder-short { display: none; }
 .app-shell .app-header { padding-block: var(--space-sm); }
 .app-shell .new-menu { gap: var(--space-xs); text-decoration: none; padding-inline: var(--space-sm); }
 .app-shell .new-menu:hover { text-decoration: underline; }
@@ -451,6 +457,15 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 }
 @media (max-width: 375px) {
   .app-shell .menu-day-tabs { margin-inline: -4px; }
+}
+@media (max-width: 767px) {
+  .menu-heading-with-reminder { display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--space-xs); align-items: start; }
+  .menu-heading-with-reminder > p { grid-column: 1; }
+  .app-shell .menu-heading-with-reminder .nutrition-reminder { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; padding: 0; gap: 0; }
+  .app-shell .menu-heading-with-reminder .nutrition-reminder button { padding-inline: var(--space-xs); font-size: var(--text-label); }
+  .app-shell .menu-heading-with-reminder .nutrition-reminder-close { font-size: 1.25rem; }
+  .nutrition-reminder-full { display: none; }
+  .nutrition-reminder-short { display: inline; }
 }
 @media (max-width: 767px) and (max-height: 700px) {
   .app-shell:not(.fullscreen) main { padding-top: var(--space-xs); }

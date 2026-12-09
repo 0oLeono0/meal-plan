@@ -7,9 +7,10 @@ import { BudgetStep } from './BudgetStep';
 import { ExclusionsStep } from './ExclusionsStep';
 import { HomeProductsStep, type WizardHomeSource } from './HomeProductsStep';
 
-export function Wizard({ draft, onChange, recovery = false, saved = false, onReset, onStart, launchErrors, editingNext = false, homeSource, onApplyProfile }: {
+export function Wizard({ draft, onChange, recovery = false, saved = false, onReset, onStart, launchErrors, editingNext = false, homeSource, onApplyProfile, focusNutrition }: {
   draft: SettingsDraft; onChange(action: DraftAction): void; recovery?: boolean; saved?: boolean; onReset?(): Promise<boolean>;
   onApplyProfile?(): void; onStart?(focusAnchor?: string): void; launchErrors?: StepErrors; editingNext?: boolean; homeSource?: WizardHomeSource;
+  focusNutrition?: boolean;
 }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetPending, setResetPending] = useState(false);
@@ -17,6 +18,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
   const [exitOpen, setExitOpen] = useState(false);
   const [dialogTrigger, setDialogTrigger] = useState<HTMLElement | null>(null);
   const [errors, setErrors] = useState<StepErrors>({});
+  const [revealNutrition, setRevealNutrition] = useState(!!focusNutrition && draft.step === 1);
   const pendingFocus = useRef<string | null>(null);
   const touched = useRef(false);
   const nextLock = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,6 +54,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
   }, []);
   function change(action: DraftAction) {
     touched.current = true;
+    if (action.type === 'step' && action.value !== 1 && revealNutrition) setRevealNutrition(false);
     if (action.type === 'clearManualNutrition') setErrors({});
     onChange(action);
   }
@@ -115,7 +118,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
       }} />}
     {editingNext && <p className="notice">Редактируются настройки следующего меню</p>}
     <div ref={content} className="has-sticky-actions">
-      {draft.step === 1 && <PeopleStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}
+      {draft.step === 1 && <PeopleStep draft={draft} onChange={change} errors={errors} disabled={resetPending} focusNutrition={revealNutrition} />}
       {draft.step === 2 && <BudgetStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}
       {draft.step === 3 && <ExclusionsStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}
       {draft.step === 4 && <HomeProductsStep draft={draft} onChange={change} errors={errors} disabled={resetPending} homeSource={homeSource} />}

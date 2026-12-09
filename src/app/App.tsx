@@ -23,6 +23,9 @@ import { applyMenuTemplate, type MenuTemplate } from '../domain/menuTemplates';
 import { createPlanInputs, type GenerationMode, type GenerationPort, type PlanInputs } from '../domain/plan';
 import { GenerationPage } from '../features/generation/GenerationPage';
 import { MenuPage } from '../features/menu/MenuPage';
+import { useNutritionReminder } from '../features/menu/NutritionReminder';
+import { nutritionKeys, parseManualTarget } from '../domain/nutritionTarget';
+import { MAX_EXACT_DIGITS } from '../domain/quantities';
 import { ShoppingPage, useShoppingList } from '../features/shopping/ShoppingPage';
 import { RecipePage } from '../features/recipe/RecipePage';
 import { RecipeCatalog } from '../features/recipe/RecipeCatalog';
@@ -301,7 +304,8 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   const favorites = useFavorites();
   const shopping = useShoppingList(shoppingListPort, operation, controller.isActivePlanCurrent, controller.load);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, state: routeState } = useLocation();
+  const reminder = useNutritionReminder();
   const [launchErrors, setLaunchErrors] = useState<ReturnType<typeof buildAppliedSettings> | null>(null);
   const [catalogError, setCatalogError] = useState(false);
   const [launchPantryIssue, setLaunchPantryIssue] = useState<'unavailable' | 'changed' | 'menu-changed' | 'menu-unavailable' | null>(null);
@@ -318,11 +322,19 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
   const proposedRows = homeEdited ? undefined : pantry?.status === 'loaded' ? pantry.confirmed?.rows : historicalRows;
   const wizardDraft = proposedRows ? { ...draft, home: [...proposedRows] } : draft;
   const homeSource = homeEdited ? 'draft' : proposedRows ? (historicalRows ? 'previous' : 'inventory') : undefined;
+  const hasDraftNutrition = parseManualTarget(draft.manualNutrition).status === 'valid'
+    && nutritionKeys.every(key => draft.manualNutrition[key].length <= MAX_EXACT_DIGITS);
   function openTemplate(template: MenuTemplate) {
     applyTemplate(template);
     setLaunchErrors(null);
     setLaunchPantryIssue(null);
     navigate('/plan/new');
+  }
+  function openNutrition() {
+    setLaunchErrors(null);
+    setLaunchPantryIssue(null);
+    if (draft.step !== 1) change({ type: 'step', value: 1 });
+    navigate('/plan/new', { state: { openNutrition: true } });
   }
   useEffect(() => {
     if (previousRoute.current === '/plan/generating' && pathname !== '/plan/generating' && operation.status !== 'succeeded') {
@@ -529,9 +541,12 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
     {(launchPantryIssue === 'changed' || launchPantryIssue === 'unavailable') && <Button disabled={pantry?.status === 'pending'} onClick={() => void retryLaunchPantry()}>Повторить загрузку запасов</Button>}
   </div>}<Routes>
     <Route path="/" element={presence.status === 'valid' ? <Navigate replace to="/menu" /> : <WelcomePage brand={brand} onStart={() => navigate('/plan/new')} onQuickStart={() => start(true)} quickStartBasis={basis} quickStartStock={quickStartStock} people={draft.people} onUseTemplate={openTemplate} />} />
-    <Route path="/plan/new" element={<Wizard draft={wizardDraft} onApplyProfile={onApplyProfile} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
+    <Route path="/plan/new" element={<Wizard draft={wizardDraft} focusNutrition={routeState?.openNutrition === true} onApplyProfile={onApplyProfile} homeSource={homeSource} onChange={change} recovery={recovery} saved={saved} onReset={resetDraft} onStart={anchor => start(false, anchor)} launchErrors={launchErrors?.status === 'invalid' ? launchErrors.errors : undefined} editingNext={!!operation.lastApplied && !sameSnapshot(draft, operation.lastApplied.raw)} />} />
     <Route path="/plan/generating" element={<GenerationPage snapshot={operation} requestedSettings={launch.current?.settings} mode={launch.current?.mode} fromPantry={launch.current?.origin.returnRoute === '/pantry'} catalog={catalog} catalogError={catalogError} draftSaved={saved} onCancel={cancel} onRetry={() => void retryGeneration()} onSettings={settings} onRetrySave={() => void controller.retrySave()} onRetryLoad={() => void controller.retryLoad()} />} />
-    <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible} onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
+    <Route path="/menu" element={<MenuPage shoppingState={shopping.state} snapshot={visible}
+      nutritionReminder={!reminder.hidden && !hasDraftNutrition
+        ? { onOpen: openNutrition, onDismiss: reminder.dismiss } : undefined}
+      onRecalculate={offerBudgetRecalculation} mealAlternatives={{ request: controller.mealAlternatives, select: (target, recipeId, revision) => {
       const origin = { returnRoute: '/menu', focusAnchor: 'menu-title' };
       if ('kind' in target) void controller.addMeal(target, recipeId, revision, origin);
       else void controller.editMeal(target, recipeId, revision, origin);

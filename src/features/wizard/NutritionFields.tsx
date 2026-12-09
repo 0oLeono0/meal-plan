@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nutritionKeys, parseManualTarget } from '../../domain/nutritionTarget';
 import type { ManualNutrition } from '../../domain/settings';
 import { Button, Field } from '../../shared/ui';
@@ -8,9 +8,14 @@ const labels: Record<keyof ManualNutrition, string> = {
   calories: 'Калории, ккал', protein: 'Белки, г', fat: 'Жиры, г', carbohydrates: 'Углеводы, г',
 };
 
-export function NutritionFields({ draft, onChange, errors, disabled = false }: PeopleStepProps) {
+export function NutritionFields({ draft, onChange, errors, disabled = false, focusNutrition }: PeopleStepProps) {
   const result = parseManualTarget(draft.manualNutrition);
-  const [expanded, setExpanded] = useState(result.status !== 'absent');
+  const [expanded, setExpanded] = useState(focusNutrition || result.status !== 'absent');
+  useEffect(() => {
+    if (!focusNutrition) return;
+    const frame = requestAnimationFrame(() => document.getElementById('calories')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [focusNutrition]);
   // Invalid submit reveals the fields even if the user collapsed the disclosure.
   const open = expanded || !!errors.manualNutrition;
   return <div className="card nutrition-card">

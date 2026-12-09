@@ -70,6 +70,9 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
   const catalogReturn = typeof location.state?.recipeCatalogReturn === 'string'
     && /^\/recipes(?:\?[^#]*)?$/.test(location.state.recipeCatalogReturn)
     ? location.state.recipeCatalogReturn as string : null;
+  const searchReturn = typeof location.state?.recipeSearchReturn === 'string'
+    && /^\/search(?:\?[^#]*)?$/.test(location.state.recipeSearchReturn)
+    ? location.state.recipeSearchReturn as string : null;
   const savedReturn = location.state?.savedRecipeReturn === true;
   const pantryReturn = location.state?.pantryRecipeReturn === true;
   const navigate = useNavigate();
@@ -111,8 +114,8 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
     }} />;
   const plan = snapshot.active?.plan;
   const context = view.instance;
-  const backTo = savedReturn ? '/saved' : context ? view.returnTo : pantryReturn ? '/pantry' : catalogReturn ?? '/recipes';
-  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : pantryReturn ? 'К запасам' : 'К каталогу';
+  const backTo = savedReturn ? '/saved' : context ? view.returnTo : pantryReturn ? '/pantry' : searchReturn ?? catalogReturn ?? '/recipes';
+  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : pantryReturn ? 'К запасам' : searchReturn ? 'К поиску' : 'К каталогу';
   const busy = mealEditingUnavailable(snapshot);
   const portionEdit = snapshot.intent === 'edit' && snapshot.origin?.focusAnchor === 'recipe-portions' && snapshot.origin.returnRoute === route;
   const replacementSavedHere = replacement && replacement.target.variantId === plan?.activeVariantId

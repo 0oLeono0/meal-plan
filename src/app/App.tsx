@@ -34,6 +34,7 @@ import { useFavorites } from '../features/saved/useFavorites';
 import type { MenuHistoryEntry } from '../adapters/savedMeals';
 import { PlanLoading } from '../features/plan/PlanLoading';
 import { PantryPage } from '../features/pantry/PantryPage';
+import { MealSearchPage } from '../features/search/MealSearchPage';
 import { createGenerationSeed } from './generationSeed';
 import '../shared/styles/tokens.css';
 
@@ -65,6 +66,7 @@ export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, qu
       <p>Выберите бюджет, ограничения и продукты дома</p>
       <p className="journey">Настройки → Меню → Покупки</p>
       {onUseTemplate && <a className="welcome-templates-link" href="#menu-templates-title">Шаблоны меню <span aria-hidden="true">↓</span></a>}
+      <Link to="/search" className="welcome-templates-link welcome-search-link">Поиск</Link>
     </div>
     <img className="welcome-photo" src={`${import.meta.env.BASE_URL}welcome-syrniki.jpg`} alt="" width="720" height="540" />
     <div className="welcome-actions">
@@ -571,6 +573,9 @@ function ApplicationRoutes({ brand, profile, onUpdateProfile, onApplyProfile, dr
       reloadMenu={() => void controller.retryLoad()}
       onRepeat={entry => { repeatSettings(entry); navigate('/plan/new'); }} />} />
     <Route path="/recipes" element={<RecipeCatalog result={catalog} reload={reloadCatalog} />} />
+    <Route path="/search" element={<MealSearchPage result={catalog} reload={reloadCatalog}
+      rows={pantry?.status === 'loaded' ? pantry.confirmed?.rows ?? [] : []}
+      pantryStatus={pantry?.status ?? 'pending'} />} />
     <Route path="/recipe/:id?" element={recipePage} />
     <Route path="/recipe/:id/cook" element={recipePage} />
     <Route path="*" element={<RouteStatePage title="Страница не найдена" description="Проверьте адрес или начните с главной страницы." to="/" action="На главную" />} />
@@ -594,7 +599,8 @@ function NavIcon({ path }: { path: string }) {
 }
 
 function AppLayout({ brand, loading, children }: { brand: string; loading: boolean; children: React.ReactNode }) {
-  const { pathname, search, state } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
+  const pantryTarget = pathname === '/pantry' && /^#pantry-row-[\w-]+$/.test(hash) ? hash.slice(1) : null;
   const recipeSection = pathname.startsWith('/recipe/')
     ? new URLSearchParams(search).has('instance') ? '/menu'
       : state?.savedRecipeReturn === true ? '/saved' : state?.pantryRecipeReturn === true ? '/pantry' : '/recipes'
@@ -603,8 +609,11 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   const nav = useRef<HTMLElement>(null);
   const fullscreen = pathname === '/plan/new' || pathname === '/plan/generating' || /^\/recipe\/[^/]+\/cook\/?$/.test(pathname);
   useEffect(() => {
-    if (!loading) shell.current?.querySelector<HTMLElement>('h1')?.focus();
-  }, [pathname, loading]);
+    if (loading) return;
+    const target = pantryTarget ? document.getElementById(pantryTarget) : null;
+    if (target) target.focus();
+    else shell.current?.querySelector<HTMLElement>('h1')?.focus();
+  }, [pathname, pantryTarget, loading]);
   useEffect(() => {
     const element = nav.current;
     const host = shell.current;
@@ -618,7 +627,15 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
   return <div className={`app-shell${fullscreen ? ' fullscreen' : ''}`} ref={shell}>
     <a className="skip-link" href="#main">К содержимому</a>
     {!fullscreen && <>
-      {pathname !== '/' && <header className="app-header"><Link className="brand brand-link" to="/" translate="no">{brand}</Link><Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link></header>}
+      {pathname !== '/' && <header className="app-header">
+        <Link className="brand brand-link" to="/" translate="no">{brand}</Link>
+        <div className="app-header-actions">
+          <Link className="app-search-link" to="/search" aria-label="Поиск" aria-current={pathname === '/search' ? 'page' : undefined}>
+            <NavIcon path="M21 21l-4.4-4.4M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z" />
+          </Link>
+          <Link className="new-menu" to="/plan/new"><span aria-hidden="true">+ </span>Новое меню</Link>
+        </div>
+      </header>}
       <nav className="app-nav" aria-label="Основные разделы" ref={nav}>
         {navItems.map(item => <NavLink key={item.to} to={item.to} end className={recipeSection === item.to ? 'nav-current-section' : undefined}><NavIcon path={item.path} /><span>{item.label}</span></NavLink>)}
         <NavLink to="/profile"><NavIcon path="M20 21v-2a7 7 0 0 0-14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8" /><span>Профиль</span></NavLink>

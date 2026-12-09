@@ -2,10 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v1.10
 milestone_name: Напоминание о норме КБЖУ
-status: Milestone ready for archival
-last_updated: "2026-12-09T09:18:07.776Z"
+status: Awaiting next milestone
+last_updated: "2026-12-09T09:28:36.836Z"
 last_activity: 2026-12-09
-last_activity_desc: Напоминание о норме КБЖУ реализовано и проверено
+last_activity_desc: Milestone v1.10 completed and archived
+state_head: a8b37cb59b370387e823d47d53fccfdd6182c7b3
 progress:
   total_phases: 1
   completed_phases: 1
@@ -22,14 +23,14 @@ current_phase: 20
 See: .planning/PROJECT.md (updated 2026-12-09)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Напоминание о норме КБЖУ в меню
+**Current focus:** Выбор объёма следующей версии P1
 
 ## Current Position
 
-Phase: 20 — Напоминание о норме в меню
-Plan: 20-01
-Status: Milestone ready for archival
-Last activity: 2026-12-09 — проверка фазы 20 завершена
+Phase: Milestone v1.10 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-09 — Milestone v1.10 completed and archived
 
 ## Performance Metrics
 
@@ -181,8 +182,8 @@ Last activity: 2026-12-09 — проверка фазы 20 завершена
 ## Session Continuity
 
 Текущая версия: v1.10.
-Архив предыдущей версии: .planning/milestones/v1.9-phases/.
+Архив: .planning/milestones/v1.10-phases/.
 
 ## Operator Next Steps
 
-- Продолжить фазу 20 через `$gsd-progress --next`.
+- Открыть следующую версию через `$gsd-new-milestone` после выбора объёма P1.

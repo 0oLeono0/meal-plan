@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v1.11
 milestone_name: Единый поиск
-current_phase: 21
-status: completed
-last_updated: "2026-12-09T16:55:11.982Z"
+status: Awaiting next milestone
+last_updated: "2026-12-09T16:57:40.869Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 21 complete
-state_head: 09bdd65c9a1848f0e0258429e86f6f35aeb47e51
+last_activity_desc: Milestone v1.11 completed and archived
+state_head: 5a020253338a5ad28c6b70233606a520be03ba1b
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
+current_phase: 21
 ---
 
 # Project State
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-12-09)
 
 ## Current Position
 
-Phase: 21
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-09 — Phase 21 complete
+Phase: Milestone v1.11 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-09 — Milestone v1.11 completed and archived
 
 ## Performance Metrics
 
@@ -182,9 +182,9 @@ Last activity: 2026-12-09 — Phase 21 complete
 
 ## Session Continuity
 
-Текущая версия: v1.10.
-Архив: .planning/milestones/v1.10-phases/.
+Текущая версия: v1.11.
+Архив: .planning/milestones/v1.11-phases/.
 
 ## Operator Next Steps
 
-- Открыть следующую версию через `$gsd-new-milestone` после выбора объёма P1.
+- Открыть следующую версию через `$gsd-new-milestone` после выбора цели P1.

@@ -18,10 +18,17 @@ const homeSourceLabels = {
 };
 export type WizardHomeSource = keyof typeof homeSourceLabels;
 
-export function HomeProductsStep({ draft, onChange, errors, disabled = false, productPort, homeSource }: { draft: SettingsDraft; onChange(action: DraftAction): void; errors: StepErrors; disabled?: boolean; productPort?: ProductCatalogPort; homeSource?: WizardHomeSource }) {
+export function HomeProductsStep({ draft, onChange, errors, disabled = false, productPort, homeSource, onProductFormChange }: {
+  draft: SettingsDraft; onChange(action: DraftAction): void; errors: StepErrors; disabled?: boolean;
+  productPort?: ProductCatalogPort; homeSource?: WizardHomeSource; onProductFormChange?(open: boolean): void;
+}) {
   const { removed, setRemoved, undoRef } = useRemovalUndo<HomeDraftRow>('home-search');
   const [newProductName, setNewProductName] = useState<string | null>(null);
   const products = usePantryProducts();
+  function showProductForm(name: string | null) {
+    setNewProductName(name);
+    onProductFormChange?.(name !== null);
+  }
   const focusRow = (id: string) => requestAnimationFrame(() => document.getElementById(`quantity-${id}`)?.focus());
   function add(productId: string, weight: Pick<HomeDraftRow, 'quantity' | 'unit'> = { quantity: '' }) {
     if (draft.home.some(row => row.productId === productId)) { focusRow(productId); return; }
@@ -33,24 +40,24 @@ export function HomeProductsStep({ draft, onChange, errors, disabled = false, pr
   return <>
     {homeSource && <p className="hint">{homeSourceLabels[homeSource]}</p>}
     <p>Укажите, что есть дома. Количество можно оставить пустым; это не означает ноль.</p>
-    <div className="card min-w-0"><ProductCombobox id="home-search" label="Найти продукт" disabled={disabled || newProductName !== null}
-      port={productPort ?? products.port} onSelect={product => add(product.id)} onCreate={setNewProductName} />
+    <div className="card min-w-0" hidden={newProductName !== null}><ProductCombobox id="home-search" label="Найти продукт" disabled={disabled || newProductName !== null}
+      port={productPort ?? products.port} onSelect={product => add(product.id)} onCreate={showProductForm} />
       <div role="group" aria-label="Популярные продукты" className="flex flex-wrap gap-2 mt-4">{popularProductIds.map(id => <Button disabled={disabled} key={id} onClick={() => add(id)}>{nameFor(id)}</Button>)}</div>
     </div>
     {newProductName !== null && <CustomProductForm name={newProductName} disabled={disabled}
       onCancel={() => {
-        setNewProductName(null);
+        showProductForm(null);
         requestAnimationFrame(() => document.getElementById('home-search')?.focus());
       }}
       onSave={(product, weight) => {
         if (!products.save(product)) return false;
         add(product.id, weight);
-        setNewProductName(null);
+        showProductForm(null);
         focusRow(product.id);
         return true;
       }} />}
     <div id="home" tabIndex={-1}>
-      {!draft.home.length && <p>Домашних продуктов пока нет</p>}
+      {newProductName === null && !draft.home.length && <p>Домашних продуктов пока нет</p>}
       {errors.home && <p className="field-error">{errors.home}</p>}
       {draft.home.map((row, index) => {
         const custom = products.byId.get(row.productId);

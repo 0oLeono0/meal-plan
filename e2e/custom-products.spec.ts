@@ -4,9 +4,13 @@ import { activeKey } from './generation-fixtures';
 
 async function fillNewProduct(page: Page, name: string) {
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill(name);
-  await page.getByRole('button', { name: 'Добавить свой продукт' }).click();
+  const create = page.getByRole('button', { name: 'Добавить свой продукт' });
+  await expect(create).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Добавить выбранный продукт' })).toBeHidden();
+  await create.click();
   const form = page.getByRole('form', { name: 'Свой продукт' });
   await expect(form.getByLabel('Название')).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Найти продукт' })).toBeHidden();
   await form.getByLabel('Вес', { exact: true }).fill('0,25');
   await form.getByLabel('Единица веса').selectOption('kg');
   await form.getByLabel('Калории').fill('120');
@@ -52,6 +56,9 @@ test('мастер сохраняет справочник, а количест�
     if (step < 4) await page.waitForTimeout(260);
   }
   const form = await fillNewProduct(page, name);
+  const generate = page.getByRole('button', { name: 'Составить меню', exact: true });
+  await expect(generate).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Пропустить', exact: true })).toBeHidden();
   await form.getByLabel('Белки').fill('');
   await form.getByRole('button', { name: 'Сохранить продукт' }).click();
   await expect(form.getByLabel('Белки')).toBeFocused();
@@ -60,6 +67,7 @@ test('мастер сохраняет справочник, а количест�
   await form.getByRole('button', { name: 'Сохранить продукт' }).click();
   const row = page.getByRole('region', { name: `Домашний продукт ${name}` });
   await expect(row.getByLabel(`Количество ${name}`)).toHaveValue('0,25');
+  await expect(generate).toBeVisible();
   await expect(page.getByText('Сохранено на этом устройстве', { exact: true })).toBeVisible();
   await page.reload();
   await expect(row.getByLabel(`Количество ${name}`)).toHaveValue('0,25');

@@ -110,6 +110,7 @@ body { margin: 0; min-width: 0; }
 .app-shell .welcome h1 { font-size: clamp(1.875rem, 1.5rem + 1.6vw, 3rem); margin: 0 0 var(--space-sm); }
 .app-shell .welcome-intro p { margin-bottom: var(--space-sm); }
 .app-shell .welcome .journey { margin: 0; color: var(--color-accent); font-size: var(--text-label); font-weight: 600; }
+.app-shell .welcome-templates-link { display: inline-flex; gap: var(--space-xs); align-items: center; min-height: 44px; margin-block-end: -8px; font-size: var(--text-label); }
 .welcome-photo { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--radius-field); }
 .welcome-buttons { display: grid; gap: var(--space-sm); }
 @media (min-width: 768px) {
@@ -384,6 +385,7 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 .app-shell .wizard .steps { margin: var(--space-sm) 0 var(--space-md); }
 .app-shell .wizard > h1 { margin: var(--space-md) 0 var(--space-sm); }
 .wizard-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--space-sm); align-items: center; z-index: 2; padding: var(--space-sm); border: 1px solid var(--color-divider); border-radius: var(--radius-card); box-shadow: var(--shadow-card); bottom: max(var(--space-sm), env(safe-area-inset-bottom)); }
+.wizard-actions[hidden] { display: none; }
 .app-shell .wizard-actions .wizard-back { min-height: var(--primary-height); padding-inline: var(--space-xs); }
 .wizard-back span { color: var(--color-accent); }
 .app-shell .wizard-actions .primary { padding-inline: var(--space-xs); }
@@ -463,9 +465,10 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
   .menu-heading-with-reminder > p { grid-column: 1; }
   .app-shell .menu-heading-with-reminder .nutrition-reminder { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; padding: 0; gap: 0; }
   .app-shell .menu-heading-with-reminder .nutrition-reminder button { padding-inline: var(--space-xs); font-size: var(--text-label); }
+  .app-shell .menu-heading-with-reminder .nutrition-reminder .nutrition-reminder-open { padding-inline: 2px; }
   .app-shell .menu-heading-with-reminder .nutrition-reminder-close { font-size: 1.25rem; }
   .nutrition-reminder-full { display: none; }
-  .nutrition-reminder-short { display: inline; }
+  .nutrition-reminder-short { display: inline-block; line-height: 1.1; }
 }
 @media (max-width: 767px) and (max-height: 700px) {
   .app-shell:not(.fullscreen) main { padding-top: var(--space-xs); }

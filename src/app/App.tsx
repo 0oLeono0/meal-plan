@@ -64,6 +64,7 @@ export function WelcomePage({ brand = appConfig.brand, onStart, onQuickStart, qu
       <h1 id="welcome-title" tabIndex={-1}>Меню с учётом ваших привычек</h1>
       <p>Выберите бюджет, ограничения и продукты дома</p>
       <p className="journey">Настройки → Меню → Покупки</p>
+      {onUseTemplate && <a className="welcome-templates-link" href="#menu-templates-title">Шаблоны меню <span aria-hidden="true">↓</span></a>}
     </div>
     <img className="welcome-photo" src={`${import.meta.env.BASE_URL}welcome-syrniki.jpg`} alt="" width="720" height="540" />
     <div className="welcome-actions">

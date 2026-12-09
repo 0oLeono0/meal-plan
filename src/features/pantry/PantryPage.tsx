@@ -143,15 +143,17 @@ export function PantryPage({ state, rows, catalog, reloadCatalog, savingMenu, on
       {state.confirmed && <p>Показаны последние подтверждённые запасы.</p>}
       <Button onClick={refresh}>Повторить загрузку</Button></div>}
     {state.writeStatus === 'conflict' && <div className="notice" role="alert"><p>Запасы изменились в другой вкладке. Обновите их перед сохранением.</p><Button onClick={refresh}>Обновить запасы</Button></div>}
-    <div className="card grid gap-4 min-w-0">
+    <div className={`card gap-4 min-w-0 ${newProductName === null ? 'grid' : 'hidden'}`}>
       <ProductCombobox id="pantry-search" label="Найти продукт" onSelect={setSelected} onQueryChange={searchChanged} port={products.port} disabled={disabled || newProductName !== null}
         onCreate={name => {
           setSelected(null);
           setEditor(null);
           setNewProductName(name);
         }} />
-      {selected && <p>Выбран продукт: {selected.name}</p>}
-      <Button aria-label="Добавить выбранный продукт" disabled={!selected || disabled} onClick={event => { if (selected) void add(selected.id, event.currentTarget); }}>Добавить</Button>
+      {selected && <>
+        <p>Выбран продукт: {selected.name}</p>
+        <Button aria-label="Добавить выбранный продукт" disabled={disabled} onClick={event => void add(selected.id, event.currentTarget)}>Добавить</Button>
+      </>}
       <div role="group" aria-label="Популярные продукты" className="flex flex-wrap gap-2">
         {popularProductIds.map(id => <Button key={id} disabled={disabled} onClick={event => void add(id, event.currentTarget)}>{pantryProductNames.find(item => item.id === id)?.name}</Button>)}
       </div>
@@ -172,7 +174,7 @@ export function PantryPage({ state, rows, catalog, reloadCatalog, savingMenu, on
     {state.writeStatus === 'saved' && <Status>Запасы сохранены</Status>}
     {state.writeStatus === 'error' && newProductName === null && <div className="notice" role="alert"><p>Не удалось сохранить изменения</p><Button disabled={disabled} onClick={() => void retry()}>Повторить сохранение</Button></div>}
     {removalChanged && <p className="notice" role="alert">Запасы изменились. Проверьте продукт и подтвердите удаление снова.</p>}
-    {!rows.length && (state.status === 'missing' || state.status === 'loaded') && <div className="card">
+    {newProductName === null && !rows.length && (state.status === 'missing' || state.status === 'loaded') && <div className="card">
       <h2>Добавьте, что есть дома, и мы не купим лишнего</h2><p>Найдите продукт или выберите популярный.</p>
     </div>}
     {rows.length > 0 && <p className="hint">При расчёте покупок учитывается только известное совместимое количество. Запасы не списываются.</p>}

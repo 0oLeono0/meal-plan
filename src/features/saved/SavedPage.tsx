@@ -60,7 +60,7 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
       <Link to="/saved?view=templates" aria-current={viewTemplates ? 'page' : undefined}>Шаблоны</Link>
       <Link to="/profile">Профиль</Link>
     </nav>
-    {viewTemplates ? <MenuTemplates people={people} onUse={onUseTemplate} />
+    {viewTemplates ? <MenuTemplates people={people} onUse={onUseTemplate} headingId="saved-history-heading" />
       : viewFavorites ? <Favorites catalog={catalog} favorites={favorites} reloadCatalog={reloadCatalog} />
       : <MenuHistory key={view} active={active} onRepeat={onRepeat} viewNutrition={viewNutrition} viewWeeks={viewWeeks}
         menuLoadState={menuLoadState} reloadMenu={reloadMenu} />}

@@ -25,7 +25,7 @@ export function NutritionReminder({ onOpen, onDismiss }: {
   return <section className="nutrition-reminder" aria-label="Профиль питания">
     <Button className="nutrition-reminder-open" aria-label="Заполните профиль питания · Норма КБЖУ" onClick={onOpen}>
       <span className="nutrition-reminder-full">Заполните профиль питания</span>
-      <span className="nutrition-reminder-short" aria-hidden="true">КБЖУ</span>
+      <span className="nutrition-reminder-short" aria-hidden="true">Норма<br />КБЖУ</span>
     </Button>
     <Button className="nutrition-reminder-close" aria-label="Скрыть напоминание на 7 дней" onClick={onDismiss}>
       <span aria-hidden="true">×</span>

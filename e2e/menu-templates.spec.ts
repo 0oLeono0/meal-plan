@@ -6,9 +6,14 @@ const draftKey = 'mealplan:guest:draft:v1';
 const activeKey = 'mealplan:guest:active-plan:v1';
 
 test('приветствие открывает мастер с шаблоном и сохраняет цель', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Меню за 1 клик' })).toBeVisible();
+  const jump = page.getByRole('link', { name: 'Шаблоны меню', exact: true });
+  await expect(jump).toBeInViewport();
+  await jump.click();
   const templates = page.getByRole('region', { name: 'Готовые настройки' });
+  await expect(templates.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(templates.getByRole('heading', { level: 3 })).toHaveCount(3);
   for (const width of [360, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -38,7 +43,9 @@ test('«Моё» сохраняет ограничения, запасы и де
   await page.goto('/saved');
   await page.getByRole('link', { name: 'Шаблоны', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Шаблоны меню', level: 1 })).toBeVisible();
-  await expect(page.getByText(/2\s*000\s*₽ на 3 человека/)).toBeVisible();
+  const budgetTemplate = page.getByRole('listitem').filter({ hasText: 'Бюджетная неделя' });
+  await expect(budgetTemplate.getByText('7 дней · 3 человека', { exact: true })).toBeVisible();
+  await expect(budgetTemplate.getByText(/2\s*000\s*₽ на весь период/)).toBeVisible();
   for (const width of [360, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

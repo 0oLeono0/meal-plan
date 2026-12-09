@@ -64,7 +64,7 @@ export function CustomProductForm({ name, disabled, onSave, onCancel }: {
   return <form className="card grid gap-4 min-w-0" aria-labelledby={`${id}-title`} aria-busy={pending}
     onSubmit={event => { event.preventDefault(); void submit(); }}
     onKeyDown={event => { if (event.key === 'Escape' && !pending && !event.nativeEvent.isComposing) { event.preventDefault(); onCancel(); } }}>
-    <h2 id={`${id}-title`}>Свой продукт</h2>
+    <h2 id={`${id}-title`} className="!m-0">Свой продукт</h2>
     {field('name', 'Название')}
     <div className="grid gap-4 grid-cols-2">
       {field('quantity', 'Вес')}
@@ -82,7 +82,7 @@ export function CustomProductForm({ name, disabled, onSave, onCancel }: {
     </fieldset>
     {saveError && <p role="alert" className="field-error">Не удалось сохранить продукт. Поля можно исправить и повторить сохранение.</p>}
     <div className="flex flex-wrap gap-2">
-      <Button type="submit" variant="primary" disabled={inactive}>{pending ? 'Сохраняем…' : 'Сохранить продукт'}</Button>
+      <Button type="submit" variant="primary" className="!w-auto" disabled={inactive}>{pending ? 'Сохраняем…' : 'Сохранить продукт'}</Button>
       <Button disabled={pending} onClick={onCancel}>Отмена</Button>
     </div>
   </form>;

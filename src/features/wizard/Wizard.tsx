@@ -18,6 +18,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
   const [exitOpen, setExitOpen] = useState(false);
   const [dialogTrigger, setDialogTrigger] = useState<HTMLElement | null>(null);
   const [errors, setErrors] = useState<StepErrors>({});
+  const [productFormOpen, setProductFormOpen] = useState(false);
   const [revealNutrition, setRevealNutrition] = useState(!!focusNutrition && draft.step === 1);
   const pendingFocus = useRef<string | null>(null);
   const touched = useRef(false);
@@ -55,6 +56,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
   function change(action: DraftAction) {
     touched.current = true;
     if (action.type === 'step' && action.value !== 1 && revealNutrition) setRevealNutrition(false);
+    if (action.type === 'step' && action.value !== 4) setProductFormOpen(false);
     if (action.type === 'clearManualNutrition') setErrors({});
     onChange(action);
   }
@@ -104,7 +106,7 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
     {resetOpen && <ConfirmDialog destructive returnFocus={dialogTrigger} fallbackFocusId="wizard-title" title="Сбросить черновик?" description="Настройки мастера на этом устройстве будут удалены" cancelLabel="Оставить черновик" confirmLabel="Сбросить черновик" onCancel={() => { if (!resetPending) setResetOpen(false); }} onConfirm={() => {
       if (resetPending || !onReset) return;
       setResetPending(true);
-      void onReset().then(success => { if (active.current) { setResetPending(false); if (success) { touched.current = false; setResetOpen(false); setErrors({}); } } });
+      void onReset().then(success => { if (active.current) { setResetPending(false); if (success) { touched.current = false; setResetOpen(false); setErrors({}); setProductFormOpen(false); } } });
     }} />}
     <h1 id="wizard-title" tabIndex={-1}>{titles[draft.step - 1]}</h1>
     {draft.step === 1 && onApplyProfile && <Button className="wizard-profile-action" onClick={event => setProfileTrigger(event.currentTarget)}>Загрузить настройки профиля</Button>}
@@ -121,13 +123,13 @@ export function Wizard({ draft, onChange, recovery = false, saved = false, onRes
       {draft.step === 1 && <PeopleStep draft={draft} onChange={change} errors={errors} disabled={resetPending} focusNutrition={revealNutrition} />}
       {draft.step === 2 && <BudgetStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}
       {draft.step === 3 && <ExclusionsStep draft={draft} onChange={change} errors={errors} disabled={resetPending} />}
-      {draft.step === 4 && <HomeProductsStep draft={draft} onChange={change} errors={errors} disabled={resetPending} homeSource={homeSource} />}
-      {(draft.step === 3 || draft.step === 4) && <div className="mt-4">
+      {draft.step === 4 && <HomeProductsStep draft={draft} onChange={change} errors={errors} disabled={resetPending} homeSource={homeSource} onProductFormChange={setProductFormOpen} />}
+      {(draft.step === 3 || draft.step === 4) && !productFormOpen && <div className="mt-4">
         <p id="skip-hint" className="hint">{draft.step === 3 ? 'Пропуск сохранит выбранные ограничения и исключения' : 'Пропуск сохранит добавленные продукты. Запасы не списываются'}</p>
         <Button id="skip-step" aria-describedby="skip-hint" disabled={resetPending} onClick={() => draft.step === 3 ? change({ type: 'step', value: 4 }) : review('skip-step')}>Пропустить</Button>
       </div>}
     </div>
-    <div ref={footer} className="sticky-actions wizard-actions">
+    <div ref={footer} className="sticky-actions wizard-actions" hidden={productFormOpen}>
       <Button className="wizard-back" disabled={resetPending} onClick={event => back(event.currentTarget)}><span aria-hidden="true">←</span> Назад</Button>
       {draft.step < 4 && <Button variant="primary" disabled={resetPending} onClick={next}>Далее</Button>}
       {draft.step === 4 && <Button id="generate-menu" variant="primary" disabled={resetPending} onClick={() => review()}>Составить меню</Button>}

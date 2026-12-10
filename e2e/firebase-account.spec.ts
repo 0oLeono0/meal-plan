@@ -20,7 +20,11 @@ test('регистрация, восстановление пароля и по�
   await account.getByRole('button', { name: 'Выйти', exact: true }).click();
   await account.getByRole('button', { name: 'Забыли пароль?' }).click();
   await account.getByLabel('Электронная почта').fill(email);
-  await account.getByRole('button', { name: 'Отправить ссылку' }).click();
+  const [resetRequest] = await Promise.all([
+    page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/accounts:sendOobCode')),
+    account.getByRole('button', { name: 'Отправить ссылку' }).click(),
+  ]);
+  expect(await resetRequest.headerValue('x-firebase-locale')).toBe('ru');
   await expect(account.getByRole('status')).toContainText('ссылка для сброса пароля');
 
   const messages = await request.get(`${demoOrigin}/emulator/v1/projects/${demoProject}/oobCodes`);

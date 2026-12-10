@@ -30,6 +30,7 @@ export function connectAccount(config: AccountConfig) {
       await createUserWithEmailAndPassword(auth, email, password);
     },
     async reset(email: string) {
+      auth.languageCode = 'ru';
       try { await sendPasswordResetEmail(auth, email); }
       catch (error) {
         if (authErrorCode(error) !== 'auth/user-not-found') throw error;

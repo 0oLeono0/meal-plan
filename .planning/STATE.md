@@ -1,41 +1,41 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.4
-milestone_name: Локальный профиль
+milestone: v1.14
+milestone_name: Копия данных в аккаунте
 status: Awaiting next milestone
-last_updated: "2026-12-04T10:01:40.659Z"
-last_activity: 2026-12-04
-last_activity_desc: Milestone v1.4 completed and archived
-state_head: 7ee2a52a5f2831abb2d7bfe56b400849e6cc5949
+last_updated: "2026-12-10T04:41:13.184Z"
+last_activity: 2026-12-10
+last_activity_desc: Milestone v1.14 completed and archived
+state_head: 2f6c795333cf1f26843ae9ab9530fc9aaed68071
 progress:
   total_phases: 1
   completed_phases: 1
   total_plans: 1
   completed_plans: 1
   percent: 100
-current_phase: 14
+current_phase: 24
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Выбор объёма следующей версии
+**Current focus:** MealPlan опубликован и проверен на рабочем Firebase
 
 ## Current Position
 
-Phase: Milestone v1.4 complete
+Phase: Milestone v1.14 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 — Milestone v1.4 completed and archived
+Last activity: 2026-12-10 — Milestone v1.14 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total execution plans completed: 49
+- Total execution plans completed: 62
 - Historical active durations for first 7 plans: 76 min (10.9 min/plan).
 - Plan 01-08 recorded wall window: 877 min, including overnight usage-limit interruption; exact active duration unknown and excluded from active-time averages.
 
@@ -54,6 +54,15 @@ Last activity: 2026-12-04 — Milestone v1.4 completed and archived
 | 10 | 1 | - | - |
 | 08 | 1 | - | - |
 | 09 | 1 | - | - |
+| 16 | 1 | - | - |
+| 17 | 1 | - | - |
+| 18 | 1 | - | - |
+| 19 | 1 | - | - |
+| 20 | 1 | - | - |
+| 21 | 1 | - | - |
+| 22 | 1 | - | - |
+| 23 | 1 | - | - |
+| 24 | 1 | - | - |
 
 **Recent Trend:**
 - Last plan: 06-03. Проверены передача списка и сквозной сценарий на production-сборке.
@@ -176,9 +185,9 @@ Last activity: 2026-12-04 — Milestone v1.4 completed and archived
 
 ## Session Continuity
 
-Текущая версия: v1.4.
-Архив: .planning/milestones/v1.4-phases/.
+Текущая версия — v1.14.
+Архив — .planning/milestones/v1.14-phases/.
 
 ## Operator Next Steps
 
-- Start the next milestone with $gsd-new-milestone
+- MealPlan опубликован на бесплатном тарифе Spark. Проверены перенос через рабочую базу, вход через Google, восстановление сессии и выход. Письмо и форма сброса проверены на русском, вход с новым паролем прошёл. [Сайт MealPlan](https://mealplan-e26d2.web.app/) · [Отчёт QA](../docs/qa/v1.14.md)

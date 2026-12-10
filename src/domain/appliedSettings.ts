@@ -1,4 +1,5 @@
 import { createDraft, isSettingsDraft, validateStep } from './settings';
+import { isCustomProductId } from './customProducts';
 import type { Goal, SettingsDraft, StepErrors, Step, TargetSource } from './settings';
 import { nutritionKeys, parseManualTarget } from './nutritionTarget';
 import type { Nutrition } from './catalog';
@@ -118,7 +119,7 @@ export function buildAppliedSettings(input: unknown): AppliedSettingsResult {
     budget: { limit: parseDraftQuantity(raw.budget), basis: 'family-period-purchases', currency: 'RUB' },
     cookingMinutes: raw.cookingTime === 'any' ? null : Number(raw.cookingTime), variety: raw.variety,
     restrictions: raw.restrictions, exclusionIds: raw.exclusionIds,
-    home: raw.home.map(row => ({ productId: row.productId, expiresSoon: row.expiresSoon,
+    home: raw.home.filter(row => !isCustomProductId(row.productId)).map(row => ({ productId: row.productId, expiresSoon: row.expiresSoon,
       quantity: row.quantity.trim() ? { status: 'known' as const, value: normalizeQuantity({ amount: parseDraftQuantity(row.quantity), unit: row.unit! }) }
         : { status: 'unknown' as const } })), target, raw,
   } satisfies AppliedSettings) };

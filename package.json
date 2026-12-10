@@ -7,11 +7,16 @@
     "dev": "vite",
     "build": "vite build --target safari15",
     "test:e2e": "playwright test",
+    "test:auth": "playwright test --config playwright.auth.config.ts",
+    "test:transfer": "playwright test --config playwright.transfer.config.ts",
     "test:unit": "vitest",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint ."
   },
   "dependencies": {
+    "@firebase/app": "0.16.7",
+    "@firebase/auth": "1.13.11",
+    "@firebase/database": "1.1.6",
     "jspdf": "4.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

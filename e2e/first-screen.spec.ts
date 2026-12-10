@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openSyntheticPlan } from './plan-fixtures';
+import { generateRealPlan, openSyntheticPlan } from './plan-fixtures';
 
 for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and shopping show content at ${width} × ${height}`, async ({page}) => {
   test.setTimeout(45_000);
@@ -16,7 +16,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and sh
   if (height === 640) {
     const firstCard = page.locator('.meal-card:visible').first();
     const navTop = (await nav.boundingBox())!.y;
-    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: /^Действия для блюда/ })]) {
+    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: /^Действия для блюда/ }), firstCard.getByRole('button', { name: 'Увеличить число порций' })]) {
       const bounds = (await control.boundingBox())!;
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(navTop);
     }
@@ -43,4 +43,22 @@ test('a short desktop menu keeps its first meal details next to the photo', asyn
   const description = (await firstMeal.locator('.meal-card-content').boundingBox())!;
   expect(description.x).toBeGreaterThanOrEqual(photo.x + photo.width);
   await expect(firstMeal.locator('.meal-card-name')).toBeInViewport();
+});
+
+test('a generated week keeps the first meal actions above mobile navigation', async ({ page }) => {
+  test.setTimeout(45_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.clock.setFixedTime(new Date(2026, 11, 9, 12));
+  await page.addInitScript(() => Object.defineProperty(Crypto.prototype, 'randomUUID', { configurable: true, value: () => 'mealplan-mobile-week' }));
+  await generateRealPlan(page);
+  await expect(page.getByRole('region', { name: 'Варианты меню' }).getByRole('button', { name: /^Вариант [123] / })).toHaveCount(3);
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  const nav = page.getByRole('navigation', { name: 'Основные разделы' });
+  const firstMeal = page.locator('.meal-card:visible').first();
+  const navTop = (await nav.boundingBox())!.y;
+  for (const control of [firstMeal.getByRole('button', { name: 'Увеличить число порций' }), firstMeal.getByRole('button', { name: /^Действия для блюда/ })]) {
+    const bounds = (await control.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(navTop);
+  }
 });

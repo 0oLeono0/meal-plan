@@ -1,3 +1,4 @@
+import { browserStorageEventKey } from '../../adapters/browserWorkspace';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { GenerationSnapshot } from '../generation/controller';
@@ -5,7 +6,7 @@ import { mealEditingUnavailable, pantryCalculationUnavailable, visiblePlanSnapsh
 import { SHOPPING_LIST_KEY, type ShoppingListLoad, type ShoppingListPort } from '../../adapters/shoppingList';
 import { ACTIVE_PLAN_KEY } from '../../adapters/activePlan';
 import { Button, ConfirmDialog, Field } from '../../shared/ui';
-import { formatCount, formatCurrency, formatDateOnly, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
+import { formatCount, formatCurrency, formatDateRange, formatQuantity, selectPlanPresentation } from '../../domain/presentation';
 import { convertQuantity, dimension, formatExact, MAX_EXACT_DIGITS } from '../../domain/quantities';
 import type { Unit } from '../../domain/settings';
 import { calculatedShoppingId, createShoppingList, hideShoppingPurchase, putManualShoppingItem, reconcileShoppingList,
@@ -60,9 +61,9 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
 
   useEffect(() => {
     function refresh(event: StorageEvent) {
-      if (event.key !== ACTIVE_PLAN_KEY && event.key !== SHOPPING_LIST_KEY && event.key !== null) return;
-      try { if (event.storageArea !== window.localStorage) return; } catch { return; }
-      if (event.key !== SHOPPING_LIST_KEY && snapshot.active && !isPlanCurrent()) setIssue('conflict');
+      const key = browserStorageEventKey(event);
+      if (key !== ACTIVE_PLAN_KEY && key !== SHOPPING_LIST_KEY && key !== null) return;
+      if (key !== SHOPPING_LIST_KEY && snapshot.active && !isPlanCurrent()) setIssue('conflict');
       setRecord(port.load());
     }
     window.addEventListener('storage', refresh);
@@ -278,7 +279,7 @@ export function ShoppingPage({ snapshot, shopping, brand, onRetryLoad, onRecalcu
   }}>
     <header className="screen-heading">
       <h1 id="shopping-title" tabIndex={-1}>Список покупок</h1>
-      <p>{formatDateOnly(plan.inputs.dates[0])} — {formatDateOnly(plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
+      <p>{formatDateRange(plan.inputs.dates[0], plan.inputs.dates[plan.inputs.dates.length - 1])} · На {view.people}</p>
     </header>
     <div className="card shopping-overview">
       <div aria-label="Оценка списка покупок" role="region">

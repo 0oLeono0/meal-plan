@@ -1,5 +1,6 @@
 import type { Unit } from '../domain/settings';
 import { ediblePantryProducts } from '../domain/pantry';
+import { customProductUnits, isCustomProductId } from '../domain/customProducts';
 import foodSnapshot from '../../data/sources/food.snapshot.json';
 import expansion from '../../data/sources/phase031.snapshot.json';
 
@@ -30,3 +31,7 @@ export function searchProducts(query: string, names = productNames): readonly Pr
 }
 export const localProductCatalog: ProductCatalogPort = { async search(query) { return searchProducts(query); } };
 export const pantryProductCatalog: ProductCatalogPort = { async search(query) { return searchProducts(query, pantryProductNames); } };
+
+export function pantryProductUnits(id: string) {
+  return isCustomProductId(id) ? customProductUnits : pantryProductNames.find(product => product.id === id)?.allowedUnits;
+}

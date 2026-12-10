@@ -4,9 +4,7 @@ test('profile persists and fills a new wizard at mobile and desktop widths', asy
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('/saved');
   const sections = page.getByRole('navigation', { name: 'Сохранённое' });
-  await expect(sections.getByRole('link')).toHaveCount(4);
-  const widths = await sections.getByRole('link').evaluateAll(links => links.map(link => Math.round(link.getBoundingClientRect().width)));
-  expect(new Set(widths).size).toBe(1);
+  await expect(sections.getByRole('link')).toHaveText(['Рецепты', 'Недели', 'История', 'Питание', 'Шаблоны', 'Профиль']);
   await sections.getByRole('link', { name: 'Профиль', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();

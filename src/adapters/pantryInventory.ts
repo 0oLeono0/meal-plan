@@ -1,4 +1,6 @@
-import { pantryProductNames } from './products';
+import { browserStorage } from './browserWorkspace';
+import { pantryProductNames, pantryProductUnits } from './products';
+import { isCustomProductId } from '../domain/customProducts';
 import type { PantrySnapshotRow } from '../domain/appliedSettings';
 import { needsPantryWeightConfirmation } from '../domain/pantry';
 import { formatExact, MAX_EXACT_DIGITS, normalizeQuantity, parseDraftQuantity } from '../domain/quantities';
@@ -9,7 +11,8 @@ export const PANTRY_INVENTORY_MAX_BYTES = 64_000;
 export type PantryInventoryRow = Readonly<Omit<HomeDraftRow, 'unit'>> & { readonly unit?: Unit };
 export interface PantryInventory {
   readonly schemaVersion: 1;
-  readonly token: string;
+  /** Revision of catalog quantities used by meal calculations. Null until any catalog stock is confirmed. */
+  readonly token: string | null;
   readonly rows: readonly PantryInventoryRow[];
 }
 
@@ -27,9 +30,10 @@ type PantryStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const plainRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 const productById = new Map(pantryProductNames.map(product => [product.id, product]));
+const catalogRows = (rows: readonly PantryInventoryRow[]) => rows.filter(row => !isCustomProductId(row.productId));
 
 export function validateInventoryRows(rows: unknown): readonly PantryInventoryRow[] | null {
-  if (!Array.isArray(rows) || rows.length > productById.size) return null;
+  if (!Array.isArray(rows) || rows.length > PANTRY_INVENTORY_MAX_BYTES / 40) return null;
   const supported: PantryInventoryRow[] = [], ids = new Set<string>();
   for (const row of rows) {
     if (!plainRecord(row)) return null;
@@ -38,8 +42,8 @@ export function validateInventoryRows(rows: unknown): readonly PantryInventoryRo
       || typeof quantity !== 'string' || quantity.length > MAX_EXACT_DIGITS) return null;
     const hasUnit = Object.prototype.hasOwnProperty.call(row, 'unit');
     if (Object.keys(row).sort().join(',') !== (hasUnit ? 'expiresSoon,productId,quantity,unit' : 'expiresSoon,productId,quantity')) return null;
-    const product = productById.get(productId);
-    if (!product || (hasUnit && !product.allowedUnits.some(allowed => allowed === unit)) || (!hasUnit && quantity.trim())) return null;
+    const units = pantryProductUnits(productId);
+    if (!units || (hasUnit && !units.some(allowed => allowed === unit)) || (!hasUnit && quantity.trim())) return null;
     if (quantity.trim()) {
       try {
         if (normalizeQuantity({ amount: parseDraftQuantity(quantity), unit: unit as Unit }).amount.numerator <= 0n) return null;
@@ -52,7 +56,7 @@ export function validateInventoryRows(rows: unknown): readonly PantryInventoryRo
 }
 
 export function inventoryPantrySnapshot(rows: readonly PantryInventoryRow[]): readonly PantrySnapshotRow[] {
-  return rows.map(({ productId, quantity, unit, expiresSoon }) => ({ productId, expiresSoon,
+  return catalogRows(rows).map(({ productId, quantity, unit, expiresSoon }) => ({ productId, expiresSoon,
     quantity: quantity.trim() && unit && !needsPantryWeightConfirmation(productId, unit)
       ? { status: 'known', value: normalizeQuantity({ amount: parseDraftQuantity(quantity), unit }) }
       : { status: 'unknown' },
@@ -73,8 +77,9 @@ function fitsInventory(raw: string) {
   return raw.length <= PANTRY_INVENTORY_MAX_BYTES && new TextEncoder().encode(raw).byteLength <= PANTRY_INVENTORY_MAX_BYTES;
 }
 
-export function createPantryInventoryAdapter(getStorage: () => PantryStorage = () => window.localStorage): PantryInventoryPort {
+export function createPantryInventoryAdapter(getStorage: () => PantryStorage = browserStorage): PantryInventoryPort {
   let inspected: string | null | undefined;
+  let confirmed: PantryInventory | undefined;
   return {
     isCurrent() {
       if (inspected === undefined) return false;
@@ -82,6 +87,7 @@ export function createPantryInventoryAdapter(getStorage: () => PantryStorage = (
     },
     async load() {
       inspected = undefined;
+      confirmed = undefined;
       let raw: string | null;
       try { raw = getStorage().getItem(PANTRY_INVENTORY_KEY); } catch { return { status: 'error' }; }
       if (raw === null) { inspected = null; return { status: 'missing' }; }
@@ -89,11 +95,12 @@ export function createPantryInventoryAdapter(getStorage: () => PantryStorage = (
       try {
         const value: unknown = JSON.parse(raw);
         if (!plainRecord(value) || Object.keys(value).sort().join(',') !== 'rows,schemaVersion,token'
-          || value.schemaVersion !== 1 || typeof value.token !== 'string' || !/^[a-f0-9]{32}$/.test(value.token)) return { status: 'corrupt' };
+          || value.schemaVersion !== 1 || (value.token !== null && (typeof value.token !== 'string' || !/^[a-f0-9]{32}$/.test(value.token)))) return { status: 'corrupt' };
         const rows = validateInventoryRows(value.rows);
-        if (!rows) return { status: 'corrupt' };
+        if (!rows || (value.token === null && catalogRows(rows).length)) return { status: 'corrupt' };
         inspected = raw;
-        return { status: 'loaded', inventory: Object.freeze({ schemaVersion: 1, token: value.token, rows }) };
+        confirmed = Object.freeze({ schemaVersion: 1, token: value.token, rows });
+        return { status: 'loaded', inventory: confirmed };
       } catch { return { status: 'corrupt' }; }
     },
     async save(input, { isCurrent }) {
@@ -102,7 +109,11 @@ export function createPantryInventoryAdapter(getStorage: () => PantryStorage = (
       const rows = validateInventoryRows(input);
       if (!rows) return { status: 'error' };
       try {
-        const token = [...crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('');
+        const nextCatalogRows = catalogRows(rows);
+        const onlyPersonalStock = !confirmed && rows.length > 0 && !nextCatalogRows.length;
+        const token = confirmed && JSON.stringify(catalogRows(confirmed.rows)) === JSON.stringify(nextCatalogRows) ? confirmed.token
+          : onlyPersonalStock ? null
+          : [...crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('');
         const inventory = Object.freeze({ schemaVersion: 1 as const, token, rows });
         const raw = JSON.stringify(inventory);
         if (!fitsInventory(raw)) return { status: 'error' };
@@ -111,6 +122,7 @@ export function createPantryInventoryAdapter(getStorage: () => PantryStorage = (
         if (!isCurrent()) return { status: 'cancelled' };
         storage.setItem(PANTRY_INVENTORY_KEY, raw);
         inspected = raw;
+        confirmed = inventory;
         return { status: 'saved', inventory };
       } catch { return { status: 'error' }; }
     },

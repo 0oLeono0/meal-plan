@@ -1,3 +1,4 @@
+import { browserStorage } from '../../adapters/browserWorkspace';
 import { useEffect, useRef, useState } from 'react';
 import { Button, ConfirmDialog } from '../../shared/ui';
 
@@ -123,7 +124,7 @@ export function CookingPage({ name, recipeId, instanceId, steps, portionNote, on
 
   function complete() {
     try {
-      recordCooking(window.localStorage, { recipeId, instanceId, completedAt: new Date().toISOString() });
+      recordCooking(browserStorage(), { recipeId, instanceId, completedAt: new Date().toISOString() });
       onExit();
     } catch {
       setSaveError(true);

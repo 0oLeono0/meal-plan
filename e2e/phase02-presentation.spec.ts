@@ -264,7 +264,7 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   // A day panel is taller than the viewport; its labelled start must be visible,
   // then actual Tab traverses each fully visible card rather than clipping the panel.
   expect((await panel.locator('.menu-day-title').boundingBox())!.y).toBeGreaterThanOrEqual(0);
-  for (const control of await panel.locator('.meal-card-link, button[aria-label^="Действия для блюда"]').all()) await tab(control);
+  for (const control of await panel.locator('.meal-card-link, .meal-portions button, button[aria-label^="Действия для блюда"]').all()) await tab(control);
   const daySummary = page.getByRole('tabpanel').getByText('КБЖУ семьи за день', { exact: true });
   await tab(daySummary);
   await tab(shopping); await tab(daySummary, true); await tab(shopping);

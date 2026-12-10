@@ -11,9 +11,10 @@ function createProfileDraft(result: ProfileLoadResult) {
   return result.status === 'loaded' ? applyProfile(draft, result.profile) : draft;
 }
 
-export function ProfilePage({ initial, onChangeProfile }: {
+export function ProfilePage({ initial, onChangeProfile, accountAvailable = false }: {
   initial: ProfileLoadResult;
   onChangeProfile(result: ProfileLoadResult): void;
+  accountAvailable?: boolean;
 }) {
   const [stored, setStored] = useState(initial);
   const [draft, setDraft] = useState(() => createProfileDraft(initial));
@@ -68,6 +69,7 @@ export function ProfilePage({ initial, onChangeProfile }: {
     <div className="profile-intro grid gap-2">
       <h1 id="profile-title" tabIndex={-1}>Профиль</h1>
       <p className="hint">Настройки для новых меню сохраняются в этом браузере.</p>
+      {accountAvailable && <Link className="action-link justify-self-start" to="/account">Учётная запись</Link>}
     </div>
     {stored.status === 'corrupt' && <p className="notice" role="alert">Сохранённый профиль не читается. Можно заново заполнить настройки и сохранить их.</p>}
     {stored.status === 'error' && <div className="notice">

@@ -1,20 +1,27 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { PantryInventoryRow } from '../../adapters/pantryInventory';
-import { pantryProductCatalog, pantryProductNames, popularProductIds } from '../../adapters/products';
+import { pantryProductNames, pantryProductUnits, popularProductIds } from '../../adapters/products';
 import type { ProductName } from '../../adapters/products';
 import { ediblePantryProducts, needsPantryWeightConfirmation } from '../../domain/pantry';
 import { validateInventoryRows } from '../../adapters/pantryInventory';
 import type { Unit } from '../../domain/settings';
+import type { CatalogLoadResult } from '../../domain/catalog';
 import { ProductCombobox } from '../../shared/ProductCombobox';
 import { Button, ConfirmDialog, Field, Status } from '../../shared/ui';
 import type { PantryInventoryState } from '../generation/controller';
+import { PantryRecipes } from './PantryRecipes';
+import { CustomProductForm, CustomProductNutrition } from './CustomProductForm';
+import { usePantryProducts } from './usePantryProducts';
+import { isCustomProductId } from '../../domain/customProducts';
 
 const unitNames: Record<Unit, string> = { g: 'г', kg: 'кг', ml: 'мл', l: 'л', pcs: 'шт.' };
 
-export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRetrySave, onDiscardSave, onStartLeftovers, onRecalculate, onPostponeRecalculation }: {
+export function PantryPage({ state, rows, catalog, reloadCatalog, savingMenu, onSave, onRetryLoad, onRetrySave, onDiscardSave, onStartLeftovers, onRecalculate, onPostponeRecalculation }: {
   state: PantryInventoryState;
   rows: readonly PantryInventoryRow[];
+  catalog: CatalogLoadResult;
+  reloadCatalog(): Promise<CatalogLoadResult>;
   savingMenu: boolean;
   onSave(rows: readonly PantryInventoryRow[], expected: PantryInventoryState): Promise<boolean>;
   onRetryLoad(): void;
@@ -25,6 +32,8 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
   onPostponeRecalculation(): void;
 }) {
   const [selected, setSelected] = useState<ProductName | null>(null);
+  const [newProductName, setNewProductName] = useState<string | null>(null);
+  const products = usePantryProducts();
   const [editor, setEditor] = useState<{ row: PantryInventoryRow; source: PantryInventoryState['confirmed']; invalidField?: 'pantry-quantity' | 'pantry-unit' } | null>(null);
   const [removal, setRemoval] = useState<{ productId: string; name: string; trigger: HTMLElement; source: PantryInventoryState['confirmed'] } | null>(null);
   const [removalChanged, setRemovalChanged] = useState(false);
@@ -34,6 +43,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
   const saving = state.writeStatus === 'saving';
   const impaired = state.status === 'error' || state.status === 'corrupt';
   const disabled = saving || savingMenu || impaired || state.status === 'pending' || state.writeStatus === 'conflict';
+  const hasCatalogStock = state.confirmed?.rows.some(row => !isCustomProductId(row.productId));
   useLayoutEffect(() => {
     if (focusRequest) document.getElementById(focusRequest.id)?.focus();
   }, [focusRequest]);
@@ -78,7 +88,7 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
   async function saveQuantity() {
     if (!editor || !rows.some(row => row.productId === editor.row.productId)) return;
     if (!validateInventoryRows([editor.row])) {
-      const firstUnit = pantryProductNames.find(product => product.id === editor.row.productId)?.allowedUnits[0];
+      const firstUnit = pantryProductUnits(editor.row.productId)?.[0];
       const validWithUnit = firstUnit && validateInventoryRows([{ ...editor.row, unit: firstUnit }]);
       const invalidField = validWithUnit ? 'pantry-unit' : 'pantry-quantity';
       setEditor({ ...editor, invalidField });
@@ -133,19 +143,38 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
       {state.confirmed && <p>Показаны последние подтверждённые запасы.</p>}
       <Button onClick={refresh}>Повторить загрузку</Button></div>}
     {state.writeStatus === 'conflict' && <div className="notice" role="alert"><p>Запасы изменились в другой вкладке. Обновите их перед сохранением.</p><Button onClick={refresh}>Обновить запасы</Button></div>}
-    <div className="card grid gap-4 min-w-0">
-      <ProductCombobox id="pantry-search" label="Найти продукт" onSelect={setSelected} onQueryChange={searchChanged} port={pantryProductCatalog} disabled={disabled} />
-      {selected && <p>Выбран продукт: {selected.name}</p>}
-      <Button aria-label="Добавить выбранный продукт" disabled={!selected || disabled} onClick={event => { if (selected) void add(selected.id, event.currentTarget); }}>Добавить</Button>
+    <div className={`card gap-4 min-w-0 ${newProductName === null ? 'grid' : 'hidden'}`}>
+      <ProductCombobox id="pantry-search" label="Найти продукт" onSelect={setSelected} onQueryChange={searchChanged} port={products.port} disabled={disabled || newProductName !== null}
+        onCreate={name => {
+          setSelected(null);
+          setEditor(null);
+          setNewProductName(name);
+        }} />
+      {selected && <>
+        <p>Выбран продукт: {selected.name}</p>
+        <Button aria-label="Добавить выбранный продукт" disabled={disabled} onClick={event => void add(selected.id, event.currentTarget)}>Добавить</Button>
+      </>}
       <div role="group" aria-label="Популярные продукты" className="flex flex-wrap gap-2">
         {popularProductIds.map(id => <Button key={id} disabled={disabled} onClick={event => void add(id, event.currentTarget)}>{pantryProductNames.find(item => item.id === id)?.name}</Button>)}
       </div>
     </div>
+    {newProductName !== null && <CustomProductForm name={newProductName} disabled={disabled}
+      onCancel={() => { onDiscardSave(); setNewProductName(null); focus('pantry-search'); }}
+      onSave={async (product, weight) => {
+        if (!products.save(product)) return false;
+        const next = { productId: product.id, ...weight, expiresSoon: false };
+        const saved = await onSave([...rows, next], state);
+        if (saved) {
+          setNewProductName(null);
+          focus(`pantry-edit-${product.id}`);
+        }
+        return saved;
+      }} />}
     {state.writeStatus === 'saving' && <Status>Сохраняем запасы…</Status>}
     {state.writeStatus === 'saved' && <Status>Запасы сохранены</Status>}
-    {state.writeStatus === 'error' && <div className="notice" role="alert"><p>Не удалось сохранить изменения</p><Button disabled={disabled} onClick={() => void retry()}>Повторить сохранение</Button></div>}
+    {state.writeStatus === 'error' && newProductName === null && <div className="notice" role="alert"><p>Не удалось сохранить изменения</p><Button disabled={disabled} onClick={() => void retry()}>Повторить сохранение</Button></div>}
     {removalChanged && <p className="notice" role="alert">Запасы изменились. Проверьте продукт и подтвердите удаление снова.</p>}
-    {!rows.length && (state.status === 'missing' || state.status === 'loaded') && <div className="card">
+    {newProductName === null && !rows.length && (state.status === 'missing' || state.status === 'loaded') && <div className="card">
       <h2>Добавьте, что есть дома, и мы не купим лишнего</h2><p>Найдите продукт или выберите популярный.</p>
     </div>}
     {rows.length > 0 && <p className="hint">При расчёте покупок учитывается только известное совместимое количество. Запасы не списываются.</p>}
@@ -156,19 +185,21 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
     </div>}
     {rows.map(row => {
       const product = pantryProductNames.find(item => item.id === row.productId);
-      if (!product) return null;
-      const name = product.name;
+      const custom = products.byId.get(row.productId);
+      if (!product && !isCustomProductId(row.productId)) return null;
+      const name = product?.name ?? custom?.name ?? 'Свой продукт без записи в справочнике';
       const shownQuantity = row.quantity.trim() && row.unit ? `${row.quantity.trim()} ${unitNames[row.unit]}` : '';
       const open = editor?.row.productId === row.productId ? editor : null;
       const quantityError = open?.invalidField === 'pantry-quantity' ? 'Введите количество больше 0 или оставьте поле пустым' : undefined;
       const unitError = open?.invalidField === 'pantry-unit' ? 'Выберите подходящую единицу' : undefined;
-      const units = row.productId === 'egg' && !needsPantryWeightConfirmation(row.productId, row.unit) ? ['pcs' as const] : product.allowedUnits;
+      const units = row.productId === 'egg' && !needsPantryWeightConfirmation(row.productId, row.unit) ? ['pcs' as const] : pantryProductUnits(row.productId) ?? [];
       const clarification = needsPantryWeightConfirmation(row.productId, open?.row.unit ?? row.unit)
         ? ediblePantryProducts.find(item => item.productId === row.productId) : undefined;
       const clarifiedName = pantryProductNames.find(item => item.id === clarification?.pantryId)?.name;
       const clarifiedRow = rows.find(item => item.productId === clarification?.pantryId);
       return <section key={row.productId} id={`pantry-row-${row.productId}`} tabIndex={-1} className="card pantry-item" aria-label={`Домашний продукт ${name}`}>
         <h2>{name}</h2>
+        {custom && <CustomProductNutrition product={custom} />}
         {!open && <Button id={`pantry-edit-${row.productId}`} disabled={disabled} aria-label={`${shownQuantity ? 'Изменить' : 'Указать'} количество: ${name}`} onClick={event => edit(row, event.currentTarget)}>{shownQuantity || 'Указать количество'}</Button>}
         {!shownQuantity && <p className="hint">Количество не указано</p>}
         {clarification && <div className="mt-2">
@@ -221,17 +252,20 @@ export function PantryPage({ state, rows, savingMenu, onSave, onRetryLoad, onRet
         }}>Позже</Button>
       </div>
     </section>}
-    {state.status === 'loaded' && !!state.confirmed?.rows.length
+    {state.status === 'loaded' && hasCatalogStock
       ? <div>
         <Button id="pantry-leftovers" variant="primary" disabled={disabled} aria-describedby="pantry-leftovers-priority"
           onClick={event => onStartLeftovers(event.currentTarget)}>Составить меню из остатков</Button>
         <p id="pantry-leftovers-priority" className="hint">При подборе постараемся использовать отмеченные продукты в первые 1–2 дня</p>
       </div>
       : <>
-        {state.status === 'loaded' && <p>Холодильник пуст. Можно составить меню и получить полный список покупок.</p>}
+        {state.status === 'loaded' && !rows.length && <p>Холодильник пуст. Можно составить меню и получить полный список покупок.</p>}
         <Link className="action-link" to="/plan/new">Составить меню</Link>
       </>}
-    {removal && <ConfirmDialog destructive title="Удалить продукт из запасов?" description={`«${removal.name}» перестанет учитываться в списке покупок.`}
+    {(state.status === 'loaded' || state.status === 'missing') &&
+      <PantryRecipes rows={state.confirmed?.rows} catalog={catalog} reload={reloadCatalog} />}
+    {removal && <ConfirmDialog destructive title="Удалить продукт из запасов?" description={isCustomProductId(removal.productId)
+      ? `«${removal.name}» можно будет снова найти в поиске продуктов.` : `«${removal.name}» перестанет учитываться в списке покупок.`}
       cancelLabel="Оставить продукт" confirmLabel="Удалить продукт" returnFocus={removal.trigger} fallbackFocusId="pantry-search"
       onCancel={() => setRemoval(null)} onConfirm={confirmRemoval} />}
   </section>;

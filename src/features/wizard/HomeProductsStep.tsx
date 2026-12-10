@@ -1,8 +1,12 @@
-import { pantryProductCatalog, pantryProductNames, popularProductIds, type ProductCatalogPort } from '../../adapters/products';
+import { useState } from 'react';
+import { pantryProductNames, pantryProductUnits, popularProductIds, type ProductCatalogPort } from '../../adapters/products';
+import { isCustomProductId } from '../../domain/customProducts';
 import { ediblePantryProducts, needsPantryWeightConfirmation } from '../../domain/pantry';
 import { dietaryRestrictions, parseHomeQuantity, validateHomeRow, type DraftAction, type HomeDraftRow, type SettingsDraft, type StepErrors, type Unit } from '../../domain/settings';
 import { ProductCombobox, useRemovalUndo } from '../../shared/ProductCombobox';
 import { Button, Field } from '../../shared/ui';
+import { CustomProductForm, CustomProductNutrition } from '../pantry/CustomProductForm';
+import { usePantryProducts } from '../pantry/usePantryProducts';
 import { goalLabels } from './copy';
 
 const unitLabels: Record<Unit, string> = { g: 'г', kg: 'кг', ml: 'мл', l: 'л', pcs: 'шт' };
@@ -14,12 +18,21 @@ const homeSourceLabels = {
 };
 export type WizardHomeSource = keyof typeof homeSourceLabels;
 
-export function HomeProductsStep({ draft, onChange, errors, disabled = false, productPort, homeSource }: { draft: SettingsDraft; onChange(action: DraftAction): void; errors: StepErrors; disabled?: boolean; productPort?: ProductCatalogPort; homeSource?: WizardHomeSource }) {
+export function HomeProductsStep({ draft, onChange, errors, disabled = false, productPort, homeSource, onProductFormChange }: {
+  draft: SettingsDraft; onChange(action: DraftAction): void; errors: StepErrors; disabled?: boolean;
+  productPort?: ProductCatalogPort; homeSource?: WizardHomeSource; onProductFormChange?(open: boolean): void;
+}) {
   const { removed, setRemoved, undoRef } = useRemovalUndo<HomeDraftRow>('home-search');
+  const [newProductName, setNewProductName] = useState<string | null>(null);
+  const products = usePantryProducts();
+  function showProductForm(name: string | null) {
+    setNewProductName(name);
+    onProductFormChange?.(name !== null);
+  }
   const focusRow = (id: string) => requestAnimationFrame(() => document.getElementById(`quantity-${id}`)?.focus());
-  function add(productId: string) {
+  function add(productId: string, weight: Pick<HomeDraftRow, 'quantity' | 'unit'> = { quantity: '' }) {
     if (draft.home.some(row => row.productId === productId)) { focusRow(productId); return; }
-    onChange({ type: 'home', value: [...draft.home, { productId, quantity: '', expiresSoon: false }] });
+    onChange({ type: 'home', value: [...draft.home, { productId, ...weight, expiresSoon: false }] });
   }
   function edit(productId: string, patch: Partial<HomeDraftRow>) {
     onChange({ type: 'home', value: draft.home.map(row => row.productId === productId ? { ...row, ...patch } : row) });
@@ -27,19 +40,32 @@ export function HomeProductsStep({ draft, onChange, errors, disabled = false, pr
   return <>
     {homeSource && <p className="hint">{homeSourceLabels[homeSource]}</p>}
     <p>Укажите, что есть дома. Количество можно оставить пустым; это не означает ноль.</p>
-    <div className="card min-w-0"><ProductCombobox id="home-search" label="Найти продукт" disabled={disabled} port={productPort ?? pantryProductCatalog} onSelect={product => add(product.id)} />
+    <div className="card min-w-0" hidden={newProductName !== null}><ProductCombobox id="home-search" label="Найти продукт" disabled={disabled || newProductName !== null}
+      port={productPort ?? products.port} onSelect={product => add(product.id)} onCreate={showProductForm} />
       <div role="group" aria-label="Популярные продукты" className="flex flex-wrap gap-2 mt-4">{popularProductIds.map(id => <Button disabled={disabled} key={id} onClick={() => add(id)}>{nameFor(id)}</Button>)}</div>
     </div>
+    {newProductName !== null && <CustomProductForm name={newProductName} disabled={disabled}
+      onCancel={() => {
+        showProductForm(null);
+        requestAnimationFrame(() => document.getElementById('home-search')?.focus());
+      }}
+      onSave={(product, weight) => {
+        if (!products.save(product)) return false;
+        add(product.id, weight);
+        showProductForm(null);
+        focusRow(product.id);
+        return true;
+      }} />}
     <div id="home" tabIndex={-1}>
-      {!draft.home.length && <p>Домашних продуктов пока нет</p>}
+      {newProductName === null && !draft.home.length && <p>Домашних продуктов пока нет</p>}
       {errors.home && <p className="field-error">{errors.home}</p>}
       {draft.home.map((row, index) => {
-        const label = nameFor(row.productId);
-        const product = pantryProductNames.find(product => product.id === row.productId);
+        const custom = products.byId.get(row.productId);
+        const label = isCustomProductId(row.productId) ? custom?.name ?? 'Свой продукт без записи в справочнике' : nameFor(row.productId);
         const unconfirmedWeight = needsPantryWeightConfirmation(row.productId, row.unit);
         const edible = ediblePantryProducts.find(product => product.productId === row.productId && (row.productId === 'chicken' || unconfirmedWeight));
         const confirmedRowExists = edible && draft.home.some(other => other.productId === edible.pantryId);
-        const units = row.productId === 'egg' && !unconfirmedWeight ? ['pcs' as const] : product?.allowedUnits;
+        const units = row.productId === 'egg' && !unconfirmedWeight ? ['pcs' as const] : pantryProductUnits(row.productId);
         const rowErrors = validateHomeRow(row);
         const quantityId = `quantity-${row.productId}` as const;
         const unitId = `unit-${row.productId}` as const;
@@ -47,6 +73,7 @@ export function HomeProductsStep({ draft, onChange, errors, disabled = false, pr
         const unitError = rowErrors[unitId];
         return <section key={row.productId} className="card min-w-0" aria-label={`Домашний продукт ${label}`}>
           <h2 className="[overflow-wrap:anywhere]">{label}</h2>
+          {custom && <CustomProductNutrition product={custom} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id={quantityId} label={`Количество ${label}`} error={quantityError} hint="Необязательно. Дробь через точку или запятую.">
               <input id={quantityId} type="text" inputMode="decimal" autoComplete="off" disabled={disabled} value={row.quantity} aria-invalid={!!quantityError} aria-describedby={`${quantityId}-hint${quantityError ? ` ${quantityId}-error` : ''}`} onChange={event => edit(row.productId, { quantity: event.target.value })} />

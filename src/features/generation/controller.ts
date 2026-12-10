@@ -17,6 +17,7 @@ export interface GenerationOrigin {
   readonly returnRoute: string;
   readonly focusAnchor: string;
   readonly firstErroneousStep?: number;
+  readonly menuPortionTarget?: MealEditTarget;
   readonly recipeReplacement?: { readonly locationKey: string; readonly target: MealEditTarget; readonly recipeId: string };
 }
 export interface GenerationSnapshot {
@@ -91,7 +92,7 @@ function validateChangedVariant(plan: ActivePlanEnvelope, base: ActiveBundle, va
 
 function effectiveInventory(snapshot: GenerationSnapshot, bundle: ActiveBundle) {
   const inventory = snapshot.pantry?.confirmed;
-  return inventory?.token === bundle.wizardPantryToken ? null : inventory;
+  return inventory?.token == null || inventory.token === bundle.wizardPantryToken ? null : inventory;
 }
 
 const liveProjections = new WeakMap<ActiveBundle, { inventory: PantryInventory | null; bundle: ActiveBundle | null }>();
@@ -229,7 +230,7 @@ export function createGenerationController({ generation, activePlan, pantryInven
     const confirmed = changed && result.status === 'loaded' ? result.inventory : previous;
     const status = result.status === 'missing' && previous ? 'error' : result.status;
     publish({ pantry: { status, confirmed, writeStatus: 'idle' },
-      ...(changed && previous && confirmed && snapshot.active ? { changedPantryToken: confirmed.token } : {}) });
+      ...(changed && previous && confirmed && snapshot.active && previous.token !== confirmed.token ? { changedPantryToken: confirmed.token } : {}) });
   }
 
   async function savePantry(input: readonly PantryInventoryRow[], expected?: PantryInventoryState): Promise<boolean> {
@@ -251,7 +252,7 @@ export function createGenerationController({ generation, activePlan, pantryInven
     if (result.status === 'saved') {
       pantryRetryRows = null;
       publish({ pantry: { status: 'loaded', confirmed: result.inventory, writeStatus: 'saved' },
-        ...(snapshot.active && !sameSnapshot(pantry.confirmed?.rows, result.inventory.rows) ? { changedPantryToken: result.inventory.token } : {}) });
+        ...(snapshot.active && (pantry.confirmed?.token ?? null) !== result.inventory.token ? { changedPantryToken: result.inventory.token } : {}) });
       return true;
     }
     if (result.status === 'blocked') pantryRetryRows = null;

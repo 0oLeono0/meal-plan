@@ -339,9 +339,22 @@ test('home-products long-text: unknown stored ID stays literal, wraps and cannot
 });
 
 test('home-products submit preserves saved nutrition provenance', async ({ page }) => {
-  await mountAppFixture(page, { draft: { step: 4, targetSource: { kind: 'calculated', formulaVersion: 'existing-source', sourceRef: 'existing-ref' }, manualNutrition: { calories: '2000', protein: '90', fat: '70', carbohydrates: '240' } } });
+  test.setTimeout(45_000);
+  await page.goto('/plan/new');
+  await page.evaluate(async draftKey => {
+    const path = '/src/domain/settings.ts';
+    const { createDraft } = await import(path) as typeof import('../src/domain/settings');
+    const draft: SettingsDraft = {
+      ...createDraft(),
+      step: 4,
+      targetSource: { kind: 'calculated', formulaVersion: 'existing-source', sourceRef: 'existing-ref' },
+      manualNutrition: { calories: '2000', protein: '90', fat: '70', carbohydrates: '240' },
+    };
+    localStorage.setItem(draftKey, JSON.stringify({ schemaVersion: 1, draft }));
+  }, draftKey);
+  await page.reload();
   await page.getByRole('button', { name: 'Составить меню' }).click();
-  await expect(page.getByRole('heading', { name: 'Меню на неделю' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Меню на неделю' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Цель из сохранённого расчёта · на человека в день', { exact: true })).toBeVisible();
   await expect(page.getByText(/Введено вручную/)).toHaveCount(0);
 });

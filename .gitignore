@@ -4,4 +4,10 @@ dist/
 .playwright-mcp/
 playwright-report/
 test-results/
+.env.local
+.env.*.local
+firebase-debug.log
+firebase-debug.*.log
+.firebase/
+database-debug.log
 .planning/state.json

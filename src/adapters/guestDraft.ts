@@ -1,3 +1,4 @@
+import { browserStorage } from './browserWorkspace';
 import { createDraft, isSettingsDraft, type SettingsDraft } from '../domain/settings';
 
 export const DRAFT_KEY = 'mealplan:guest:draft:v1';
@@ -15,7 +16,7 @@ export interface GuestDraftPort {
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Access itself can throw, so localStorage is obtained only inside guarded operations. */
-export function createGuestDraftAdapter(getStorage: () => DraftStorage = () => window.localStorage): GuestDraftPort {
+export function createGuestDraftAdapter(getStorage: () => DraftStorage = browserStorage): GuestDraftPort {
   let writable = false;
   return {
     async load() {

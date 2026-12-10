@@ -1,3 +1,4 @@
+import { browserStorage } from './browserWorkspace';
 import { archiveMenu } from './savedMeals';
 import { encodePlanEnvelope, validateActivePlanEnvelope } from '../domain/plan';
 import type { ActivePlanEnvelope } from '../domain/plan';
@@ -112,7 +113,7 @@ export function validateActiveBundle(input: unknown, registry: TrustedCatalogReg
   return { status: 'valid', bundle: Object.freeze({ plan, projections: Object.freeze(projections),
     ...(admissionPantries ? { admissionPantries } : {}), ...(wizardPantryToken !== undefined ? { wizardPantryToken } : {}) }) };
 }
-export function createActivePlanAdapter(getStorage: () => PlanStorage = () => window.localStorage, registry: TrustedCatalogRegistry = trustedCatalogs): ActivePlanPort {
+export function createActivePlanAdapter(getStorage: () => PlanStorage = browserStorage, registry: TrustedCatalogRegistry = trustedCatalogs): ActivePlanPort {
   let writable = false, inspectedRaw: string | null = null;
   let shoppingEpoch: number | undefined;
   let inspectedBundle: ActiveBundle | undefined;

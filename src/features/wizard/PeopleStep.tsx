@@ -8,9 +8,10 @@ export interface PeopleStepProps {
   onChange(action: DraftAction): void;
   errors: StepErrors;
   disabled?: boolean;
+  focusNutrition?: boolean;
 }
 
-export function PeopleStep({ draft, onChange, errors, disabled = false }: PeopleStepProps) {
+export function PeopleStep({ draft, onChange, errors, disabled = false, focusNutrition }: PeopleStepProps) {
   function counter(field: 'people' | 'days', label: string, max: number) {
     const raw = draft[field];
     const number = Number(raw);
@@ -49,6 +50,6 @@ export function PeopleStep({ draft, onChange, errors, disabled = false }: People
       {errors.goal && <p className="field-error" id="goal-error">{errors.goal}</p>}
     </fieldset>
     <div className="card">{counter('days', 'Число дней', 7)}</div>
-    <NutritionFields draft={draft} onChange={onChange} errors={errors} disabled={disabled} />
+    <NutritionFields draft={draft} onChange={onChange} errors={errors} disabled={disabled} focusNutrition={focusNutrition} />
   </>;
 }

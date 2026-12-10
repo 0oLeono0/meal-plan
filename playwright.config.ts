@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: ['**/firebase-account.spec.ts', '**/account-transfer.spec.ts'],
   fullyParallel: true,
   workers: 2,
   timeout: 20_000,

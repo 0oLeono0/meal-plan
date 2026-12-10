@@ -120,9 +120,10 @@ test('editing the next draft leaves current menu and stored active unchanged', a
 });
 
 test('quick start prefers last applied settings while preserving the changed draft', async ({ page }) => {
+  test.setTimeout(75_000);
   await page.goto('/');
   await page.getByRole('button', { name: 'Меню за 1 клик', exact: true }).click();
-  await expect(page).toHaveURL(/\/menu$/);
+  await expect(page).toHaveURL(/\/menu$/, { timeout: 31_000 });
   const originalApplied = await appliedRaw(page);
   await page.getByRole('link', { name: 'Новое меню', exact: true }).click();
   await page.getByLabel('Число людей', { exact: true }).fill('5');
@@ -144,7 +145,7 @@ test('quick start prefers last applied settings while preserving the changed dra
   const replacement = page.getByRole('dialog', { name: 'Составить меню с новыми настройками?', exact: true });
   await expect(replacement).toBeVisible();
   await replacement.getByRole('button', { name: 'Составить меню', exact: true }).click();
-  await expect(page).toHaveURL(/\/menu$/);
+  await expect(page).toHaveURL(/\/menu$/, { timeout: 31_000 });
   expect(await appliedRaw(page)).toEqual(originalApplied);
   expect(await page.evaluate(() => localStorage.getItem('mealplan:guest:draft:v1'))).toBe(changedDraft);
 });

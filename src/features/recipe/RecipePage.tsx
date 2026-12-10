@@ -70,7 +70,11 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
   const catalogReturn = typeof location.state?.recipeCatalogReturn === 'string'
     && /^\/recipes(?:\?[^#]*)?$/.test(location.state.recipeCatalogReturn)
     ? location.state.recipeCatalogReturn as string : null;
+  const searchReturn = typeof location.state?.recipeSearchReturn === 'string'
+    && /^\/search(?:\?[^#]*)?$/.test(location.state.recipeSearchReturn)
+    ? location.state.recipeSearchReturn as string : null;
   const savedReturn = location.state?.savedRecipeReturn === true;
+  const pantryReturn = location.state?.pantryRecipeReturn === true;
   const navigate = useNavigate();
   const [retrying, setRetrying] = useState(false);
   const [choice, setChoice] = useState<{ location: typeof location; target: MealEditTarget; recipeName: string; trigger: HTMLElement } | null>(null);
@@ -89,11 +93,14 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
   }, [replacementPath, search, hash, snapshot.status, navigate]);
   useEffect(() => { if (!retrying) heading.current?.focus(); }, [pathname, search, view.status, retrying, cooking]);
   if (view.status === 'pending' || retrying) return <PlanLoading kind="recipe" />;
-  if (view.status !== 'direct' && view.status !== 'context') return <section className="route-state">
-    <h1 ref={heading} tabIndex={-1}>{notices[view.status][0]}</h1><p>{notices[view.status][1]}</p>
-    {(view.status === 'error' || view.status === 'incomplete') && <Button variant="primary" disabled={retrying} onClick={() => { setRetrying(true); void onRetry(view.retry ?? 'catalog').catch(() => undefined).finally(() => setRetrying(false)); }}>Повторить загрузку</Button>}
-    <Link className="action-link" to={view.status === 'stale' ? '/menu' : view.returnTo}>{view.status === 'stale' ? 'К актуальному меню' : 'К меню'}</Link>
-  </section>;
+  if (view.status !== 'direct' && view.status !== 'context') {
+    const canRetry = view.status === 'error' || view.status === 'incomplete';
+    return <section className="route-state">
+      <h1 ref={heading} tabIndex={-1}>{notices[view.status][0]}</h1><p>{notices[view.status][1]}</p>
+      {canRetry && <Button variant="primary" disabled={retrying} onClick={() => { setRetrying(true); void onRetry(view.retry ?? 'catalog').catch(() => undefined).finally(() => setRetrying(false)); }}>Повторить загрузку</Button>}
+      <Link className={canRetry ? 'action-link' : 'primary action-link'} to={view.status === 'stale' ? '/menu' : pantryReturn ? '/pantry' : view.returnTo}>{view.status === 'stale' ? 'К актуальному меню' : pantryReturn ? 'К запасам' : 'К меню'}</Link>
+    </section>;
+  }
   const scaled = compare(view.servings, view.recipe.baseServings) !== 0;
   const cookingGuidance = scaled ? scaledCookingGuidance(view) : null;
   const portionNote = scaled
@@ -107,8 +114,8 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
     }} />;
   const plan = snapshot.active?.plan;
   const context = view.instance;
-  const backTo = savedReturn ? '/saved' : context ? view.returnTo : catalogReturn ?? '/recipes';
-  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : 'К каталогу';
+  const backTo = savedReturn ? '/saved' : context ? view.returnTo : pantryReturn ? '/pantry' : searchReturn ?? catalogReturn ?? '/recipes';
+  const backLabel = savedReturn ? 'К избранному' : context ? 'К меню' : pantryReturn ? 'К запасам' : searchReturn ? 'К поиску' : 'К каталогу';
   const busy = mealEditingUnavailable(snapshot);
   const portionEdit = snapshot.intent === 'edit' && snapshot.origin?.focusAnchor === 'recipe-portions' && snapshot.origin.returnRoute === route;
   const replacementSavedHere = replacement && replacement.target.variantId === plan?.activeVariantId
@@ -131,10 +138,8 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
       </div>
       {favorites.error && <p role="alert">Не удалось загрузить или изменить избранное. Попробуйте ещё раз.</p>}
     </header>
-    <RecipeImage catalogVersion={view.catalogVersion} recipeId={view.recipe.id} name={view.recipe.name} priority />
-    <div className="recipe-meta">
-    <p>{view.status === 'context' ? `Порций для семьи: ${ruNumber(view.servings)}` : `Исходный рецепт · ${view.servingsLabel}`}</p>
-    <p>{view.ingredientBasis}. КБЖУ и цена — на одну порцию</p>
+    <div className={`recipe-meta${plan && context ? ' recipe-meta-editable' : ''}`}>
+    <p className="recipe-portion-summary">{view.status === 'context' ? `Порций для семьи: ${ruNumber(view.servings)}` : `Исходный рецепт · ${view.servingsLabel}`}</p>
     {plan && context && <>
       <div className="recipe-actions">
         <div id="recipe-portions" role="group" aria-label="Порции для семьи" className="flex flex-wrap gap-2">
@@ -173,7 +178,10 @@ export function RecipePage({ snapshot, catalog, favorites, onRetry, onChangePort
           : <Button onClick={onRetrySave}>Повторить сохранение</Button>}
       </div>}
     </>}
-    </div></div>
+    <p className="hint recipe-ingredient-basis">{view.ingredientBasis}. КБЖУ и цена — на одну порцию</p>
+    </div>
+    <RecipeImage catalogVersion={view.catalogVersion} recipeId={view.recipe.id} name={view.recipe.name} priority />
+    </div>
     {choice?.location === location && <MealAlternatives {...choice} fallbackFocusId="recipe-title" revision={snapshot.editRevision} request={requestAlternatives} onClose={() => setChoice(null)} onChoose={(recipeId, revision) => {
       setChoice(null);
       setReplacementVisit(location);

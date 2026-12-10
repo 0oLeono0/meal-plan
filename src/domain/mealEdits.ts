@@ -28,6 +28,16 @@ export function selectedPortionMultiplier(people: number, servings: Rational): M
   return mealPortionMultipliers.find(multiplier => compare(servings, familyServings(people, multiplier)) === 0) ?? null;
 }
 
+export function adjacentPortionMultipliers(people: number, servings: Rational) {
+  let decrease: MealPortionMultiplier | undefined;
+  for (const multiplier of mealPortionMultipliers) {
+    const difference = compare(familyServings(people, multiplier), servings);
+    if (difference > 0) return { decrease, increase: multiplier };
+    if (difference < 0) decrease = multiplier;
+  }
+  return { decrease, increase: undefined };
+}
+
 export interface MealAlternative {
   readonly recipeId: string;
   readonly name: string;

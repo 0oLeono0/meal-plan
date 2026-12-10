@@ -11,14 +11,16 @@ test('регистрация, восстановление пароля и по�
   await page.getByRole('link', { name: 'Учётная запись' }).click();
   const account = page.getByRole('region', { name: 'Учётная запись' });
   await account.getByRole('button', { name: 'Зарегистрироваться' }).click();
+  await expect(account.getByRole('heading', { name: 'Регистрация' })).toBeFocused();
   await account.getByLabel('Электронная почта').fill(email);
   await account.getByLabel('Пароль').fill(password);
   await account.getByRole('button', { name: 'Создать аккаунт' }).click();
-  await expect(account.getByRole('status')).toContainText(email);
+  await expect(account.getByRole('status').filter({ hasText: 'Вы вошли' })).toContainText(email);
   await page.reload();
-  await expect(account.getByRole('status')).toContainText(email);
+  await expect(account.getByRole('status').filter({ hasText: 'Вы вошли' })).toContainText(email);
   await account.getByRole('button', { name: 'Выйти', exact: true }).click();
   await account.getByRole('button', { name: 'Забыли пароль?' }).click();
+  await expect(account.getByRole('heading', { name: 'Восстановление пароля' })).toBeFocused();
   await account.getByLabel('Электронная почта').fill(email);
   const [resetRequest] = await Promise.all([
     page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/accounts:sendOobCode')),
@@ -43,7 +45,7 @@ test('регистрация, восстановление пароля и по�
   await expect(account.getByRole('alert')).toHaveText('Проверьте почту и пароль.');
   await account.getByLabel('Пароль').fill(updatedPassword);
   await account.getByRole('button', { name: 'Войти', exact: true }).click();
-  await expect(account.getByRole('status')).toContainText(email);
+  await expect(account.getByRole('status').filter({ hasText: 'Вы вошли' })).toContainText(email);
 });
 
 test('форма входа помещается на пяти целевых ширинах и доступна с клавиатуры', async ({ page }) => {
@@ -72,7 +74,7 @@ test('кнопка Google открывает официальный сценар
   await popup.getByText('Add new account', { exact: true }).click();
   await popup.locator('#email-input').fill(email);
   await popup.getByRole('button', { name: /Sign in with/ }).click();
-  await expect(account.getByRole('status')).toContainText(email);
+  await expect(account.getByRole('status').filter({ hasText: 'Вы вошли' })).toContainText(email);
   await account.getByRole('button', { name: 'Выйти', exact: true }).click();
   await expect(account.getByRole('button', { name: 'Войти через Google' })).toBeVisible();
 });

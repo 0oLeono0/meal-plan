@@ -40,6 +40,15 @@ export function MenuCalendar({ view, today, active, onChange }: {
   const next = moveCalendarDate(view.day, 7);
   const activeDates = active?.plan.inputs.dates ?? [];
   const activeVariant = active?.plan.variants.find(variant => variant.id === active.plan.activeVariantId);
+  const week = dates.map(date => {
+    const isActive = activeDates.includes(date);
+    const archived = isActive ? undefined : history?.find(menu => menu.start <= date && date <= menu.end);
+    const meals = isActive
+      ? (activeVariant?.instances ?? []).filter(meal => meal.date === date).map(meal => ({ id: meal.id, slot: meal.slot, name: meal.recipeSnapshot.name }))
+      : (archived?.meals ?? []).filter(meal => meal.date === date);
+    return { date, isActive, archived, meals: mealSlots.flatMap(slot => meals.filter(meal => meal.slot === slot)) };
+  });
+  const visibleDays = view.mode === 'week' ? week : week.filter(day => day.date === view.day);
   function chooseDay(day: string) { onChange({ ...view, day }); }
 
   return <section className="menu-calendar-page grid gap-4">
@@ -65,31 +74,26 @@ export function MenuCalendar({ view, today, active, onChange }: {
         <Button aria-pressed={view.mode === 'week'} onClick={() => onChange({ ...view, mode: 'week' })}>Неделя</Button>
       </div>
       <div className="menu-calendar-weekdays" role="group" aria-label="Дни недели">
-        {dates.map(date => <Button key={date} aria-label={formatDateOnly(date)} aria-pressed={date === view.day}
+        {week.map(({ date, meals }) => <Button key={date} aria-label={formatDateOnly(date)} aria-pressed={date === view.day}
+          aria-describedby={meals.length ? 'calendar-meal-marker' : undefined}
+          data-has-meals={meals.length > 0 || undefined}
           aria-current={date === today ? 'date' : undefined} onClick={() => onChange({ day: date, mode: 'day' })}>
           <span>{shortWeekday.format(new Date(`${date}T00:00:00Z`))}</span><strong>{Number(date.slice(-2))}</strong>
         </Button>)}
       </div>
+      {week.some(day => day.meals.length > 0) && <p className="menu-calendar-legend" id="calendar-meal-marker">Есть блюда</p>}
     </section>
     {history === null && <div role="alert" className="notice">
       <p>Не удалось загрузить историю меню.</p><Button onClick={() => setHistory(loadHistory())}>Повторить</Button>
     </div>}
-    {(view.mode === 'week' ? dates : [view.day]).map(date => {
-      const isActive = activeDates.includes(date);
-      const archived = isActive ? undefined : history?.find(menu => menu.start <= date && date <= menu.end);
-      const meals = isActive
-        ? (activeVariant?.instances ?? []).filter(meal => meal.date === date).map(meal => ({ id: meal.id, slot: meal.slot, name: meal.recipeSnapshot.name }))
-        : (archived?.meals ?? []).filter(meal => meal.date === date);
-      const arranged = mealSlots.flatMap(slot => meals.filter(meal => meal.slot === slot));
-      return <article className="card grid gap-2" key={date} aria-label={formatDateOnly(date)}>
+    {visibleDays.map(({ date, isActive, archived, meals }) => <article className="card grid gap-2" key={date} aria-label={formatDateOnly(date)}>
         <h2>{formatDateOnly(date)}</h2>
         {isActive && <p className="hint">Текущее меню</p>}
         {archived && <p className="hint">Меню из истории</p>}
-        {arranged.length ? <ul className="menu-calendar-meals">{arranged.map(meal => <li key={meal.id}>
+        {meals.length ? <ul className="menu-calendar-meals">{meals.map(meal => <li key={meal.id}>
           <span>{mealSlotNames[meal.slot]}</span><strong>{meal.name}</strong>
         </li>)}</ul> : <p>{!isActive && !archived && history === null ? 'История на эту дату недоступна.' : 'На эту дату нет блюд.'}</p>}
         {isActive && <Link className="action-link" to={`/menu?${menuSearch({ day: date, mode: 'day' })}`}>Открыть день в меню</Link>}
-      </article>;
-    })}
+      </article>)}
   </section>;
 }

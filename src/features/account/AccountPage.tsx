@@ -31,7 +31,7 @@ function message(error: unknown, fallback: string) {
 }
 
 export function AccountPage({ config }: { config: AccountConfig | null }) {
-  return <section className="mx-auto grid max-w-[500px] gap-3" aria-labelledby="account-title">
+  return <section className="account-page mx-auto grid max-w-[500px] gap-3" aria-labelledby="account-title">
     <h1 id="account-title" tabIndex={-1}>Учётная запись</h1>
     {config ? <AccountConnection config={config} /> : <p>Вход на этой установке MealPlan пока недоступен. Меню можно составлять в гостевом режиме.</p>}
     <Link className="action-link justify-self-start" to="/profile">К настройкам питания</Link>
@@ -96,10 +96,19 @@ function SignInForm({ client }: { client: Client }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const modeHeading = useRef<HTMLHeadingElement>(null);
+  const focusModeHeading = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    if (!focusModeHeading.current) return;
+    focusModeHeading.current = false;
+    modeHeading.current?.focus();
+  }, [mode]);
+
   function choose(next: Mode) {
+    focusModeHeading.current = true;
     setMode(next);
     setPassword('');
     setError('');
@@ -135,10 +144,10 @@ function SignInForm({ client }: { client: Client }) {
   }
 
   return <div className="card account-card grid gap-3">
-    <h2>{mode === 'register' ? 'Регистрация' : mode === 'reset' ? 'Восстановление пароля' : 'Вход по почте'}</h2>
+    <h2 ref={modeHeading} tabIndex={-1}>{mode === 'register' ? 'Регистрация' : mode === 'reset' ? 'Восстановление пароля' : 'Вход по почте'}</h2>
     <form className="grid gap-3" method="post" onSubmit={submit}>
       <Field id="account-email" label="Электронная почта">
-        <input id="account-email" name="email" type="email" autoComplete={mode === 'register' ? 'email' : 'username'}
+        <input id="account-email" name="email" type="email" autoComplete={mode === 'register' ? 'email' : 'username'} autoCapitalize="none" spellCheck={false}
           required disabled={busy} value={email} onChange={event => setEmail(event.target.value)} />
       </Field>
       {mode !== 'reset' && <Field id="account-password" label="Пароль">
@@ -150,8 +159,9 @@ function SignInForm({ client }: { client: Client }) {
     </form>
     {notice && <p role="status">{notice}</p>}
     {mode === 'signIn' ? <>
+      <div className="account-signin-divider" aria-hidden="true">или</div>
       <Button disabled={busy} onClick={() => void execute(client.google, 'Не удалось войти через Google. Попробуйте ещё раз.')}>Войти через Google</Button>
-      <div className="flex flex-wrap gap-2">
+      <div className="account-secondary-actions">
         <Button disabled={busy} onClick={() => choose('register')}>Зарегистрироваться</Button>
         <Button disabled={busy} onClick={() => choose('reset')}>Забыли пароль?</Button>
       </div>

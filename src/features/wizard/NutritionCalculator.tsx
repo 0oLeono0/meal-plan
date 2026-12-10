@@ -103,9 +103,12 @@ function NutritionCalculator({ disabled, onApply }: CalculatorProps) {
       {errors.eligible && <p className="field-error" id="nutrition-calc-eligible-error">{errors.eligible}</p>}
     </div>
     <Button type="submit" disabled={disabled}>Рассчитать</Button>
-    <p className="nutrition-calculator-result" role="status">{target && <>
-      ≈ {target.calories}&nbsp;ккал · Б {target.protein}&nbsp;г · Ж {target.fat}&nbsp;г · У {target.carbohydrates}&nbsp;г
-    </>}</p>
+    <div className="nutrition-calculator-result" role="status" aria-atomic="true">{target && <dl>
+      <div><dt>Калории</dt><dd>≈ {target.calories}&nbsp;ккал</dd></div>
+      <div><dt>Белки</dt><dd>{target.protein}&nbsp;г</dd></div>
+      <div><dt>Жиры</dt><dd>{target.fat}&nbsp;г</dd></div>
+      <div><dt>Углеводы</dt><dd>{target.carbohydrates}&nbsp;г</dd></div>
+    </dl>}</div>
     {target && <>
       <p>Оценка на человека в день. Доли энергии из белков, жиров и углеводов — 20%, 30% и 50%. Значения можно изменить после применения.</p>
       <Button variant="primary" disabled={disabled} onClick={() => onApply(target)}>Использовать</Button>

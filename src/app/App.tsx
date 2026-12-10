@@ -648,9 +648,9 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
       </nav>
     </>}
     <main id="main" tabIndex={-1}>
-      {isAccountWorkspace() && <div className="notice workspace-notice">
+      {isAccountWorkspace() && <div className="workspace-notice">
         <p>Открыта рабочая копия аккаунта.</p>
-        <Button onClick={() => switchWorkspace(null)}>Вернуться к гостевым данным</Button>
+        <Button aria-label="Вернуться к гостевым данным" onClick={() => switchWorkspace(null)}>К гостевым данным</Button>
       </div>}
       {children}
     </main>
@@ -666,7 +666,7 @@ if (rootElement) {
     if (selected) clearWorkspaceSelection();
     root.render(<App />);
   } else {
-    root.render(<main><p role="status">Проверяем доступ к копии…</p></main>);
+    root.render(<div className="app-shell"><main><p className="notice" role="status">Проверяем доступ к копии…</p></main></div>);
     let opened = false;
     let stop: (() => void) | undefined;
     function openGuest() {

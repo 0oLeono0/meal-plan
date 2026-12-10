@@ -35,6 +35,8 @@ test('календарь листает недели, открывает акт�
   await expect(page.getByRole('article', { name: '4 ноября 2026 г.' })).toContainText('Нежная манная каша');
   const days = calendar.getByRole('group', { name: 'Дни недели' });
   await expect(days.getByRole('button')).toHaveCount(7);
+  await expect(days.getByRole('button', { name: '4 ноября 2026 г.' })).toHaveAccessibleDescription('Есть блюда');
+  await expect(days.getByRole('button', { name: '2 ноября 2026 г.' })).not.toHaveAttribute('aria-describedby');
   for (const width of [360, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

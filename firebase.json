@@ -1,0 +1,9 @@
+{
+  "hosting": {
+    "public": "dist",
+    "ignore": [".*", "**/.*", "**/*.map"],
+    "rewrites": [
+      { "source": "**", "destination": "/index.html" }
+    ]
+  }
+}

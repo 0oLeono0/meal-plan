@@ -23,3 +23,9 @@
 Для подключения копии создайте Realtime Database в том же проекте и укажите её HTTPS-адрес в `VITE_FIREBASE_DATABASE_URL`. Правила для пути `mealplanSnapshots/<uid>` находятся в [database.rules.json](../database.rules.json). При подключении отдельной базы опубликуйте эти правила. Если база общая с другими приложениями, добавьте только ветку MealPlan к существующим правилам и проверьте, что правила выше по дереву не открывают к ней общий доступ. Копия хранится одной строкой до 8 МБ и доступна только владельцу. [Правила Realtime Database](https://firebase.google.com/docs/database/security/rules-conditions) · [Лимиты](https://firebase.google.com/docs/database/usage/limits)
 
 Для локальной проверки нужен Java 21. Команда `npm run test:transfer` запускает эмуляторы Auth и Realtime Database на портах 9099 и 9000, а приложение на порту 4175. Тесты используют проект `demo-mealplan` и вымышленные аккаунты. [Realtime Database Emulator](https://firebase.google.com/docs/emulator-suite/connect_rtdb) · [Отчёт QA](qa/v1.14.md)
+
+## Firebase Hosting
+
+[Конфигурация Hosting](../firebase.json) обслуживает сборку из `dist`. Прямые ссылки вроде `/account` и `/recipes` открывают нужный экран приложения. Для локального запуска соберите приложение командой `npm run build` и запустите `npx firebase-tools@15.38.1 emulators:start --project demo-mealplan --only hosting`.
+
+Для публикации используйте `npx firebase-tools@15.38.1 deploy --only hosting --project <идентификатор проекта>`. После публикации проверьте домен в Firebase Authentication и пройдите вход и перенос на нём. [Настройка Firebase Hosting](https://firebase.google.com/docs/hosting/full-config)

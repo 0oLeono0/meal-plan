@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GenerationSnapshot } from '../generation/controller';
@@ -12,6 +12,7 @@ import type { EmptyMealTarget, MealEditTarget, MealPortionMultiplier, MealSelect
 import { PlanSummary } from '../plan/PlanSummary';
 import { PlanLoading } from '../plan/PlanLoading';
 import { menuDaySlots, menuSearch, resolveMenuView } from '../../domain/menuView';
+import { calendarMenuLink, resolveMenuCalendar } from '../../domain/menuCalendar';
 import type { MenuView } from '../../domain/menuView';
 import type { PlanProjection } from '../../domain/planProjection';
 import { selectShoppingList, type ShoppingListState } from '../../domain/shoppingList';
@@ -19,6 +20,7 @@ import { MealCard, mealSlotNames } from './MealCard';
 import { MealAlternatives, type MealAlternativesActions } from './MealAlternatives';
 import { mealEditingUnavailable, pantryCalculationUnavailable } from '../generation/controller';
 import { NutritionReminder } from './NutritionReminder';
+import { MenuCalendar } from './MenuCalendar';
 
 const labels = { calories: 'Калории', protein: 'Белки', fat: 'Жиры', carbohydrates: 'Углеводы' } as const;
 const desktopQuery = '(min-width: 1280px)';
@@ -69,6 +71,7 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
   const [focusedDay, setFocusedDay] = useState<string | null>(null);
   const [openActions, setOpenActions] = useState<string | null>(null);
   const [calendarWindow, setCalendarWindow] = useState({ start: true, end: true, first: 0, last: 0 });
+  const calendar = calendarMenuLink({ day: selected.day ?? today, mode: selected.mode });
   const dayMode = !desktop && selected.mode === 'day';
   const errorTarget = portionError?.target;
   const errorCardId = errorTarget?.variantId === projection.variantId && (!dayMode || selected.day === errorTarget.date)
@@ -147,7 +150,7 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
   return <>
     {!errorCardId && portionError?.content}
     <div className="menu-mobile-controls">
-      <div role="group" aria-label="Вид меню" className="menu-mode"><Button aria-pressed={selected.mode === 'day'} onClick={() => onChange({ ...selected, mode: 'day' })}>Текущий день</Button><Button aria-pressed={selected.mode === 'week'} onClick={() => onChange({ ...selected, mode: 'week' })}>Вся неделя</Button></div>
+      <div role="group" aria-label="Вид меню" className="menu-mode"><Button aria-pressed={selected.mode === 'day'} onClick={() => onChange({ ...selected, mode: 'day' })}>Текущий день</Button><Button aria-pressed={selected.mode === 'week'} onClick={() => onChange({ ...selected, mode: 'week' })}>Вся неделя</Button><Link className="action-link menu-calendar-link" to={calendar}>Календарь</Link></div>
       {dayMode && <div ref={tabs} className="menu-day-tabs" role="tablist" aria-label="Дни меню" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedDay(null); }} onKeyDown={event => {
         const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')];
         const index = controls.indexOf(document.activeElement as HTMLButtonElement);
@@ -166,6 +169,7 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
         <Button aria-label="Предыдущие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.start} onClick={() => { if (!calendarWindow.start) scrollCalendar(-1); }}>←</Button>
         <Button aria-label="Следующие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.end} onClick={() => { if (!calendarWindow.end) scrollCalendar(1); }}>→</Button>
       </div>}
+      <Link className="action-link menu-calendar-link" to={calendar}>Календарь</Link>
     </div>
     <div className="menu-days" id="menu-calendar" ref={grid} role={desktop ? 'region' : undefined} aria-label={desktop ? 'Календарь меню' : undefined}
       data-short-plan={days.length <= 2 || undefined} tabIndex={desktop ? 0 : undefined} style={{ '--day-count': days.length } as CSSProperties}>
@@ -229,6 +233,15 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
   const [removal, setRemoval] = useState<{ target: MealEditTarget; trigger: HTMLElement; plan: ActivePlanEnvelope; revision?: number } | null>(null);
   const editedFocus = useRef<MealSelectionTarget | null>(null);
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const today = localDateOnly(new Date());
+  const calendar = resolveMenuCalendar(params.toString(), today);
+  const showingCalendar = calendar !== null;
+  const calendarWasOpen = useRef(false);
+  useEffect(() => {
+    if (calendarWasOpen.current && !showingCalendar) document.getElementById('menu-title')?.focus();
+    calendarWasOpen.current = showingCalendar;
+  }, [showingCalendar]);
   useEffect(() => {
     if (snapshot.status === 'succeeded' && snapshot.intent === 'replace') document.getElementById('menu-title')?.focus();
   }, [snapshot.status, snapshot.intent]);
@@ -244,10 +257,15 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
     (occupied || (empty && (empty.querySelector('button') ?? empty)) || document.getElementById('menu-title'))?.focus();
   }, [snapshot.status, snapshot.intent]);
   const bundle = snapshot.active;
+  if (calendar) {
+    if (snapshot.loadStatus === 'pending' || snapshot.loadStatus === 'unloaded') return <PlanLoading kind="menu" />;
+    return <MenuCalendar view={calendar} today={today} active={bundle}
+      onChange={next => void navigate(calendarMenuLink(next))} />;
+  }
   if (!bundle) {
     if (snapshot.loadStatus === 'pending' || snapshot.loadStatus === 'unloaded') return <PlanLoading kind="menu" />;
     if (snapshot.loadStatus === 'error' || snapshot.loadStatus === 'corrupt') return <section className="route-state"><h1 tabIndex={-1}>{snapshot.loadStatus === 'corrupt' ? 'Сохранённое меню повреждено или несовместимо с текущей версией' : 'Не удалось загрузить меню'}</h1><p>Исходная запись не изменена. Повторите загрузку или составьте новое меню</p><Button variant="primary" onClick={onRetryLoad}>Повторить загрузку</Button><Link className="action-link" to="/plan/new">К настройкам</Link></section>;
-    return <section className="route-state"><h1 tabIndex={-1}>Меню пока нет</h1><p>Укажите бюджет и предпочтения, чтобы подобрать блюда.</p><Link className="primary action-link" to="/plan/new">Составить меню</Link></section>;
+    return <section className="route-state"><h1 id="menu-title" tabIndex={-1}>Меню пока нет</h1><p>Укажите бюджет и предпочтения, чтобы подобрать блюда.</p><Link className="primary action-link" to="/plan/new">Составить меню</Link><Link className="action-link" to={calendarMenuLink({ day: today, mode: 'day' })}>Календарь</Link></section>;
   }
   const { plan } = bundle;
   const projection = bundle.projections.find(item => item.variantId === plan.activeVariantId)!;
@@ -262,7 +280,6 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
   const shoppingCount = showPantry && shoppingState
     ? formatCount(selectShoppingList(projection, shoppingState).rows.length, 'item')
     : view.itemCount;
-  const today = localDateOnly(new Date());
   const selected = resolveMenuView(params.toString(), plan.inputs.dates, today);
   const showNutritionReminder = !!nutritionReminder && settings.target.status === 'absent';
   return <section data-plan-id={plan.activeVariantId} className="plan-read-model menu-page [overflow-wrap:anywhere]">

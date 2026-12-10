@@ -336,6 +336,23 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 }
 .app-shell .screen-heading h1 { margin: 0 0 var(--space-sm); }
 .app-shell .screen-heading > p { margin: 0; color: var(--color-muted); font-size: var(--text-label); }
+.menu-calendar-link.action-link { min-height: 44px; flex-shrink: 0; padding: 0 var(--space-sm); font-size: var(--text-label); }
+.menu-calendar-page { max-width: 720px; margin-inline: auto; overflow-wrap: anywhere; }
+.app-shell .menu-calendar-page .card { margin: 0; }
+.app-shell .menu-calendar-page input[type=date] { min-width: 0; min-height: 44px; font-size: 1rem; }
+.menu-calendar-page header .action-link { justify-content: flex-start; padding-inline: 0; }
+.menu-calendar-controls { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: var(--space-xs); align-items: center; text-align: center; }
+.menu-calendar-controls button, .menu-calendar-weekdays button { min-height: 44px; padding-inline: 0; }
+.app-shell .menu-calendar-controls h2 { margin: 0; }
+.menu-calendar-mode { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.menu-calendar-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.menu-calendar-weekdays button { display: grid; gap: 0; line-height: 1.15; align-content: center; }
+.menu-calendar-weekdays button span { font-size: var(--text-label); }
+@media (max-width: 383px) {
+  .menu-calendar-weekdays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.menu-calendar-meals { list-style: none; padding: 0; margin: 0; }
+.menu-calendar-meals li { display: grid; grid-template-columns: minmax(4.5rem, 0.3fr) 1fr; gap: var(--space-sm); padding-block: var(--space-xs); }
 .app-shell .nutrition-reminder { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); width: fit-content; max-width: 100%; margin-top: var(--space-xs); padding-inline: var(--space-xs); border-radius: var(--radius-field); background: var(--color-selected); }
 .app-shell .nutrition-reminder button { border-color: transparent; background: transparent; padding: 0 var(--space-sm); white-space: nowrap; }
 .app-shell .nutrition-reminder button:hover { background: var(--color-surface); }
@@ -518,6 +535,8 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
   .app-shell .app-header { padding-block: 0; }
   .app-shell .app-header .brand { font-size: 1.125rem; }
   .app-shell .screen-heading h1 { font-size: clamp(1.375rem, 6vw, 1.75rem); margin-bottom: var(--space-xs); }
+  .app-shell .menu-mode { margin-block: var(--space-xs); }
+  .app-shell .menu-mode :is(button, a) { min-height: 44px; padding: 0 var(--space-xs); }
   .app-shell .menu-variants, .app-shell .shopping-overview { margin-block: var(--space-sm); padding-block: var(--space-sm); }
   .app-shell .menu-variants { padding-block: var(--space-xs); }
   .menu-variant-list { padding-block: 2px; }

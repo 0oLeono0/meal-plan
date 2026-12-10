@@ -10,6 +10,8 @@
 
 Веб-конфигурация встраивается в браузерную сборку. Используйте параметры веб-приложения Firebase. Настройки реального проекта и доставка писем проверяются при подключении. [Настройка Firebase Web](https://firebase.google.com/docs/web/setup) · [Вход по почте](https://firebase.google.com/docs/auth/web/password-auth) · [Вход через Google](https://firebase.google.com/docs/auth/web/google-signin)
 
+При запросе сброса пароля MealPlan передаёт Firebase язык `ru`. Новое письмо и штатная форма по ссылке отображаются на русском. Язык ссылок в уже доставленных письмах задан при их отправке. [Локализация писем Firebase](https://firebase.google.com/docs/auth/web/manage-users)
+
 ## Локальная проверка
 
 `npm run test:auth` запускает локальный Firebase Auth Emulator для проекта `demo-mealplan` и отдельный сервер MealPlan. В нём используются вымышленные адреса. Эмулятор создаёт ссылки восстановления, которые тесты открывают локально. Порт Auth — 9099, порт приложения — 4174. Обычный `npm run test:e2e` проверяет гостевую сборку без эмулятора. [Firebase Authentication Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth)

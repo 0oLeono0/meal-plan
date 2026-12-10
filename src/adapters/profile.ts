@@ -1,6 +1,7 @@
 import { parseProfile, type ProfilePreferences } from '../domain/profile';
+import { browserStorage } from './browserWorkspace';
 
-const PROFILE_KEY = 'mealplan:guest:profile:v1';
+export const PROFILE_KEY = 'mealplan:guest:profile:v1';
 
 export type ProfileLoadResult =
   | { status: 'loaded'; profile: ProfilePreferences }
@@ -29,9 +30,9 @@ export function saveProfile(storage: Pick<Storage, 'setItem'>, preferences: Prof
 }
 
 export function readBrowserProfile(): ProfileLoadResult {
-  try { return loadProfile(window.localStorage); } catch { return { status: 'error' }; }
+  try { return loadProfile(browserStorage()); } catch { return { status: 'error' }; }
 }
 
 export function writeBrowserProfile(profile: ProfilePreferences): boolean {
-  try { return saveProfile(window.localStorage, profile); } catch { return false; }
+  try { return saveProfile(browserStorage(), profile); } catch { return false; }
 }

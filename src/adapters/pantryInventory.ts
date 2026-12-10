@@ -1,3 +1,4 @@
+import { browserStorage } from './browserWorkspace';
 import { pantryProductNames, pantryProductUnits } from './products';
 import { isCustomProductId } from '../domain/customProducts';
 import type { PantrySnapshotRow } from '../domain/appliedSettings';
@@ -76,7 +77,7 @@ function fitsInventory(raw: string) {
   return raw.length <= PANTRY_INVENTORY_MAX_BYTES && new TextEncoder().encode(raw).byteLength <= PANTRY_INVENTORY_MAX_BYTES;
 }
 
-export function createPantryInventoryAdapter(getStorage: () => PantryStorage = () => window.localStorage): PantryInventoryPort {
+export function createPantryInventoryAdapter(getStorage: () => PantryStorage = browserStorage): PantryInventoryPort {
   let inspected: string | null | undefined;
   let confirmed: PantryInventory | undefined;
   return {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { ActiveBundle } from '../../adapters/activePlan';
+import { browserStorage, browserStorageEventKey } from '../../adapters/browserWorkspace';
 import { COOKED_KEY, FAVORITE_WEEKS_KEY, HISTORY_LIMIT, MENU_HISTORY_KEY, cookedCount, historyEntry, readFavoriteWeeks, readMenuHistory, removeMenuHistory, setFavoriteWeek, type MenuHistoryEntry } from '../../adapters/savedMeals';
 import type { CatalogLoadResult } from '../../domain/catalog';
 import { calendarDates } from '../../domain/plan';
@@ -15,17 +16,17 @@ import type { useFavorites } from './useFavorites';
 const slotLabels = { breakfast: 'Завтрак', lunch: 'Обед', dinner: 'Ужин', snack: 'Перекус' };
 
 function loadHistory() {
-  try { return readMenuHistory(window.localStorage); }
+  try { return readMenuHistory(browserStorage()); }
   catch { return null; }
 }
 
 function loadCookedCount() {
-  try { return cookedCount(window.localStorage); }
+  try { return cookedCount(browserStorage()); }
   catch { return null; }
 }
 
 function loadFavoriteWeeks() {
-  try { return readFavoriteWeeks(window.localStorage); }
+  try { return readFavoriteWeeks(browserStorage()); }
   catch { return null; }
 }
 
@@ -119,9 +120,10 @@ function MenuHistory({ active, onRepeat, viewNutrition, viewWeeks, menuLoadState
 
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.key === MENU_HISTORY_KEY || event.key === null) setArchive(loadHistory());
-      if (event.key === COOKED_KEY || event.key === null) setCooked(loadCookedCount());
-      if (event.key === FAVORITE_WEEKS_KEY || event.key === null) setWeeks(loadFavoriteWeeks());
+      const key = browserStorageEventKey(event);
+      if (key === MENU_HISTORY_KEY || key === null) setArchive(loadHistory());
+      if (key === COOKED_KEY || key === null) setCooked(loadCookedCount());
+      if (key === FAVORITE_WEEKS_KEY || key === null) setWeeks(loadFavoriteWeeks());
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -129,7 +131,7 @@ function MenuHistory({ active, onRepeat, viewNutrition, viewWeeks, menuLoadState
 
   function saveFavorite(entry: MenuHistoryEntry, selected: boolean) {
     try {
-      setWeeks(setFavoriteWeek(window.localStorage, entry, selected));
+      setWeeks(setFavoriteWeek(browserStorage(), entry, selected));
       setFavoriteWriteError(false);
     } catch { setFavoriteWriteError(true); }
   }
@@ -140,7 +142,7 @@ function MenuHistory({ active, onRepeat, viewNutrition, viewWeeks, menuLoadState
     else if (action.kind === 'unfavorite') saveFavorite(action.entry, false);
     else {
       try {
-        setArchive(removeMenuHistory(window.localStorage, action.entry.id, current?.id));
+        setArchive(removeMenuHistory(browserStorage(), action.entry.id, current?.id));
         setWriteError(false);
       } catch { setWriteError(true); }
     }

@@ -1,3 +1,4 @@
+import { browserStorageEventKey } from '../../adapters/browserWorkspace';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { GenerationSnapshot } from '../generation/controller';
@@ -60,9 +61,9 @@ export function useShoppingList(port: ShoppingListPort, snapshot: GenerationSnap
 
   useEffect(() => {
     function refresh(event: StorageEvent) {
-      if (event.key !== ACTIVE_PLAN_KEY && event.key !== SHOPPING_LIST_KEY && event.key !== null) return;
-      try { if (event.storageArea !== window.localStorage) return; } catch { return; }
-      if (event.key !== SHOPPING_LIST_KEY && snapshot.active && !isPlanCurrent()) setIssue('conflict');
+      const key = browserStorageEventKey(event);
+      if (key !== ACTIVE_PLAN_KEY && key !== SHOPPING_LIST_KEY && key !== null) return;
+      if (key !== SHOPPING_LIST_KEY && snapshot.active && !isPlanCurrent()) setIssue('conflict');
       setRecord(port.load());
     }
     window.addEventListener('storage', refresh);

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { AccountConfig } from '../../adapters/accountConfig';
 import type { connectAccount, MealPlanAccount } from '../../adapters/firebaseAccount';
 import { Button, Field } from '../../shared/ui';
+import { AccountBackup } from './AccountBackup';
 
 type Client = ReturnType<typeof connectAccount>;
 type Mode = 'signIn' | 'register' | 'reset';
@@ -64,7 +65,10 @@ function AccountConnection({ config }: { config: AccountConfig }) {
   </div>;
   return <>
     {config.mode === 'emulator' && <p className="notice">Тестовый вход. Используйте вымышленные данные.</p>}
-    {session ? <SignedIn client={client} account={session} /> : <SignInForm client={client} />}
+    {session ? <Fragment key={session.uid}>
+      <SignedIn client={client} account={session} />
+      <AccountBackup config={config} uid={session.uid} isCurrent={client.isCurrent} />
+    </Fragment> : <SignInForm client={client} />}
   </>;
 }
 

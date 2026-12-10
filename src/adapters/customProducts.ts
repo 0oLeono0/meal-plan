@@ -1,3 +1,4 @@
+import { browserStorage } from './browserWorkspace';
 import { customNutritionKeys, customProductNameLimit, isCustomProductId, normalizeCustomProductName, type CustomProduct } from '../domain/customProducts';
 import { formatExact, parseDraftQuantity } from '../domain/quantities';
 import type { ManualNutrition } from '../domain/settings';
@@ -23,7 +24,7 @@ function parseProduct(id: string, value: unknown): CustomProduct | undefined {
   return { id, name, per100g };
 }
 
-export function createCustomProductAdapter(getStorage: () => ProductStorage = () => window.localStorage) {
+export function createCustomProductAdapter(getStorage: () => ProductStorage = browserStorage) {
   return {
     list(): CustomProduct[] {
       try {

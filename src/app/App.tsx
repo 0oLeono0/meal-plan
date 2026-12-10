@@ -37,6 +37,7 @@ import { PantryPage } from '../features/pantry/PantryPage';
 import { MealSearchPage } from '../features/search/MealSearchPage';
 import { accountConfig } from '../adapters/accountConfig';
 import { AccountPage } from '../features/account/AccountPage';
+import { browserStorageEventKey, clearWorkspaceSelection, isAccountWorkspace, readWorkspace, readWorkspaceSelection, setWorkspaceForPage, switchWorkspace } from '../adapters/browserWorkspace';
 import { createGenerationSeed } from './generationSeed';
 import '../shared/styles/tokens.css';
 
@@ -119,8 +120,8 @@ export function App({ draftPort = guestDraft, planPresencePort, brand = appConfi
   useEffect(() => { void controller.load(); void controller.loadPantry(); return () => controller.dispose(); }, [controller]);
   useEffect(() => {
     function refreshPantry(event: StorageEvent) {
-      if (event.key !== PANTRY_INVENTORY_KEY && event.key !== null) return;
-      try { if (event.storageArea !== window.localStorage) return; } catch { return; }
+      const key = browserStorageEventKey(event);
+      if (key !== PANTRY_INVENTORY_KEY && key !== null) return;
       void controller.loadPantry();
     }
     window.addEventListener('storage', refreshPantry);
@@ -646,9 +647,46 @@ function AppLayout({ brand, loading, children }: { brand: string; loading: boole
         <NavLink to="/saved" className={recipeSection === '/saved' ? 'nav-current-section' : undefined}><NavIcon path="M6 4h12v17l-6-4-6 4z" /><span>Моё</span></NavLink>
       </nav>
     </>}
-    <main id="main" tabIndex={-1}>{children}</main>
+    <main id="main" tabIndex={-1}>
+      {isAccountWorkspace() && <div className="notice workspace-notice">
+        <p>Открыта рабочая копия аккаунта.</p>
+        <Button onClick={() => switchWorkspace(null)}>Вернуться к гостевым данным</Button>
+      </div>}
+      {children}
+    </main>
   </div>;
 }
 
 const rootElement = document.getElementById('root');
-if (rootElement) createRoot(rootElement).render(<App />);
+if (rootElement) {
+  const root = createRoot(rootElement);
+  const selected = readWorkspaceSelection();
+  const config = accountConfig;
+  if (!selected || !config || selected.projectId !== config.options.projectId) {
+    if (selected) clearWorkspaceSelection();
+    root.render(<App />);
+  } else {
+    root.render(<main><p role="status">Проверяем доступ к копии…</p></main>);
+    let opened = false;
+    let stop: (() => void) | undefined;
+    function openGuest() {
+      stop?.();
+      clearWorkspaceSelection();
+      if (opened) window.location.replace('/');
+      else root.render(<App />);
+    }
+    void import('../adapters/firebaseAccount').then(({ connectAccount }) => {
+      stop = connectAccount(config).observe(account => {
+        if (account?.uid !== selected.uid) { openGuest(); return; }
+        if (opened) return;
+        try {
+          const workspace = readWorkspace(window.localStorage, selected);
+          if (!workspace) { openGuest(); return; }
+          setWorkspaceForPage(workspace);
+          opened = true;
+          root.render(<App />);
+        } catch { openGuest(); }
+      });
+    }).catch(openGuest);
+  }
+}

@@ -5,7 +5,7 @@ import {
 } from '@firebase/auth';
 import type { AccountConfig } from './accountConfig';
 
-export interface MealPlanAccount { email: string | null }
+export interface MealPlanAccount { uid: string; email: string | null }
 
 function authErrorCode(error: unknown): string {
   return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : '';
@@ -20,8 +20,9 @@ export function connectAccount(config: AccountConfig) {
 
   return {
     observe(listener: (account: MealPlanAccount | null) => void) {
-      return onAuthStateChanged(auth, user => listener(user ? { email: user.email } : null));
+      return onAuthStateChanged(auth, user => listener(user ? { uid: user.uid, email: user.email } : null));
     },
+    isCurrent(uid: string) { return auth.currentUser?.uid === uid; },
     async signIn(email: string, password: string) {
       await signInWithEmailAndPassword(auth, email, password);
     },

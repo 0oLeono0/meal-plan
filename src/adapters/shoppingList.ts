@@ -1,3 +1,4 @@
+import { browserStorage } from './browserWorkspace';
 import { manualShoppingFields, positiveShoppingQuantity, SHOPPING_NAME_LIMIT, shoppingDepartments, shoppingProduce, shoppingUnits, type ShoppingListState } from '../domain/shoppingList';
 import { decodeRational, dimension, encodeRational, type Quantity } from '../domain/quantities';
 import type { Unit } from '../domain/settings';
@@ -111,7 +112,7 @@ function encode(state: ShoppingListState) {
     edits: state.edits.map(row => ({ ...row, quantity: row.quantity && { unit: row.quantity.unit, amount: encodeRational(row.quantity.amount) } })) };
 }
 
-export function createShoppingListAdapter(getStorage: () => StoragePort = () => window.localStorage): ShoppingListPort {
+export function createShoppingListAdapter(getStorage: () => StoragePort = browserStorage): ShoppingListPort {
   return {
     load() {
       let raw: string | null;

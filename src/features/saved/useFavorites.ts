@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FAVORITES_KEY, readFavorites, setFavorite } from '../../adapters/savedMeals';
+import { browserStorage, browserStorageEventKey } from '../../adapters/browserWorkspace';
 
 function loadFavorites() {
-  try { return { ids: readFavorites(window.localStorage), error: false }; }
+  try { return { ids: readFavorites(browserStorage()), error: false }; }
   catch { return { ids: [], error: true }; }
 }
 
@@ -12,7 +13,8 @@ export function useFavorites() {
 
   useEffect(() => {
     function sync(event: StorageEvent) {
-      if (event.key === FAVORITES_KEY || event.key === null) refresh();
+      const key = browserStorageEventKey(event);
+      if (key === FAVORITES_KEY || key === null) refresh();
     }
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -20,7 +22,7 @@ export function useFavorites() {
 
   function toggle(id: string) {
     try {
-      const storage = window.localStorage;
+      const storage = browserStorage();
       const ids = setFavorite(storage, id, !readFavorites(storage).includes(id));
       setState({ ids, error: false });
     } catch { setState(previous => ({ ...previous, error: true })); }

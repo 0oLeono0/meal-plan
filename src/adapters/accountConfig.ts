@@ -31,3 +31,16 @@ export const accountConfig = readAccountConfig({
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }, import.meta.env.DEV, typeof window === 'undefined' ? '' : window.location.hostname);
+
+function readDatabaseUrl(value: string | undefined) {
+  try {
+    const url = new URL(value ?? '');
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash
+      || url.pathname !== '/' || !/\.(?:firebaseio\.com|firebasedatabase\.app)$/.test(url.hostname)) return null;
+    return url.origin;
+  } catch { return null; }
+}
+
+export const accountDatabaseUrl = accountConfig?.mode === 'emulator'
+  ? import.meta.env.VITE_MEALPLAN_BACKUP_EMULATOR === 'true' ? 'https://demo-mealplan-default-rtdb.firebaseio.com' : null
+  : accountConfig?.mode === 'cloud' ? readDatabaseUrl(import.meta.env.VITE_FIREBASE_DATABASE_URL) : null;

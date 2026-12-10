@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "mealplanSnapshots": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.isString() && newData.val().length <= 8000000"
+      }
+    }
+  }
+}

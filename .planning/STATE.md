@@ -190,4 +190,4 @@ Last activity: 2026-12-10 — Milestone v1.14 completed and archived
 
 ## Operator Next Steps
 
-- MealPlan опубликован на бесплатном тарифе Spark. Проверены перенос через рабочую базу, вход через Google, восстановление сессии и выход. Доставка письма сброса остаётся отдельной проверкой. [Сайт MealPlan](https://mealplan-e26d2.web.app/) · [Отчёт QA](../docs/qa/v1.14.md)
+- MealPlan опубликован на бесплатном тарифе Spark. Проверены перенос через рабочую базу, вход через Google, восстановление сессии и выход. Письмо сброса доставлено, вход с новым паролем проверен. [Сайт MealPlan](https://mealplan-e26d2.web.app/) · [Отчёт QA](../docs/qa/v1.14.md)

@@ -8,5 +8,6 @@ test-results/
 .env.*.local
 firebase-debug.log
 firebase-debug.*.log
+.firebase/
 database-debug.log
 .planning/state.json

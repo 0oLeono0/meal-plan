@@ -23,7 +23,7 @@ current_phase: 24
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Сквозная проверка переноса на опубликованном домене
+**Current focus:** MealPlan опубликован и проверен на рабочем Firebase
 
 ## Current Position
 
@@ -190,4 +190,4 @@ Last activity: 2026-12-10 — Milestone v1.14 completed and archived
 
 ## Operator Next Steps
 
-- MealPlan опубликован на бесплатном тарифе Spark. Домен разрешён в Firebase Authentication. Полный межустройственный перенос с записью облачной копии проверен в эмуляторах. [Сайт MealPlan](https://mealplan-e26d2.web.app/) · [Отчёт QA](../docs/qa/v1.14.md)
+- MealPlan опубликован на бесплатном тарифе Spark. Перенос меню, истории и запасов через рабочую базу проверен в двух независимых браузерных сессиях. Завершение входа через Google и доставка письма сброса остаются отдельными проверками. [Сайт MealPlan](https://mealplan-e26d2.web.app/) · [Отчёт QA](../docs/qa/v1.14.md)

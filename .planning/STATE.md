@@ -5,7 +5,7 @@ milestone_name: Календарь меню
 status: Awaiting next milestone
 last_updated: "2026-12-10T10:58:18.346Z"
 last_activity: 2026-12-10
-last_activity_desc: Milestone v1.15 completed and archived
+last_activity_desc: MealPlan v1.15 published and verified on Firebase Hosting
 state_head: 4287461d511d3e10fb971d75645d7719f3fc4220
 progress:
   total_phases: 1
@@ -23,14 +23,14 @@ current_phase: 25
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Допустимое меню с прозрачным бюджетом и согласованные покупки с количественным учётом домашних запасов.
-**Current focus:** Календарь v1.15 реализован и проверен локально
+**Current focus:** v1.15 с календарём и визуальными поправками опубликована и проверена
 
 ## Current Position
 
 Phase: Milestone v1.15 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-10 — Milestone v1.15 completed and archived
+Last activity: 2026-12-10 — v1.15 опубликована и проверена на Firebase Hosting
 
 ## Performance Metrics
 
@@ -186,10 +186,10 @@ Last activity: 2026-12-10 — Milestone v1.15 completed and archived
 
 ## Session Continuity
 
-Текущая локальная версия — v1.15. На Firebase Hosting опубликована v1.14.
+Текущая локальная и опубликованная версия — v1.15 с визуальными поправками из `a0ff31a`. [MealPlan](https://mealplan-e26d2.web.app)
 Архив — .planning/milestones/v1.15-phases/.
 
 ## Operator Next Steps
 
-- Календарь v1.15 проверен в мобильных профилях. Публикация на Firebase Hosting ожидает отдельного разрешения. [Отчёт QA](../docs/qa/v1.15.md)
-- После v1.15 проведён визуальный аудит экранов, затронутых версиями v1.11–v1.15. Поправки поиска, калькулятора, аккаунта, рабочей копии и календаря проверены локально. [Визуальный аудит](../docs/qa/2026-12-10-ui-review-v1.11-v1.15.md)
+- v1.15 проверена на Firebase Hosting в мобильных профилях. Можно перейти к следующему этапу. [Отчёт QA](../docs/qa/v1.15.md)
+- Выпущены поправки поиска, калькулятора, аккаунта, рабочей копии и календаря по итогам аудита экранов v1.11–v1.15. [Визуальный аудит](../docs/qa/2026-12-10-ui-review-v1.11-v1.15.md)

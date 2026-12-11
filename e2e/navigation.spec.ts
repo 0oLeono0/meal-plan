@@ -83,7 +83,7 @@ test('navigation does not clear the saved draft or create a plan', async ({ page
 test('late presence completion cannot pull the user away from a new route', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
-  await expect(page.getByRole('heading')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.evaluate(async () => {
     // Match the existing Vite test harness without requiring test-only app routes.
     const resources = performance.getEntriesByType('resource').map(entry => entry.name);

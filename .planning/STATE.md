@@ -4,8 +4,8 @@ milestone: v1.15
 milestone_name: Календарь меню
 status: Awaiting next milestone
 last_updated: "2026-12-10T10:58:18.346Z"
-last_activity: 2026-12-10
-last_activity_desc: MealPlan v1.15 published and verified on Firebase Hosting
+last_activity: 2026-12-11
+last_activity_desc: Published and verified clearer actions in MealPlan v1.15
 state_head: 4287461d511d3e10fb971d75645d7719f3fc4220
 progress:
   total_phases: 1
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 Phase: Milestone v1.15 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-10 — v1.15 опубликована и проверена на Firebase Hosting
+Last activity: 2026-12-11 — обновлены кнопки и навигация v1.15, проверена публикация
 
 ## Performance Metrics
 
@@ -186,11 +186,11 @@ Last activity: 2026-12-10 — v1.15 опубликована и проверен
 
 ## Session Continuity
 
-Текущая локальная и опубликованная версия — v1.15 с визуальными поправками из `a0ff31a`. [MealPlan](https://mealplan-e26d2.web.app)
+Текущая локальная и опубликованная версия — v1.15 с обновлёнными кнопками и навигацией, сборка `e72f5e6`. [MealPlan](https://mealplan-e26d2.web.app)
 Архив — .planning/milestones/v1.15-phases/.
 
 ## Operator Next Steps
 
 - v1.15 проверена на Firebase Hosting в мобильных профилях. Можно перейти к следующему этапу. [Отчёт QA](../docs/qa/v1.15.md)
 - Выпущены поправки поиска, калькулятора, аккаунта, рабочей копии и календаря по итогам аудита экранов v1.11–v1.15. [Визуальный аудит](../docs/qa/2026-12-10-ui-review-v1.11-v1.15.md)
-- В локальной сборке ссылка на вход вверху профиля оформлена как кнопка «Вход и аккаунт». Переход проверен в мобильных профилях iPhone 13 и Pixel 7. Поправка ожидает публикации.
+- На сайте доступны «Вход и аккаунт», прямая замена блюда, «Открыть календарь», «Скачать список» и уточнённые подписи навигации. Переходы и скачивание проверены в мобильных профилях iPhone 13 и Pixel 7. [Отчёт QA](../docs/qa/v1.15.md)

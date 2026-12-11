@@ -246,14 +246,18 @@ test('phase02 sequential Tab ShiftTab Space and Enter traverse saved screens and
   await tab(nav.getByRole('link', { name: 'Профиль', exact: true }), true);
   for (const label of ['Запасы', 'Покупки', 'Меню']) await tab(nav.getByRole('link', { name: label, exact: true }), true);
   await tab(page.getByRole('link', { name: 'Новое меню', exact: true }), true);
+  await tab(page.getByRole('link', { name: 'Поиск', exact: true }), true);
   await tab(page.getByRole('link', { name: 'MealPlan', exact: true }), true);
   await tab(page.getByRole('link', { name: 'К содержимому', exact: true }), true);
   await tab(page.getByRole('link', { name: 'MealPlan', exact: true }));
+  await tab(page.getByRole('link', { name: 'Поиск', exact: true }));
   await tab(page.getByRole('link', { name: 'Новое меню', exact: true }));
   for (const label of ['Меню', 'Покупки', 'Запасы']) await tab(nav.getByRole('link', { name: label, exact: true }));
   await tab(nav.getByRole('link', { name: 'Профиль', exact: true }));
   await tab(nav.getByRole('link', { name: 'Рецепты', exact: true }));
   await tab(nav.getByRole('link', { name: 'Моё', exact: true }));
+  await tab(page.getByRole('button', { name: /Заполните профиль питания/ }));
+  await tab(page.getByRole('button', { name: 'Скрыть напоминание на 7 дней', exact: true }));
   for (const control of await page.getByRole('region', { name: 'Варианты меню' }).locator('button:enabled:visible, summary:visible').all()) await tab(control);
   const shopping = page.getByRole('link', { name: /^Список покупок ·/ });
   for (const mode of await page.getByRole('group', { name: 'Вид меню' }).getByRole('button').all()) await tab(mode);

@@ -8,7 +8,10 @@ test('регистрация, восстановление пароля и по�
   const password = 'Demo-pass-Alpha7';
   const updatedPassword = 'Demo-pass-Beta8';
   await page.goto('/profile');
-  await page.getByRole('link', { name: 'Учётная запись' }).click();
+  const entry = page.getByRole('link', { name: 'Вход и аккаунт', exact: true });
+  await expect(entry).toBeVisible();
+  expect((await entry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await entry.click();
   const account = page.getByRole('region', { name: 'Учётная запись' });
   await account.getByRole('button', { name: 'Зарегистрироваться' }).click();
   await expect(account.getByRole('heading', { name: 'Регистрация' })).toBeFocused();

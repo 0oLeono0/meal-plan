@@ -69,7 +69,7 @@ export function ProfilePage({ initial, onChangeProfile, accountAvailable = false
     <div className="profile-intro grid gap-2">
       <h1 id="profile-title" tabIndex={-1}>Профиль</h1>
       <p className="hint">Настройки для новых меню сохраняются в этом браузере.</p>
-      {accountAvailable && <Link className="action-link justify-self-start" to="/account">Учётная запись</Link>}
+      {accountAvailable && <Link className="primary action-link justify-self-start sm:max-w-xs" to="/account">Вход и аккаунт</Link>}
     </div>
     {stored.status === 'corrupt' && <p className="notice" role="alert">Сохранённый профиль не читается. Можно заново заполнить настройки и сохранить их.</p>}
     {stored.status === 'error' && <div className="notice">

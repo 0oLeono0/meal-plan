@@ -56,8 +56,8 @@ export function SavedPage({ catalog, favorites, active, menuLoadState, reloadMen
     <nav className="saved-navigation" aria-label="Сохранённое">
       <Link to="/saved" aria-current={viewFavorites ? 'page' : undefined}>Рецепты</Link>
       <Link to="/saved?view=weeks" aria-current={viewWeeks ? 'page' : undefined}>Недели</Link>
-      <Link to="/saved?view=history" aria-current={viewHistory ? 'page' : undefined}>История</Link>
-      <Link to="/saved?view=nutrition" aria-current={viewNutrition ? 'page' : undefined}>Питание</Link>
+      <Link to="/saved?view=history" aria-current={viewHistory ? 'page' : undefined}>История меню</Link>
+      <Link to="/saved?view=nutrition" aria-current={viewNutrition ? 'page' : undefined}>История питания</Link>
       <Link to="/saved?view=templates" aria-current={viewTemplates ? 'page' : undefined}>Шаблоны</Link>
       <Link to="/profile">Профиль</Link>
     </nav>

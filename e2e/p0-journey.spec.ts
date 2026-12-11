@@ -73,7 +73,6 @@ test('real P0 journey from guest settings to an edited shopping PDF', async ({ p
   await page.getByRole('button', { name: 'Вся неделя', exact: true }).click();
   const lunch = page.locator('article[data-slot="lunch"]').first();
   const original = await lunch.getByRole('link').innerText();
-  await lunch.getByRole('button', { name: /^Действия для блюда/ }).click();
   await lunch.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
   const choice = page.getByRole('dialog', { name: 'Заменить блюдо' }).getByRole('button').filter({ hasText: 'Покупки за период' }).first();
   await choice.click();
@@ -92,7 +91,7 @@ test('real P0 journey from guest settings to an edited shopping PDF', async ({ p
   const pantryNames: Record<string, string> = { rice: 'Рис', carrot: 'Морковь', potato: 'Картофель', cabbage: 'Капуста белокочанная' };
   const product = pantryNames[id];
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
-  await nav.getByRole('link', { name: 'Дома', exact: true }).click();
+  await nav.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill(product);
   await page.getByRole('option', { name: product, exact: true }).click();
   await page.getByRole('button', { name: 'Добавить выбранный продукт' }).click();
@@ -109,7 +108,7 @@ test('real P0 journey from guest settings to an edited shopping PDF', async ({ p
   await page.getByRole('button', { name: 'Сохранить товар' }).click();
   await page.getByRole('checkbox', { name: 'Куплено «Пакеты для заморозки»' }).check();
 
-  await page.getByRole('button', { name: 'Экспорт PDF' }).click();
+  await page.getByRole('button', { name: 'Скачать список' }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
   await expect(dialog.getByRole('region', { name: 'Предпросмотр' })).toContainText('Пакеты для заморозки · 2 шт.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -385,7 +385,6 @@ test('tracer replaces a generated lunch and keeps recipe and shopping after relo
   await page.getByRole('button', { name: 'Вся неделя', exact: true }).click();
   const lunch = page.locator(`[data-instance-id="${original.id}"]`);
   await expect(lunch.getByRole('link')).toContainText(original.recipeSnapshot.name);
-  await lunch.getByRole('button', { name: /^Действия для блюда/ }).click({ timeout: 5_000 });
   await lunch.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Заменить блюдо' });
   const choice = dialog.getByRole('button').filter({ hasText: 'Покупки за период' }).first();
@@ -437,7 +436,6 @@ for (const count of [0, 1]) test(`alternatives show ${count} actual choices and 
   await openSyntheticPlan(page, { split: count === 1 ? 'one' : undefined });
   const before = (await readMenu(page)).raw;
   const breakfast = page.locator('article[data-slot="breakfast"]');
-  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
   const trigger = breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Заменить блюдо' });
@@ -457,7 +455,6 @@ test('review-focus takes the menu heading when the originating day becomes hidde
   await openSyntheticPlan(page, { days: 2 });
   const day = page.locator('.menu-day').nth(1);
   const card = day.locator('article[data-slot="lunch"]');
-  await card.getByRole('button', { name: /^Действия для блюда/ }).click();
   const trigger = card.getByRole('button', { name: 'Заменить блюдо', exact: true, includeHidden: true });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Заменить блюдо' });
@@ -478,7 +475,6 @@ test('keyboard-responsive selects a weekly replacement and keeps the dialog usab
   expect(plan.inputs.catalog.recipes).toHaveLength(82);
   const lunch = variant.instances.find(row => row.slot === 'lunch')!;
   const card = page.locator(`[data-instance-id="${lunch.id}"]`);
-  const tools = card.getByRole('button', { name: /^Действия для блюда/ });
   const trigger = card.getByRole('button', { name: 'Заменить блюдо', exact: true });
   const dialog = page.getByRole('dialog', { name: 'Заменить блюдо' });
   const close = dialog.getByRole('button', { name: 'Закрыть подбор' });
@@ -498,11 +494,10 @@ test('keyboard-responsive selects a weekly replacement and keeps the dialog usab
     await page.setViewportSize({ width, height });
     const entireWeek = page.getByRole('button', { name: 'Вся неделя', exact: true });
     if (await entireWeek.isVisible() && await entireWeek.getAttribute('aria-pressed') === 'false') await entireWeek.click();
-    const actionTarget = (await tools.boundingBox())!;
+    const actionTarget = (await trigger.boundingBox())!;
     expect(actionTarget.width).toBeGreaterThanOrEqual(44);
     expect(actionTarget.height).toBeGreaterThanOrEqual(44);
-    await tools.focus();
-    await page.keyboard.press('Enter');
+    await card.getByRole('button', { name: 'Увеличить число порций' }).focus();
     await page.keyboard.press('Tab');
     await expect(trigger).toBeFocused();
     const started = Date.now();
@@ -538,8 +533,6 @@ test('keyboard-responsive selects a weekly replacement and keeps the dialog usab
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(trigger).toBeFocused();
-      await page.keyboard.press('Escape');
-      await expect(tools).toBeFocused();
     }
   }
 
@@ -564,7 +557,6 @@ test('keyboard-responsive wraps long text and keeps controls visible at an effec
   await page.setViewportSize({ width: 360, height: 420 });
   await openSyntheticPlan(page, { long: true, split: 'one' });
   const breakfast = page.locator('article[data-slot="breakfast"]');
-  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
   await breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Заменить блюдо' });
   const close = dialog.getByRole('button', { name: 'Закрыть подбор' });

@@ -4,7 +4,7 @@ import { openSyntheticPlan } from './plan-fixtures';
 test('downloads the PNG shown in the shopping preview', async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openSyntheticPlan(page, {}, '/shopping');
-  await page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать список', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
   const formats = dialog.getByRole('group', { name: 'Формат экспорта' });
   await formats.getByRole('button', { name: 'PNG', exact: true }).click();
@@ -59,7 +59,7 @@ test('PNG keeps the beginning of a long list and shares the prepared file', asyn
   });
   await expect(page.getByRole('heading', { name: /^Позиция / })).toHaveCount(total);
 
-  await page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать список', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
   const allRows = await dialog.getByRole('listitem').count();
   await dialog.getByRole('button', { name: 'PNG', exact: true }).click();

@@ -64,7 +64,7 @@ test('shopping uses store names and keeps the edible weight description in detai
   await expect(weight).toBeHidden();
   await apple.locator('summary').click();
   await expect(weight).toBeVisible();
-  await page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать список', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
   const preview = dialog.getByRole('region', { name: 'Предпросмотр' });
   await expect(preview).toContainText('Яблоко ·');

@@ -263,7 +263,6 @@ test('ручные 300 г сохраняются после перезагруз
 
   await page.getByRole('link', { name: 'К меню', exact: true }).click();
   const breakfast = page.locator('article[data-slot="breakfast"]').first();
-  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
   await breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
   await page.getByRole('dialog', { name: 'Заменить блюдо' }).getByRole('button', { name: /Тушёная морковь/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeVisible();
@@ -441,7 +440,6 @@ test('вкладка со старым меню не перезаписывае�
 
   await second.getByRole('link', { name: 'К меню', exact: true }).click();
   const breakfast = second.locator('article[data-slot="breakfast"]').first();
-  await breakfast.getByRole('button', { name: /^Действия для блюда/ }).click();
   await breakfast.getByRole('button', { name: 'Заменить блюдо', exact: true }).click();
   await second.getByRole('dialog', { name: 'Заменить блюдо' }).getByRole('button', { name: /Тушёная морковь/ }).click();
   await expect(second.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeVisible();

@@ -16,7 +16,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and sh
   if (height === 640) {
     const firstCard = page.locator('.meal-card:visible').first();
     const navTop = (await nav.boundingBox())!.y;
-    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: /^Действия для блюда/ }), firstCard.getByRole('button', { name: 'Увеличить число порций' })]) {
+    for (const control of [firstCard.locator('.meal-card-meta p').first(), firstCard.getByRole('button', { name: 'Заменить блюдо', exact: true }), firstCard.getByRole('button', { name: 'Увеличить число порций' })]) {
       const bounds = (await control.boundingBox())!;
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(navTop);
     }
@@ -29,7 +29,7 @@ for (const [width, height] of [[360, 640], [390, 844]]) test(`mobile menu and sh
   const productBounds = (await firstProduct.boundingBox())!;
   expect(productBounds.y + productBounds.height).toBeLessThan((await nav.boundingBox())!.y);
   await expect(page.getByRole('region', {name:'Оценка списка покупок'})).toBeInViewport();
-  await expect(page.getByRole('button', {name:'Экспорт PDF'})).toBeInViewport();
+  await expect(page.getByRole('button', {name:'Скачать список'})).toBeInViewport();
   const filter = page.getByRole('combobox', {name:'Отдел магазина'});
   await filter.selectOption('Овощи и фрукты');
   await expect(page.getByRole('region', {name:'Овощи и фрукты', exact:true})).toBeVisible();
@@ -57,7 +57,7 @@ test('a generated week keeps the first meal actions above mobile navigation', as
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
   const firstMeal = page.locator('.meal-card:visible').first();
   const navTop = (await nav.boundingBox())!.y;
-  for (const control of [firstMeal.getByRole('button', { name: 'Увеличить число порций' }), firstMeal.getByRole('button', { name: /^Действия для блюда/ })]) {
+  for (const control of [firstMeal.getByRole('button', { name: 'Увеличить число порций' }), firstMeal.getByRole('button', { name: 'Заменить блюдо', exact: true })]) {
     const bounds = (await control.boundingBox())!;
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(navTop);
   }

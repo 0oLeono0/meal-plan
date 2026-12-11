@@ -9,7 +9,7 @@ test('shopping PDF downloads the live list in A4 with selected options', async (
   await page.getByRole('button', { name: 'Сохранить товар', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Куплено «Пакеты для заморозки»' }).check();
 
-  const open = page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true });
+  const open = page.getByRole('button', { name: 'Скачать список', exact: true });
   await expect(open).toBeVisible({ timeout: 2500 });
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
@@ -52,7 +52,7 @@ test('shopping PDF retries the font and keeps a long list on multiple pages', as
   });
   await expect(page.getByRole('heading', { name: /^Позиция / })).toHaveCount(70);
   await page.route('**/fonts/NotoSans-Regular.ttf', route => route.abort());
-  await page.getByRole('button', { name: 'Экспорт PDF и PNG', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать список', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Экспорт списка' });
   await dialog.getByRole('checkbox', { name: 'Группировать по отделам' }).uncheck();
   await dialog.getByRole('checkbox', { name: 'Показывать количество' }).uncheck();
@@ -74,5 +74,5 @@ test('shopping PDF opens from menu actions and restores shopping focus', async (
   await expect(page.getByRole('button', { name: 'Закрыть', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/shopping$/);
-  await expect(page.getByRole('button', { name: 'Экспорт PDF' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Скачать список' })).toBeFocused();
 });

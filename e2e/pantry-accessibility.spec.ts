@@ -29,7 +29,7 @@ test('pantry associates quantity and unit errors with the field that needs corre
 
 test('active pantry navigation text meets the normal-text contrast threshold', async ({ page }) => {
   await page.goto('/pantry');
-  const activeNav = page.getByRole('link', { name: 'Дома', exact: true });
+  const activeNav = page.getByRole('link', { name: 'Запасы', exact: true });
   await expect(activeNav).toHaveAttribute('aria-current', 'page');
   const contrast = await activeNav.evaluate(element => {
     const style = getComputedStyle(element);

@@ -183,7 +183,7 @@ async function openCarrotPlan(page: Page, withHistoricStock = false, wizardPantr
 test('pantry-leftovers uses confirmed expiring stock and preserves the active menu until confirmation', async ({ page }) => {
   test.setTimeout(55_000);
   const original = await openCarrotPlan(page, true);
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   const compose = page.getByRole('link', { name: 'Составить меню', exact: true });
   await expect(compose).toHaveAttribute('href', '/plan/new');
   await page.getByRole('button', { name: /Изменить количество.*морковь/i }).click();
@@ -241,7 +241,7 @@ test('pantry-recalculate postpones dishes only and restores focus when a confirm
   await mountGeneration(page, { activeRaw: original, route: '/pantry', deferGeneration: true });
   const banner = page.getByRole('region', { name: 'Пересчитать меню и список?' });
   const recalculate = banner.getByRole('button', { name: 'Пересчитать меню' });
-  const home = page.getByRole('link', { name: 'Дома', exact: true });
+  const home = page.getByRole('link', { name: 'Запасы', exact: true });
   const shopping = page.getByRole('link', { name: 'Покупки', exact: true });
   const carrot = page.locator('article[data-product-id="carrot"]');
   const getMenu = () => page.evaluate(key => localStorage.getItem(key), activeKey);
@@ -413,7 +413,7 @@ test('pantry-source recalculates every variant only after a new confirmed fridge
   await expect(carrot.getByText(/Купить 400 г/)).toBeVisible();
   await page.reload();
   await expect(carrot.getByText(/Нужно 500 г · Из запасов 100 г/)).toBeVisible();
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill('морковь');
   await page.getByRole('option', { name: /^Морковь/ }).click();
   await page.getByRole('button', { name: 'Добавить выбранный продукт' }).click();
@@ -439,7 +439,7 @@ test('pantry-source prefers the first confirmed empty record to the wizard snaps
   const original = await openCarrotPlan(page, true, null);
   const carrot = page.locator('article[data-product-id="carrot"]');
   await expect(carrot.getByText(/Купить 400 г/)).toBeVisible();
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('button', { name: /Удалить.*морковь/i }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Удалить продукт' }).click();
   await expect(page.getByText('Запасы сохранены', { exact: true })).toBeVisible();
@@ -474,7 +474,7 @@ test('pantry-tracer saves 200 g of the 500 g requirement and buys 300 g after re
   const initial = await openCarrotPlan(page);
   const carrot = page.locator('article[data-product-id="carrot"]');
   await expect(carrot.getByText(/Купить 500 г/)).toBeVisible();
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await expect(page).toHaveURL(/\/pantry$/);
   const search = page.getByRole('combobox', { name: 'Найти продукт' });
   await expect(search).toBeVisible();
@@ -530,7 +530,7 @@ for (const width of [360, 390, 430, 768, 1280]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const original = await openCarrotPlan(page);
     const navigation = page.getByRole('navigation', { name: 'Основные разделы' });
-    const home = navigation.getByRole('link', { name: 'Дома' });
+    const home = navigation.getByRole('link', { name: 'Запасы' });
     const shopping = navigation.getByRole('link', { name: 'Покупки' });
     const purchase = page.locator('article[data-product-id="carrot"]');
     const search = page.getByRole('combobox', { name: 'Найти продукт' });
@@ -707,7 +707,7 @@ test('pantry-keyboard keeps focus through 200% reflow, long names and deleting a
 test('pantry-crud edits a stock flag and quantity and removes the last confirmed row', async ({ page }) => {
   const pantryKey = 'mealplan:guest:pantry:v1';
   const initialPlan = await openCarrotPlan(page, true);
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   const carrot = page.getByRole('region', { name: /Домашний продукт Морковь/ });
   await expect(carrot).toBeVisible();
   expect(await page.evaluate(key => localStorage.getItem(key), pantryKey)).toBeNull();
@@ -780,7 +780,7 @@ test('pantry-write-failure preserves confirmed stock and retries the visible qua
   }, pantryKey);
 
   const initialPlan = await openCarrotPlan(page);
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill('морковь');
   await page.getByRole('option', { name: /^Морковь/ }).click();
   await page.getByRole('button', { name: 'Добавить выбранный продукт' }).click();
@@ -820,7 +820,7 @@ test('pantry-write-failure preserves confirmed stock and retries the visible qua
 test('pantry-recovery follows storage events and preserves the last confirmed calculation during recovery', async ({ page }) => {
   const pantryKey = 'mealplan:guest:pantry:v1';
   const initialPlan = await openCarrotPlan(page, true);
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   const row = (tab: Page) => tab.getByRole('region', { name: /Домашний продукт Морковь/ });
   const openAmount = (tab: Page) => row(tab).getByRole('button', { name: /Изменить количество.*морковь/i }).click();
   const amount = (tab: Page) => row(tab).getByLabel('Количество', { exact: true });
@@ -839,7 +839,7 @@ test('pantry-recovery follows storage events and preserves the last confirmed ca
   await save(page);
   await expect(purchase(other).getByText(/Купить 250 г/)).toBeVisible();
 
-  await other.getByRole('link', { name: 'Дома', exact: true }).click();
+  await other.getByRole('link', { name: 'Запасы', exact: true }).click();
   await openAmount(page);
   await amount(page).fill('210');
   await openAmount(other);
@@ -910,7 +910,7 @@ async function openBudgetPlan(page: Page, codServings = '2.131811237915170') {
 }
 
 async function removeCodStock(page: Page) {
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('region', { name: /Домашний продукт.*треска/i }).getByRole('button', { name: /Удалить/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Удалить продукт' }).click();
   await expect(page.getByText('Запасы сохранены', { exact: true })).toBeVisible();
@@ -942,7 +942,7 @@ test('pantry-admission accepts budget relief and edits covered by current stock 
   await portion(1).click();
   await expect(page.getByText('Изменения сохранены', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Дома', exact: true }).click();
+  await page.getByRole('link', { name: 'Запасы', exact: true }).click();
   await page.getByRole('combobox', { name: 'Найти продукт' }).fill('треска');
   await page.getByRole('option', { name: /^Треска/ }).click();
   await page.getByRole('button', { name: 'Добавить выбранный продукт' }).click();

@@ -23,7 +23,7 @@ test('календарь листает недели, открывает акт�
   };
 
   await page.goto('/menu');
-  const entry = page.getByRole('link', { name: 'Календарь', exact: true });
+  const entry = page.getByRole('link', { name: 'Открыть календарь', exact: true });
   await expect(entry).toBeVisible();
   const before = await saved();
   await open(entry);
@@ -77,5 +77,5 @@ test('календарь без меню показывает пустую да�
   await expect(previous).toBeFocused();
   await page.getByRole('link', { name: 'К текущему меню' }).click();
   await expect(page.getByRole('heading', { name: 'Меню пока нет' })).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Календарь', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Открыть календарь', exact: true })).toBeVisible();
 });

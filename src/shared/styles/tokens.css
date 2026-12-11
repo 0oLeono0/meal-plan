@@ -245,7 +245,8 @@ body { margin: 0; min-width: 0; }
 .recipe-hero img { height: auto; }
 .recipe-actions { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-sm) var(--space-md); }
 .menu-mode { display: flex; gap: var(--space-sm); margin: var(--space-md) 0; }
-.menu-mode button { flex: 1; }
+.menu-mode > div { display: flex; flex: 2 1 0; min-width: 0; gap: inherit; }
+.menu-mode :is(button, a) { flex: 1; min-width: 0; }
 .app-shell [aria-pressed=true], .app-shell [role=tab][aria-selected=true] { background: var(--color-selected); color: var(--color-text); }
 .menu-day-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-md) 0; }
 .app-shell .menu-day-tabs button { padding: var(--space-sm) var(--space-xs); font-size: var(--text-label); }
@@ -272,15 +273,15 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 .meal-card-meta { display: grid; gap: var(--space-xs); margin-top: var(--space-sm); font-size: var(--text-label); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .app-shell .meal-card-meta p { margin: 0; }
 .app-shell .meal-card .meal-nutrition { margin: 0; border-top: 1px solid var(--color-divider); padding: var(--space-xs) var(--space-sm); font-size: .8125rem; }
-.meal-card-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs); border-top: 1px solid var(--color-divider); }
+.meal-card-controls { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-xs); padding: var(--space-xs); border-top: 1px solid var(--color-divider); }
 .meal-card-controls:empty { display: none; }
 .meal-actions { display: contents; }
-.meal-actions > button { grid-column: 2; }
-.meal-portions { display: grid; grid-template-columns: var(--target-size) minmax(0, 1fr) var(--target-size); align-items: center; text-align: center; background: var(--color-canvas); border-radius: var(--radius-field); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.app-shell .meal-replace { padding-inline: var(--space-sm); font-size: var(--text-label); }
+.meal-portions { display: grid; flex: 1 0 8.5rem; grid-template-columns: var(--target-size) minmax(0, 1fr) var(--target-size); align-items: center; text-align: center; background: var(--color-canvas); border-radius: var(--radius-field); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
 .meal-portions-count { position: relative; padding-inline: var(--space-xs); line-height: 1.25; }
 .app-shell .meal-portions button { width: var(--target-size); padding: 0; font-size: var(--text-heading); }
 .app-shell .meal-portions button[aria-disabled=true] { color: var(--color-muted); background: var(--color-disabled); cursor: default; }
-.meal-action-options:not([hidden]) { display: grid; grid-column: 1 / -1; gap: var(--space-sm); }
+.meal-action-options:not([hidden]) { display: grid; flex-basis: 100%; }
 .app-shell .meal-card > .notice { margin: 0 var(--space-xs) var(--space-xs); padding: var(--space-sm); border-color: var(--color-danger); font-size: var(--text-label); }
 .app-shell .meal-card > .notice button { width: 100%; padding-inline: var(--space-xs); overflow-wrap: anywhere; }
 .app-shell .meal-action-options button { text-align: left; font-size: var(--text-label); }
@@ -344,7 +345,8 @@ article.meal-card > .meal-card-link { border: 0; border-end-start-radius: 0; bor
 }
 .app-shell .screen-heading h1 { margin: 0 0 var(--space-sm); }
 .app-shell .screen-heading > p { margin: 0; color: var(--color-muted); font-size: var(--text-label); }
-.menu-calendar-link.action-link { min-height: 44px; flex-shrink: 0; padding: 0 var(--space-sm); font-size: var(--text-label); }
+.menu-calendar-link.action-link { min-height: 44px; padding: 0 var(--space-sm); border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-accent); font-size: var(--text-label); line-height: 1.15; }
+.menu-calendar-link.action-link:hover, .menu-calendar-link.action-link:active { background: var(--color-selected); }
 .menu-calendar-page { max-width: 720px; margin-inline: auto; overflow-wrap: anywhere; }
 .app-shell .menu-calendar-page .card { margin: 0; }
 .app-shell .menu-calendar-page input[type=date] { min-width: 0; min-height: 44px; font-size: 1rem; }

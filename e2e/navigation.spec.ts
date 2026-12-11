@@ -5,10 +5,10 @@ import { generateRealPlan, syntheticEnvelope } from './plan-fixtures';
 test('all guest sections are reachable without a plan and preserve browser history', async ({ page }) => {
   await page.goto('/menu');
   const nav = page.getByRole('navigation', { name: 'Основные разделы' });
-  await expect(nav.getByRole('link')).toHaveText(['Меню', 'Покупки', 'Дома', 'Профиль', 'Рецепты', 'Моё']);
+  await expect(nav.getByRole('link')).toHaveText(['Меню', 'Покупки', 'Запасы', 'Профиль', 'Рецепты', 'Моё']);
   await nav.getByRole('link', { name: 'Покупки' }).click();
   await expect(page.getByRole('heading', { name: 'Сначала составьте меню' })).toBeVisible();
-  await nav.getByRole('link', { name: 'Дома' }).click();
+  await nav.getByRole('link', { name: 'Запасы' }).click();
   await expect(page.getByRole('heading', { name: 'Добавьте, что есть дома, и мы не купим лишнего' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL('/shopping');

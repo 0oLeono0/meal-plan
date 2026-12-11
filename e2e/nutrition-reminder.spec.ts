@@ -81,7 +81,7 @@ test('отказ записи скрывает напоминание до за�
   const banner = page.getByRole('region', { name: 'Профиль питания' });
   await banner.getByRole('button', { name: 'Скрыть напоминание на 7 дней' }).click();
   await expect(banner).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Основные разделы' }).getByRole('link', { name: 'Дома' }).click();
+  await page.getByRole('navigation', { name: 'Основные разделы' }).getByRole('link', { name: 'Запасы' }).click();
   await page.getByRole('navigation', { name: 'Основные разделы' }).getByRole('link', { name: 'Меню', exact: true }).click();
   await expect(banner).toHaveCount(0);
   await page.reload();

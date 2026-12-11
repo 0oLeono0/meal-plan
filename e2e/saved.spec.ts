@@ -174,7 +174,7 @@ test('nutrition history shows current and archived nutrition and preserves legac
   test.setTimeout(95_000);
   await generateRealPlan(page, 1);
   await page.goto('/saved?view=history');
-  await page.getByRole('link', { name: 'Питание', exact: true }).click();
+  await page.getByRole('link', { name: 'История питания', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'История питания' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Калории по дням' }).getByRole('listitem')).toHaveCount(1);
   await page.getByLabel('Показатель').selectOption('protein');

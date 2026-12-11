@@ -62,7 +62,7 @@ test('переносит меню и запасы между браузерам�
     const olderMenu = second.getByRole('article').filter({ has: second.getByRole('button', { name: 'Удалить из истории' }) });
     await olderMenu.getByText('Блюда меню', { exact: true }).click();
     await expect(olderMenu.getByText('Сырники из прошлой недели')).toBeVisible();
-    await second.getByRole('link', { name: 'Дома', exact: true }).click();
+    await second.getByRole('link', { name: 'Запасы', exact: true }).click();
     const tomato = second.getByRole('region', { name: 'Домашний продукт Помидоры' });
     await expect(tomato).toContainText('300 г');
     await second.getByRole('button', { name: 'Рис', exact: true }).click();
@@ -71,7 +71,7 @@ test('переносит меню и запасы между браузерам�
     await second.reload();
     await expect(rice).toBeVisible();
     await second.getByRole('button', { name: 'Вернуться к гостевым данным' }).click();
-    await second.getByRole('link', { name: 'Дома', exact: true }).click();
+    await second.getByRole('link', { name: 'Запасы', exact: true }).click();
     await expect(second.getByRole('region', { name: 'Домашний продукт Яйца' })).toContainText('2 шт.');
     await expect(tomato).toHaveCount(0);
     expect(await second.evaluate(key => localStorage.getItem(key), pantryKey)).toBe(secondPantry);
@@ -81,7 +81,7 @@ test('переносит меню и запасы между браузерам�
     await second.goto('/account');
     await second.getByRole('button', { name: 'Выйти', exact: true }).click();
     await expect(second.getByText('Открыта рабочая копия аккаунта.')).toHaveCount(0);
-    await second.getByRole('link', { name: 'Дома', exact: true }).click();
+    await second.getByRole('link', { name: 'Запасы', exact: true }).click();
     await expect(second.getByRole('region', { name: 'Домашний продукт Яйца' })).toContainText('2 шт.');
   } finally { await other.close(); }
 });

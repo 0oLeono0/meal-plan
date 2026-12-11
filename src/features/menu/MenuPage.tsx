@@ -150,7 +150,13 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
   return <>
     {!errorCardId && portionError?.content}
     <div className="menu-mobile-controls">
-      <div role="group" aria-label="Вид меню" className="menu-mode"><Button aria-pressed={selected.mode === 'day'} onClick={() => onChange({ ...selected, mode: 'day' })}>Текущий день</Button><Button aria-pressed={selected.mode === 'week'} onClick={() => onChange({ ...selected, mode: 'week' })}>Вся неделя</Button><Link className="action-link menu-calendar-link" to={calendar}>Календарь</Link></div>
+      <div className="menu-mode">
+        <div role="group" aria-label="Вид меню">
+          <Button aria-pressed={selected.mode === 'day'} onClick={() => onChange({ ...selected, mode: 'day' })}>Текущий день</Button>
+          <Button aria-pressed={selected.mode === 'week'} onClick={() => onChange({ ...selected, mode: 'week' })}>Вся неделя</Button>
+        </div>
+        <Link className="action-link menu-calendar-link" to={calendar}>Открыть календарь</Link>
+      </div>
       {dayMode && <div ref={tabs} className="menu-day-tabs" role="tablist" aria-label="Дни меню" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedDay(null); }} onKeyDown={event => {
         const controls = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')];
         const index = controls.indexOf(document.activeElement as HTMLButtonElement);
@@ -169,7 +175,7 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
         <Button aria-label="Предыдущие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.start} onClick={() => { if (!calendarWindow.start) scrollCalendar(-1); }}>←</Button>
         <Button aria-label="Следующие дни" aria-controls="menu-calendar" aria-disabled={calendarWindow.end} onClick={() => { if (!calendarWindow.end) scrollCalendar(1); }}>→</Button>
       </div>}
-      <Link className="action-link menu-calendar-link" to={calendar}>Календарь</Link>
+      <Link className="action-link menu-calendar-link" to={calendar}>Открыть календарь</Link>
     </div>
     <div className="menu-days" id="menu-calendar" ref={grid} role={desktop ? 'region' : undefined} aria-label={desktop ? 'Календарь меню' : undefined}
       data-short-plan={days.length <= 2 || undefined} tabIndex={desktop ? 0 : undefined} style={{ '--day-count': days.length } as CSSProperties}>
@@ -188,17 +194,20 @@ function MenuDays({ projection, catalogVersion, selected, onChange, days, today,
           const target = { variantId: projection.variantId, date: instance.date, slot: instance.slot, instanceId: instance.id, recipeId: instance.recipeId };
           const expanded = openActions === instance.id && !editingDisabled;
           const actionsId = `actions-${instance.id}`;
-          const actions = (onReplace || onRemove) && <div className="meal-actions" onKeyDown={event => {
-            if (event.key === 'Escape' && expanded) {
-              event.preventDefault(); setOpenActions(null); event.currentTarget.querySelector('button')?.focus();
-            }
-          }}>
-            <Button className="!min-w-[44px] !px-2" aria-label={`Действия для блюда ${recipeName} · ${day.date} · ${mealSlotNames[instance.slot]}`} aria-expanded={expanded} aria-controls={actionsId} disabled={editingDisabled} onClick={() => setOpenActions(expanded ? null : instance.id)}>⋯</Button>
-            <div className="meal-action-options" id={actionsId} hidden={!expanded}>
-              {onReplace && <Button className="!px-2" aria-label="Заменить блюдо" onClick={event => onReplace(target, recipeName, event.currentTarget)}>Заменить</Button>}
-              {onRemove && <Button className="!px-2 text-[var(--color-danger)]" onClick={event => onRemove(target, event.currentTarget)}>Убрать из меню</Button>}
-            </div>
-          </div>;
+          const actions = <>
+            {onReplace && <Button className="meal-replace" aria-label="Заменить блюдо" disabled={editingDisabled}
+              onClick={event => onReplace(target, recipeName, event.currentTarget)}>Заменить</Button>}
+            {onRemove && <div className="meal-actions" onKeyDown={event => {
+              if (event.key === 'Escape' && expanded) {
+                event.preventDefault(); setOpenActions(null); event.currentTarget.querySelector('button')?.focus();
+              }
+            }}>
+              <Button className="!min-w-[44px] !px-2" aria-label={`Действия для блюда ${recipeName} · ${day.date} · ${mealSlotNames[instance.slot]}`} aria-expanded={expanded} aria-controls={actionsId} disabled={editingDisabled} onClick={() => setOpenActions(expanded ? null : instance.id)}>⋯</Button>
+              <div className="meal-action-options" id={actionsId} hidden={!expanded}>
+                <Button className="!px-2 text-[var(--color-danger)]" onClick={event => onRemove(target, event.currentTarget)}>Убрать из меню</Button>
+              </div>
+            </div>}
+          </>;
           return <MealCard key={slot} row={row} catalogVersion={catalogVersion} variantId={projection.variantId} view={selected} priority={index === 0 && (desktop ? day.dateOnly === days[0]?.dateOnly : day.dateOnly === selected.day)} actions={actions} showPantry={showPantry}
             people={people} editingDisabled={editingDisabled} onChangePortions={onChangePortions ? multiplier => onChangePortions(target, multiplier) : undefined}
             portionError={errorCardId === instance.id ? portionError?.content : undefined}
@@ -265,7 +274,7 @@ export function MenuPage({ snapshot, shoppingState, onRetryLoad, onSelectVariant
   if (!bundle) {
     if (snapshot.loadStatus === 'pending' || snapshot.loadStatus === 'unloaded') return <PlanLoading kind="menu" />;
     if (snapshot.loadStatus === 'error' || snapshot.loadStatus === 'corrupt') return <section className="route-state"><h1 tabIndex={-1}>{snapshot.loadStatus === 'corrupt' ? 'Сохранённое меню повреждено или несовместимо с текущей версией' : 'Не удалось загрузить меню'}</h1><p>Исходная запись не изменена. Повторите загрузку или составьте новое меню</p><Button variant="primary" onClick={onRetryLoad}>Повторить загрузку</Button><Link className="action-link" to="/plan/new">К настройкам</Link></section>;
-    return <section className="route-state"><h1 id="menu-title" tabIndex={-1}>Меню пока нет</h1><p>Укажите бюджет и предпочтения, чтобы подобрать блюда.</p><Link className="primary action-link" to="/plan/new">Составить меню</Link><Link className="action-link" to={calendarMenuLink({ day: today, mode: 'day' })}>Календарь</Link></section>;
+    return <section className="route-state"><h1 id="menu-title" tabIndex={-1}>Меню пока нет</h1><p>Укажите бюджет и предпочтения, чтобы подобрать блюда.</p><Link className="primary action-link" to="/plan/new">Составить меню</Link><Link className="action-link menu-calendar-link" to={calendarMenuLink({ day: today, mode: 'day' })}>Открыть календарь</Link></section>;
   }
   const { plan } = bundle;
   const projection = bundle.projections.find(item => item.variantId === plan.activeVariantId)!;
